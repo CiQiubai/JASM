@@ -110,7 +110,7 @@ public class ArchiveService
 
     private void SharpExtract(string archivePath, string extractPath)
     {
-        using var archive = ZipArchive.Open(archivePath);
+        using var archive = ZipArchive.OpenArchive(archivePath);
         ExtractEntries(archive, extractPath);
     }
 

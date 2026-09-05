@@ -113,21 +113,21 @@ public sealed class DragAndDropScanner
 
     private void SharpExtractZip(string path)
     {
-        using var archive = ZipArchive.Open(path);
+        using var archive = ZipArchive.OpenArchive(path);
         ExtractEntries(archive);
     }
 
 
     private void SharpExtractRar(string path)
     {
-        using var archive = RarArchive.Open(path);
+        using var archive = RarArchive.OpenArchive(path);
         ExtractEntries(archive);
     }
 
     // ReSharper disable once InconsistentNaming
     private void SharpExtract7z(string path)
     {
-        using var archive = ArchiveFactory.Open(path);
+        using var archive = ArchiveFactory.OpenArchive(path);
         ExtractEntries(archive);
     }
 
