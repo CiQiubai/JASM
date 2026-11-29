@@ -38,7 +38,7 @@ jobs:
         dotnet-version: 11.0.x
 
     - name: Test
-      run: dotnet test ${{ github.workspace }}\src
+      run: dotnet test --solution ${{ github.workspace }}\src\GIMI-ModManager.sln
 
     - name: Build, publish and zip the app
       run: python ${{ github.workspace }}\Build\Release.py ExcludeElevator
