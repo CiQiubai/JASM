@@ -27,12 +27,11 @@ using GIMI_ModManager.WinUI.Views.CharacterManager;
 using GIMI_ModManager.WinUI.Views.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Polly;
-using Polly.Contrib.WaitAndRetry;
-using Polly.Extensions.Http;
 using Polly.RateLimiting;
 using Polly.Retry;
 using Serilog;
@@ -224,10 +223,16 @@ public partial class App : Application
                         client.DefaultRequestHeaders.Add("Accept", "application/json");
                     })
                     .AddHttpMessageHandler<HttpLoggerHandler>()
-                    .AddPolicyHandler(
-                        HttpPolicyExtensions.HandleTransientHttpError()
-                            .WaitAndRetryAsync(Backoff.DecorrelatedJitterBackoffV2(TimeSpan.FromMilliseconds(500), 3, null, true))
-                    );
+                    .AddResilienceHandler("JasmDefaultHttpClient", (builder, _) =>
+                    {
+                        builder.AddRetry(new HttpRetryStrategyOptions
+                        {
+                            BackoffType = DelayBackoffType.Exponential,
+                            UseJitter = true,
+                            MaxRetryAttempts = 3,
+                            Delay = TimeSpan.FromMilliseconds(500)
+                        });
+                    });
 
                 // Views and ViewModels
                 services.AddTransient<SettingsViewModel>();

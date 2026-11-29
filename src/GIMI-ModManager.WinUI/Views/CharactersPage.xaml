@@ -3,9 +3,8 @@
     x:Class="GIMI_ModManager.WinUI.Views.CharactersPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:animations="using:CommunityToolkit.WinUI.UI.Animations"
+    xmlns:animations="using:CommunityToolkit.WinUI.Animations"
     xmlns:charactersViewModels="using:GIMI_ModManager.WinUI.ViewModels.CharactersViewModels"
-    xmlns:controls="using:CommunityToolkit.WinUI.UI.Controls"
     xmlns:controls1="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -398,7 +397,7 @@
         </Grid>
 
 
-        <controls:AdaptiveGridView
+        <controls1:AdaptiveGridView
             x:Name="CharactersGridView"
             Grid.Row="2"
             Margin="0,0,0,8"
@@ -413,7 +412,7 @@
             ItemsSource="{x:Bind ViewModel.Characters, Mode=OneWay}"
             SelectionMode="None"
             StretchContentForSingleRow="False">
-            <controls:AdaptiveGridView.ItemTemplate>
+            <controls1:AdaptiveGridView.ItemTemplate>
                 <DataTemplate x:DataType="models:CharacterGridItemModel">
                     <Grid
                         x:Name="itemThumbnail"
@@ -499,7 +498,7 @@
                         </Grid>
                     </Grid>
                 </DataTemplate>
-            </controls:AdaptiveGridView.ItemTemplate>
-        </controls:AdaptiveGridView>
+            </controls1:AdaptiveGridView.ItemTemplate>
+        </controls1:AdaptiveGridView>
     </Grid>
 </Page>

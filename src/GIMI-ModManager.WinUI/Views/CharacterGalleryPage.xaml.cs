@@ -1,5 +1,5 @@
 using CommunityToolkit.WinUI;
-using CommunityToolkit.WinUI.UI.Animations;
+using CommunityToolkit.WinUI.Animations;
 using GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
