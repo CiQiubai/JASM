@@ -13,7 +13,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
 
     private DirectoryInfo _threeMigotoFolder = null!;
     private DirectoryInfo _activeModsFolder = null!;
-    private static string D3DX_USER_INI = Constants.UserIniFileName;
+    private static string _d3dxUserIni = Constants.UserIniFileName;
 
 
     public Task InitializeAsync()
@@ -39,7 +39,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
             return false;
         }
 
-        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, D3DX_USER_INI));
+        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
             _logger.Information("d3dx_user.ini does not exist in 3DMigoto folder");
@@ -85,7 +85,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
         if (!_threeMigotoFolder.Exists)
             throw new DirectoryNotFoundException($"3DMigoto folder not found at {_threeMigotoFolder.FullName}");
 
-        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, D3DX_USER_INI));
+        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
             _logger.Debug("d3dx_user.ini does not exist in 3DMigoto folder");
@@ -123,7 +123,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
         }
 
 
-        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, D3DX_USER_INI));
+        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
             _logger.Information("d3dx_user.ini does not exist in 3DMigoto folder");

@@ -39,7 +39,7 @@ public partial class PresetViewModel(
     ModRandomizationService modRandomizationService)
     : ObservableRecipient, INavigationAware
 {
-    public readonly ElevatorService ElevatorService = elevatorService;
+    public ElevatorService ElevatorService { get; } = elevatorService;
     private readonly BusyService _busyService = busyService;
     private readonly CharacterSkinService _characterSkinService = characterSkinService;
     private readonly IWindowManagerService _windowManagerService = windowManagerService;
@@ -53,7 +53,6 @@ public partial class PresetViewModel(
     private readonly ILocalSettingsService _localSettingsService = localSettingsService;
     private readonly ModPresetHandlerService _modPresetHandlerService = modPresetHandlerService;
     private readonly ModRandomizationService _modRandomizationService = modRandomizationService;
-    private static readonly Random Random = new();
 
 
     [ObservableProperty]
@@ -62,33 +61,33 @@ public partial class PresetViewModel(
         nameof(SaveActivePreferencesCommand), nameof(ApplyPresetCommand), nameof(NavigateToPresetDetailsCommand),
         nameof(ToggleAutoSyncCommand))]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     public bool IsNotBusy => !IsBusy;
 
 
-    [ObservableProperty] private ObservableCollection<ModPresetVm> _presets = new();
+    [ObservableProperty] public partial ObservableCollection<ModPresetVm> Presets { get; set; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreatePresetCommand))]
-    private string _newPresetNameInput = string.Empty;
+    public partial string NewPresetNameInput { get; set; } = string.Empty;
 
-    [ObservableProperty] private bool _createEmptyPresetInput;
+    [ObservableProperty] public partial bool CreateEmptyPresetInput { get; set; }
 
-    [ObservableProperty] private bool _showManualControls;
+    [ObservableProperty] public partial bool ShowManualControls { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleAutoSyncCommand))]
-    private bool _elevatorIsRunning;
+    public partial bool ElevatorIsRunning { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AutoSync3DMigotoConfigIsDisabled))]
-    private bool _autoSync3DMigotoConfig;
+    public partial bool AutoSync3DMigotoConfig { get; set; }
 
     public bool AutoSync3DMigotoConfigIsDisabled => !AutoSync3DMigotoConfig;
 
-    [ObservableProperty] private bool _resetOnlyEnabledMods = true;
-    [ObservableProperty] private bool _alsoReset3DmigotoConfig = true;
+    [ObservableProperty] public partial bool ResetOnlyEnabledMods { get; set; } = true;
+    [ObservableProperty] public partial bool AlsoReset3DmigotoConfig { get; set; } = true;
 
     private bool CanCreatePreset()
     {
@@ -475,12 +474,12 @@ public partial class ModPresetVm : ObservableObject
 
     public ObservableCollection<ModPresetEntryVm> Mods { get; } = new();
 
-    [ObservableProperty] private string _nameInput = string.Empty;
+    [ObservableProperty] public partial string NameInput { get; set; } = string.Empty;
 
-    [ObservableProperty] private bool _isEditingName;
+    [ObservableProperty] public partial bool IsEditingName { get; set; }
 
-    [ObservableProperty] private string _renameButtonText = RenameText;
-    [ObservableProperty] private bool _isReadOnly;
+    [ObservableProperty] public partial string RenameButtonText { get; set; } = RenameText;
+    [ObservableProperty] public partial bool IsReadOnly { get; set; }
 
     [RelayCommand]
     private async Task StartEditingName()
@@ -540,19 +539,19 @@ public partial class ModPresetEntryVm : ObservableObject
         SourceUrl = modEntry.SourceUrl;
     }
 
-    [ObservableProperty] private Guid _modId;
+    [ObservableProperty] public partial Guid ModId { get; set; }
 
-    [ObservableProperty] private string _name;
+    [ObservableProperty] public partial string Name { get; set; }
 
-    [ObservableProperty] private string _fullPath;
+    [ObservableProperty] public partial string FullPath { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotMissing))]
-    private bool _isMissing;
+    public partial bool IsMissing { get; set; }
 
     public bool IsNotMissing => !IsMissing;
 
-    [ObservableProperty] private DateTime _addedAt;
+    [ObservableProperty] public partial DateTime AddedAt { get; set; }
 
-    [ObservableProperty] private Uri? _sourceUrl;
+    [ObservableProperty] public partial Uri? SourceUrl { get; set; }
 }

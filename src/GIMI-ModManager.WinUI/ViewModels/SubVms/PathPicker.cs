@@ -8,11 +8,11 @@ namespace GIMI_ModManager.WinUI.ViewModels.SubVms;
 
 public partial class PathPicker : ObservableRecipient
 {
-    [ObservableProperty] private string? _path = null;
+    [ObservableProperty] public partial string? Path { get; set; } = null;
 
     public bool PathHasValue => !string.IsNullOrWhiteSpace(Path);
 
-    [ObservableProperty] private bool _isValid;
+    [ObservableProperty] public partial bool IsValid { get; set; }
 
     public readonly ObservableCollection<InfoMessage> ValidationMessages = new();
 

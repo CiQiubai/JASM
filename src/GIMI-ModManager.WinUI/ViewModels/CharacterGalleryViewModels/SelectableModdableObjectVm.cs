@@ -9,7 +9,7 @@ public partial class SelectableModdableObjectVm : ObservableObject
 {
     private readonly IModdableObject _modObject;
 
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
 
     public INameable ModdableObject => _modObject;
 

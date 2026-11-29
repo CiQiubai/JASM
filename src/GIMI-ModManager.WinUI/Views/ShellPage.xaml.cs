@@ -19,13 +19,18 @@ public sealed partial class ShellPage : Page
 {
     public ShellViewModel ViewModel { get; }
 
+    private readonly INavigationService _navigationService = App.GetService<INavigationService>();
+    private readonly INavigationViewService _navigationViewService = App.GetService<INavigationViewService>();
+    private readonly IGameService _gameService = App.GetService<IGameService>();
+    private readonly SelectedGameService _selectedGameService = App.GetService<SelectedGameService>();
+
     public ShellPage(ShellViewModel viewModel)
     {
         ViewModel = viewModel;
         InitializeComponent();
 
-        ViewModel.NavigationService.Frame = NavigationFrame;
-        ViewModel.NavigationViewService.Initialize(NavigationViewControl);
+        _navigationService.Frame = NavigationFrame;
+        _navigationViewService.Initialize(NavigationViewControl);
 
         NavigationViewControl.IsPaneOpen = false;
 
@@ -62,7 +67,7 @@ public sealed partial class ShellPage : Page
             Bindings.Update();
         };
 
-        ViewModel.GameService.Initialized += GameServiceOnInitialized;
+        _gameService.Initialized += GameServiceOnInitialized;
 
 #if RELEASE
         // Hide debug menu in release mode
@@ -75,7 +80,7 @@ public sealed partial class ShellPage : Page
     {
         App.MainWindow.DispatcherQueue.TryEnqueue(() =>
         {
-            var categories = ViewModel.GameService.GetCategories();
+            var categories = _gameService.GetCategories();
             var index = 0;
             foreach (var category in categories)
             {
@@ -93,7 +98,7 @@ public sealed partial class ShellPage : Page
                     case ModCategory.Character:
                         categoryViewItem.Icon = new FontIcon() { Glyph = "\uE716" };
 
-                        ViewModel.NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                     case ModCategory.NPC:
                         categoryViewItem.Icon = new BitmapIcon()
@@ -102,12 +107,12 @@ public sealed partial class ShellPage : Page
                             ShowAsMonochrome = true
                         };
 
-                        ViewModel.NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                     case ModCategory.Object:
                         categoryViewItem.Icon = new FontIcon() { Glyph = "\uE8FC" };
 
-                        ViewModel.NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                     case ModCategory.Weapons:
                         categoryViewItem.Icon = new BitmapIcon()
@@ -116,7 +121,7 @@ public sealed partial class ShellPage : Page
                             ShowAsMonochrome = false
                         };
 
-                        ViewModel.NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
 
 
@@ -125,7 +130,7 @@ public sealed partial class ShellPage : Page
                     case ModCategory.Custom:
                     default:
                         categoryViewItem.Icon = new FontIcon() { Glyph = "\uF142" };
-                        ViewModel.NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                 }
 
@@ -159,7 +164,7 @@ public sealed partial class ShellPage : Page
 
         App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var notSelectedGame = await ViewModel.SelectedGameService.GetNotSelectedGameAsync();
+            var notSelectedGame = await _selectedGameService.GetNotSelectedGameAsync();
 
             foreach (var game in notSelectedGame.Reverse())
             {
@@ -347,7 +352,7 @@ public sealed partial class ShellPage : Page
         {
             await App.GetService<LifeCycleService>()
                 .RestartAsync(notifyOnError: true,
-                    postShutdownLogic: () => ViewModel.SelectedGameService.SetSelectedGame(gameName))
+                    postShutdownLogic: () => _selectedGameService.SetSelectedGame(gameName))
                     .ConfigureAwait(false);
         }
     }

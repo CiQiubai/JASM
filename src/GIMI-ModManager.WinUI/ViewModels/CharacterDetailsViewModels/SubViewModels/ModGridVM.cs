@@ -57,16 +57,16 @@ public partial class ModGridVM(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
-    private bool _isBusy = true;
+    public partial bool IsBusy { get; set; } = true;
 
     public bool IsNotBusy => !IsBusy;
 
-    [ObservableProperty] private DataGridSelectionMode _gridSelectionMode = DataGridSelectionMode.Extended;
+    [ObservableProperty] public partial DataGridSelectionMode GridSelectionMode { get; set; } = DataGridSelectionMode.Extended;
     private bool SingleSelect => GridSelectionMode == DataGridSelectionMode.Single;
 
-    [ObservableProperty] private bool _isModFolderNameColumnVisible;
+    [ObservableProperty] public partial bool IsModFolderNameColumnVisible { get; set; }
 
-    [ObservableProperty] private bool _showMultipleModsActiveWarning;
+    [ObservableProperty] public partial bool ShowMultipleModsActiveWarning { get; set; }
 
     public bool IsInitialized { get; private set; }
 

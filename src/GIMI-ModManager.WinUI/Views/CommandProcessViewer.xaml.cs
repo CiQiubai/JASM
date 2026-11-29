@@ -56,13 +56,13 @@ public partial class CommandProcessViewerViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(KillProcessCommand), nameof(WriteInputCommand))]
-    private bool _isRunning;
+    public partial bool IsRunning { get; set; }
 
-    [ObservableProperty] private string _commandDisplayName = string.Empty;
+    [ObservableProperty] public partial string CommandDisplayName { get; set; } = string.Empty;
 
-    [ObservableProperty] private bool _isAutoScroll = true;
+    [ObservableProperty] public partial bool IsAutoScroll { get; set; } = true;
 
-    [ObservableProperty] private string? _inputText;
+    [ObservableProperty] public partial string? InputText { get; set; }
 
     public ObservableCollection<Inline> OutputTextLines { get; } = new();
 

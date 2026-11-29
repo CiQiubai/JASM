@@ -19,15 +19,15 @@ public partial class ElevatorService : ObservableRecipient
     private Task? _refreshTask;
     private readonly object _refreshLock = new();
 
-    [ObservableProperty] private ElevatorStatus _elevatorStatus = ElevatorStatus.NotRunning;
-    [ObservableProperty] private bool _canStartElevator;
+    [ObservableProperty] public partial ElevatorStatus ElevatorStatus { get; set; } = ElevatorStatus.NotRunning;
+    [ObservableProperty] public partial bool CanStartElevator { get; set; }
     private Process? _elevatorProcess;
 
     public string? ErrorMessage { get; private set; }
 
     private bool _exitHandlerRegistered;
 
-    private bool _IsInitialized;
+    private bool _isInitialized;
 
     public ElevatorService(ILogger logger, ISkinManagerService skinManagerService)
     {
@@ -37,14 +37,14 @@ public partial class ElevatorService : ObservableRecipient
 
     public void Initialize()
     {
-        if (_IsInitialized) throw new InvalidOperationException("ElevatorService is already initialized");
+        if (_isInitialized) throw new InvalidOperationException("ElevatorService is already initialized");
         _logger.Debug("Initializing ElevatorService");
         var elevatorPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ElevatorProcessName);
         if (Path.Exists(elevatorPath))
         {
             _logger.Debug(ElevatorProcessName + " found at: " + elevatorPath);
             App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = true);
-            _IsInitialized = true;
+            _isInitialized = true;
             return;
         }
 

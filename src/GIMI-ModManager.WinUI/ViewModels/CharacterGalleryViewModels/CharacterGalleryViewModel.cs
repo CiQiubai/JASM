@@ -44,8 +44,8 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
 
     public ObservableCollection<SelectableModdableObjectVm> ModdableObjectVms { get; } = new();
 
-    [ObservableProperty] private string _selectedSortingMethod;
-    [ObservableProperty] private bool _sortByDescending;
+    [ObservableProperty] public partial string SelectedSortingMethod { get; set; }
+    [ObservableProperty] public partial bool SortByDescending { get; set; }
 
     public bool MultipleCharacterSkins => CharacterSkins.Count > 1;
 
@@ -64,24 +64,24 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     public Uri ModdableObjectImagePath =>
         _selectedSkin?.ImageUri ?? _moddableObject?.ImageUri ?? ModModel.PlaceholderImagePath;
 
-    [ObservableProperty] private int _gridItemWidth;
+    [ObservableProperty] public partial int GridItemWidth { get; set; }
 
-    [ObservableProperty] private int _gridItemHeight;
+    [ObservableProperty] public partial int GridItemHeight { get; set; }
 
-    [ObservableProperty] private bool _isSingleSelection;
+    [ObservableProperty] public partial bool IsSingleSelection { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleViewCommand), nameof(ToggleModCommand),
         nameof(ToggleSingleSelectionCommand), nameof(SetHeightWidthCommand), nameof(OpenModFolderCommand),
         nameof(OpenModUrlCommand), nameof(NavigateToModObjectCommand), nameof(ToggleNavPaneCommand),
         nameof(DeleteModCommand))]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     private bool _isNavigating;
-    [ObservableProperty] private string _isInitializingMods = "true";
+    [ObservableProperty] public partial string IsInitializingMods { get; set; } = "true";
 
 
-    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
 
 
     [MemberNotNullWhen(false, nameof(_category), nameof(_moddableObject), nameof(_modList))]
@@ -119,11 +119,11 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
 
         var settings = _localSettingsService.ReadSetting<CharacterGallerySettings>(CharacterGallerySettings.Key) ??
                        new CharacterGallerySettings();
-        _gridItemHeight = settings.ItemHeight;
-        _gridItemWidth = settings.ItemDesiredWidth;
-        _isSingleSelection = settings.IsSingleSelection;
-        _selectedSortingMethod = settings.SortingMethod ?? "Name";
-        _sortByDescending = settings.SortByDescending;
+        GridItemHeight = settings.ItemHeight;
+        GridItemWidth = settings.ItemDesiredWidth;
+        IsSingleSelection = settings.IsSingleSelection;
+        SelectedSortingMethod = settings.SortingMethod ?? "Name";
+        SortByDescending = settings.SortByDescending;
         IsNavPaneVisible = settings.IsNavPaneOpen;
     }
 

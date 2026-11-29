@@ -34,14 +34,14 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     private ICharacter _character = null!;
 
 
-    [ObservableProperty] private Uri _modFolderUri = null!;
-    [ObservableProperty] private string _modFolderString = "";
-    [ObservableProperty] private string _modsCount;
-    [ObservableProperty] private string _keyToAddInput = string.Empty;
+    [ObservableProperty] public partial Uri ModFolderUri { get; set; } = null!;
+    [ObservableProperty] public partial string ModFolderString { get; set; } = "";
+    [ObservableProperty] public partial string ModsCount { get; set; }
+    [ObservableProperty] public partial string KeyToAddInput { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotCustomCharacter))]
-    private bool _isCustomCharacter;
+    public partial bool IsCustomCharacter { get; set; }
 
     public bool IsNotCustomCharacter => !IsCustomCharacter;
 

@@ -7,7 +7,7 @@ public abstract partial class BaseInputField : ObservableObject
 {
     public string FieldName { get; set; } = string.Empty;
 
-    [ObservableProperty] private bool _isDirty;
+    [ObservableProperty] public partial bool IsDirty { get; set; }
 
     public ObservableCollection<ValidationResult> ValidationResults { get; } = new();
 

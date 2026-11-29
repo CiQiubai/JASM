@@ -45,15 +45,15 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
     private bool IsReturning => CancellationToken.IsCancellationRequested || _isErrorNavigateBack;
     private bool _isErrorNavigateBack;
     private ICharacterModList _modList = null!;
-    [ObservableProperty] private bool _isNavigationFinished;
+    [ObservableProperty] public partial bool IsNavigationFinished { get; set; }
 
     private readonly BusySetter _busySetter;
 
-    [ObservableProperty] private string _loadingItemText = "Character";
+    [ObservableProperty] public partial string LoadingItemText { get; set; } = "Character";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotSoftBusy), nameof(IsWorking))]
-    private bool _isSoftBusy; // App is doing something, but the user can still do other things
+    public partial bool IsSoftBusy { get; set; } // App is doing something, but the user can still do other things
 
 
     private bool _isHardBusy; // App is doing something, and the user can't do anything on the page
@@ -426,11 +426,11 @@ public partial class BusySetter(CharacterDetailsViewModel viewModel) : Observabl
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotSoftBusy), nameof(IsWorking))]
-    private bool _isSoftBusy; // App is doing something, but the user can still do other things
+    public partial bool IsSoftBusy { get; set; } // App is doing something, but the user can still do other things
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotHardBusy), nameof(IsWorking))]
-    private bool _isHardBusy; // App is doing something, and the user can't do anything on the page
+    public partial bool IsHardBusy { get; set; } // App is doing something, and the user can't do anything on the page
 
     public bool IsNotSoftBusy => !IsSoftBusy;
     public bool IsNotHardBusy => !IsHardBusy;

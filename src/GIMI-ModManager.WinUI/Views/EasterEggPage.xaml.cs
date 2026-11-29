@@ -18,7 +18,7 @@ public sealed partial class EasterEggPage : Page
 {
     public MediaPlayer? MediaPlayer { get; private set; }
 
-    private IRandomAccessStream Stream = typeof(App).Assembly.GetManifestResourceStream
+    private IRandomAccessStream _stream = typeof(App).Assembly.GetManifestResourceStream
         ("GIMI_ModManager.WinUI.Assets.easterEgg.mp3").AsRandomAccessStream();
 
     public EasterEggPage()
@@ -30,7 +30,7 @@ public sealed partial class EasterEggPage : Page
             MediaPlayer = null;
             _mediaPlayer?.Pause();
             MediaPlayer = null;
-            Stream.Dispose();
+            _stream.Dispose();
         };
     }
 
@@ -41,7 +41,7 @@ public sealed partial class EasterEggPage : Page
 
         MediaPlayer = new MediaPlayer();
         MediaPlayer.Source =
-            MediaSource.CreateFromStream(Stream, "audio/mp3");
+            MediaSource.CreateFromStream(_stream, "audio/mp3");
         MediaPlayer.Play();
     }
 

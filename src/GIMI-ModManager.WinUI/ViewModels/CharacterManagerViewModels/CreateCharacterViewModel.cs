@@ -34,9 +34,9 @@ public partial class CreateCharacterViewModel : ObservableObject
     public bool IsFinished { get; private set; }
 
     public CreateCharacterForm Form { get; } = new();
-    [ObservableProperty] private string _newKeyNameInput = string.Empty;
+    [ObservableProperty] public partial string NewKeyNameInput { get; set; } = string.Empty;
 
-    [ObservableProperty] private ElementItemVM _selectedElement;
+    [ObservableProperty] public partial ElementItemVM SelectedElement { get; set; }
     public ObservableCollection<ElementItemVM> Elements { get; } = new();
 
     public CreateCharacterViewModel(ISkinManagerService skinManagerService, IGameService gameService, NotificationManager notificationManager,

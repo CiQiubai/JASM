@@ -26,10 +26,10 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
 
     public string ProcessName { get; protected set; } = string.Empty;
 
-    [ObservableProperty] private string? _processPath;
+    [ObservableProperty] public partial string? ProcessPath { get; set; }
 
 
-    [ObservableProperty] private ProcessStatus _processStatus = ProcessStatus.NotInitialized;
+    [ObservableProperty] public partial ProcessStatus ProcessStatus { get; set; } = ProcessStatus.NotInitialized;
 
     public bool IsGameProcessManager => GetType() == typeof(GenshinProcessManager);
 

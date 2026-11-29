@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
@@ -14,24 +15,24 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Newtonsoft.Json;
+using SharpCompress.Archives;
+using SharpCompress.Common;
 
 namespace JASM.AutoUpdater;
 
 public partial class MainPageVM : ObservableRecipient
 {
-    private readonly string WorkDir = Path.Combine(Path.GetTempPath(), "JASM_Auto_Updater");
+    private readonly string _workDir = Path.Combine(Path.GetTempPath(), "JASM_Auto_Updater");
     private string _zipPath = string.Empty;
     private DirectoryInfo _extractedJasmFolder = null!;
     private DirectoryInfo _installedJasmFolder = null!;
     private string _newJasmExePath = string.Empty;
 
-    private readonly string _7zPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Assets\7z\", "7z.exe");
+    [ObservableProperty] public partial bool InStartupView { get; set; } = true;
 
-    [ObservableProperty] private bool _inStartupView = true;
-
-    [ObservableProperty] private bool _updateProcessStarted = false;
-    [ObservableProperty] private string _latestVersion = "-----";
-    [ObservableProperty] private Uri _defaultBrowserUri = new("https://github.com/Jorixon/JASM/releases");
+    [ObservableProperty] public partial bool UpdateProcessStarted { get; set; } = false;
+    [ObservableProperty] public partial string LatestVersion { get; set; } = "-----";
+    [ObservableProperty] public partial Uri DefaultBrowserUri { get; set; } = new("https://github.com/Jorixon/JASM/releases");
 
     public ObservableCollection<LogEntry> ProgressLog { get; } = new();
 
@@ -39,11 +40,11 @@ public partial class MainPageVM : ObservableRecipient
 
     public Version InstalledVersion { get; }
 
-    [ObservableProperty] private bool _isLoading = false;
-    [ObservableProperty] private bool _finishedSuccessfully = false;
+    [ObservableProperty] public partial bool IsLoading { get; set; } = false;
+    [ObservableProperty] public partial bool FinishedSuccessfully { get; set; } = false;
 
-    [ObservableProperty] private bool _stopped;
-    [ObservableProperty] private string? _stopReason;
+    [ObservableProperty] public partial bool Stopped { get; set; }
+    [ObservableProperty] public partial string? StopReason { get; set; }
 
     public MainPageVM(string installedJasmVersion)
     {
@@ -186,15 +187,15 @@ public partial class MainPageVM : ObservableRecipient
 
     private async Task DownloadLatestVersion(GitHubRelease gitHubRelease, CancellationToken cancellationToken)
     {
-        if (Directory.Exists(WorkDir))
+        if (Directory.Exists(_workDir))
         {
-            Directory.Delete(WorkDir, true);
+            Directory.Delete(_workDir, true);
         }
 
-        Directory.CreateDirectory(WorkDir);
+        Directory.CreateDirectory(_workDir);
 
 
-        _zipPath = Path.Combine(WorkDir, gitHubRelease.FileName);
+        _zipPath = Path.Combine(_workDir, gitHubRelease.FileName);
         if (File.Exists(_zipPath))
         {
             File.Delete(_zipPath);
@@ -222,40 +223,55 @@ public partial class MainPageVM : ObservableRecipient
 
     private async Task UnzipLatestVersion(CancellationToken cancellationToken)
     {
-        var process = new Process
-        {
-            StartInfo =
-            {
-                FileName = _7zPath,
-                Arguments = $"x \"{_zipPath}\" -o\"{WorkDir}\" -y",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            }
-        };
+        Log("Extracting downloaded archive...");
 
-        process.Start();
-        Log("Extracting downloaded zip file...");
-        await process.WaitForExitAsync(cancellationToken);
-
-        if (process.ExitCode != 0)
+        try
         {
-            Stop($"Failed to extract downloaded zip file. Exit Code: {process.ExitCode}");
+            await Task.Run(() => ExtractArchive(_zipPath, _workDir, cancellationToken), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            Stop($"Failed to extract downloaded archive: {e.Message}");
             return;
         }
 
-
-        _extractedJasmFolder = new DirectoryInfo(WorkDir).EnumerateDirectories().FirstOrDefault(folder =>
+        _extractedJasmFolder = new DirectoryInfo(_workDir).EnumerateDirectories().FirstOrDefault(folder =>
             folder.Name.StartsWith("JASM", StringComparison.CurrentCultureIgnoreCase))!;
 
         if (_extractedJasmFolder is null)
         {
-            Stop("Failed to find JASM folder in extracted zip file");
+            Stop("Failed to find JASM folder in extracted archive");
             return;
         }
 
         Log($"JASM Application folder extracted successfully. Path: {_extractedJasmFolder.FullName}");
+    }
+
+    private static void ExtractArchive(string archivePath, string extractPath, CancellationToken cancellationToken)
+    {
+        // Zip is fully handled by the in-box implementation, everything else (7z, rar, ...) by SharpCompress
+        if (Path.GetExtension(archivePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            ZipFile.ExtractToDirectory(archivePath, extractPath, overwriteFiles: true);
+            return;
+        }
+
+        using var archive = ArchiveFactory.OpenArchive(archivePath);
+        foreach (var entry in archive.Entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (entry.IsDirectory) continue;
+            entry.WriteToDirectory(extractPath, new ExtractionOptions
+            {
+                ExtractFullPath = true,
+                Overwrite = true,
+                PreserveFileTime = false
+            });
+        }
     }
 
     private async Task InstallLatestVersion()
@@ -374,10 +390,10 @@ public partial class MainPageVM : ObservableRecipient
 
     private void CleanUp()
     {
-        Log("Cleaning up work dir...", WorkDir);
-        if (Directory.Exists(WorkDir))
+        Log("Cleaning up work dir...", _workDir);
+        if (Directory.Exists(_workDir))
         {
-            Directory.Delete(WorkDir, true);
+            Directory.Delete(_workDir, true);
         }
 
         Log("Clean up finished");
@@ -537,13 +553,13 @@ public class LogEntry
 
 public partial class UpdateProgress : ObservableObject
 {
-    [ObservableProperty] private bool _checkingForLatestUpdate = false;
+    [ObservableProperty] public partial bool CheckingForLatestUpdate { get; set; } = false;
 
-    [ObservableProperty] private bool _downloadingLatestUpdate = false;
+    [ObservableProperty] public partial bool DownloadingLatestUpdate { get; set; } = false;
 
-    [ObservableProperty] private bool _extractingLatestUpdate = false;
+    [ObservableProperty] public partial bool ExtractingLatestUpdate { get; set; } = false;
 
-    [ObservableProperty] private bool _installingLatestUpdate = false;
+    [ObservableProperty] public partial bool InstallingLatestUpdate { get; set; } = false;
 
     public void Reset()
     {

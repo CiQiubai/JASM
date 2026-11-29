@@ -15,24 +15,24 @@ public partial class ModModel : ObservableObject, IEquatable<ModModel>
 {
     public Guid Id { get; private init; }
     public IModdableObject Character { get; private init; }
-    [ObservableProperty] private bool _isEnabled;
-    [ObservableProperty] private string _folderName = string.Empty;
-    [ObservableProperty] private string _folderPath = string.Empty;
+    [ObservableProperty] public partial bool IsEnabled { get; set; }
+    [ObservableProperty] public partial string FolderName { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FolderPath { get; set; } = string.Empty;
 
 
-    [ObservableProperty] private string _name = string.Empty;
-    [ObservableProperty] private string _modUrl = string.Empty;
-    [ObservableProperty] private string _modVersion = string.Empty;
-    [ObservableProperty] private DateTime _dateAdded;
+    [ObservableProperty] public partial string Name { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ModUrl { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ModVersion { get; set; } = string.Empty;
+    [ObservableProperty] public partial DateTime DateAdded { get; set; }
 
-    [ObservableProperty] private Uri _imagePath = PlaceholderImagePath;
-    [ObservableProperty] private string _author = string.Empty;
-    [ObservableProperty] private string _characterSkinOverride = string.Empty;
-    [ObservableProperty] private string? _modIniPath = null;
-    [ObservableProperty] private bool _ignoreMergedIni = true;
+    [ObservableProperty] public partial Uri ImagePath { get; set; } = PlaceholderImagePath;
+    [ObservableProperty] public partial string Author { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CharacterSkinOverride { get; set; } = string.Empty;
+    [ObservableProperty] public partial string? ModIniPath { get; set; } = null;
+    [ObservableProperty] public partial bool IgnoreMergedIni { get; set; } = true;
 
 
-    [ObservableProperty] private ObservableCollection<ModNotification> _modNotifications = new();
+    [ObservableProperty] public partial ObservableCollection<ModNotification> ModNotifications { get; set; } = new();
 
     public static readonly Uri PlaceholderImagePath =
         new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets\\ModPanePlaceholder.webp"));

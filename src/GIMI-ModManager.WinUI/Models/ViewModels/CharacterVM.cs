@@ -13,11 +13,11 @@ public partial class CharacterVM : ObservableObject, IEquatable<CharacterVM>
     public string InternalName { get; private set; } = string.Empty;
 
 
-    [ObservableProperty] private string _displayName = string.Empty;
+    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
 
-    [ObservableProperty] private ObservableCollection<string> _keys = new();
+    [ObservableProperty] public partial ObservableCollection<string> Keys { get; set; } = new();
     public DateTime ReleaseDate { get; set; } = DateTime.MinValue;
-    [ObservableProperty] private Uri _imageUri = PlaceholderImagePath;
+    [ObservableProperty] public partial Uri ImageUri { get; set; } = PlaceholderImagePath;
     public int Rarity { get; set; } = -1;
     public string Element { get; set; } = string.Empty;
     public string Class { get; set; } = string.Empty;
@@ -90,9 +90,9 @@ public partial class SkinVM : ObservableObject
 
     public string InternalName { get; init; } = string.Empty;
 
-    [ObservableProperty] private string _displayName = string.Empty;
-    [ObservableProperty] private string _modFilesPrefix = string.Empty;
-    [ObservableProperty] private Uri _imageUri = PlaceholderImagePath;
+    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ModFilesPrefix { get; set; } = string.Empty;
+    [ObservableProperty] public partial Uri ImageUri { get; set; } = PlaceholderImagePath;
     public bool IsDefault { get; private set; }
 
     public static SkinVM FromSkin(ICharacterSkin skin)

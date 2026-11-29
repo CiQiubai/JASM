@@ -20,9 +20,9 @@ public partial class NotificationManager : ObservableObject
     public ReadOnlyObservableCollection<Notification> NotificationsReverse =>
         new(new ObservableCollection<Notification>(_notifications.Reverse()));
 
-    [ObservableProperty] private Notification? _activeNotification = null;
+    [ObservableProperty] public partial Notification? ActiveNotification { get; set; } = null;
 
-    [ObservableProperty] private bool _isNotificationActive;
+    [ObservableProperty] public partial bool IsNotificationActive { get; set; }
     private readonly ObservableCollection<Notification> _notifications = new();
 
     public NotificationManager(ILogger logger)

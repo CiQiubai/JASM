@@ -53,33 +53,33 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     private readonly NotificationManager _notificationManager;
     private readonly UpdateChecker _updateChecker;
-    public ElevatorService ElevatorService;
+    public ElevatorService ElevatorService { get; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ResetGenshinExePathCommand))]
-    public GenshinProcessManager _genshinProcessManager;
+    public partial GenshinProcessManager GenshinProcessManager { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(Reset3DmigotoPathCommand))]
-    public ThreeDMigtoProcessManager _threeDMigtoProcessManager;
+    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
 
 
-    [ObservableProperty] private ElementTheme _elementTheme;
+    [ObservableProperty] public partial ElementTheme ElementTheme { get; set; }
 
-    [ObservableProperty] private string _versionDescription;
+    [ObservableProperty] public partial string VersionDescription { get; set; }
 
-    [ObservableProperty] private string _latestVersion = string.Empty;
-    [ObservableProperty] private bool _showNewVersionAvailable = false;
+    [ObservableProperty] public partial string LatestVersion { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool ShowNewVersionAvailable { get; set; } = false;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(IgnoreNewVersionCommand))]
-    private bool _CanIgnoreUpdate = false;
+    public partial bool CanIgnoreUpdate { get; set; } = false;
 
-    [ObservableProperty] private ObservableCollection<string> _languages = new();
-    [ObservableProperty] private string _selectedLanguage = string.Empty;
+    [ObservableProperty] public partial ObservableCollection<string> Languages { get; set; } = new();
+    [ObservableProperty] public partial string SelectedLanguage { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private ObservableCollection<string> _games = new()
+    public partial ObservableCollection<string> Games { get; set; } = new()
     {
         SupportedGames.Genshin.ToString(),
         SupportedGames.Honkai.ToString(),
@@ -87,37 +87,37 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         SupportedGames.ZZZ.ToString()
     };
 
-    [ObservableProperty] private string _selectedGame = string.Empty;
+    [ObservableProperty] public partial string SelectedGame { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _modCheckerStatus = ModUpdateAvailableChecker.RunningState.Waiting.ToString();
+    [ObservableProperty] public partial string ModCheckerStatus { get; set; } = ModUpdateAvailableChecker.RunningState.Waiting.ToString();
 
-    [ObservableProperty] private bool _isModUpdateCheckerEnabled = false;
+    [ObservableProperty] public partial bool IsModUpdateCheckerEnabled { get; set; } = false;
 
-    [ObservableProperty] private DateTime? _nextModCheckTime = null;
+    [ObservableProperty] public partial DateTime? NextModCheckTime { get; set; } = null;
 
-    [ObservableProperty] private bool _characterAsSkinsCheckbox = false;
+    [ObservableProperty] public partial bool CharacterAsSkinsCheckbox { get; set; } = false;
 
-    [ObservableProperty] private int _maxCacheLimit;
+    [ObservableProperty] public partial int MaxCacheLimit { get; set; }
 
-    [ObservableProperty] private Uri _archiveCacheFolderPath;
+    [ObservableProperty] public partial Uri ArchiveCacheFolderPath { get; set; }
 
-    [ObservableProperty] private bool _persistWindowSize = false;
+    [ObservableProperty] public partial bool PersistWindowSize { get; set; } = false;
 
-    [ObservableProperty] private bool _persistWindowPosition = false;
+    [ObservableProperty] public partial bool PersistWindowPosition { get; set; } = false;
 
     private Dictionary<string, string> _nameToLangCode = new();
 
     public PathPicker PathToGIMIFolderPicker { get; }
     public PathPicker PathToModsFolderPicker { get; }
 
-    [ObservableProperty] private bool _legacyCharacterDetails;
+    [ObservableProperty] public partial bool LegacyCharacterDetails { get; set; }
 
 
     private static bool _showElevatorStartDialog = true;
 
     private ModManagerOptions? _modManagerOptions = null!;
 
-    [ObservableProperty] private string _modCacheSizeGB = string.Empty;
+    [ObservableProperty] public partial string ModCacheSizeGB { get; set; } = string.Empty;
 
     public SettingsViewModel(
         IThemeSelectorService themeSelectorService, ILocalSettingsService localSettingsService,
@@ -149,8 +149,8 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         GenshinProcessManager = genshinProcessManager;
         ThreeDMigtoProcessManager = threeDMigtoProcessManager;
         _logger = logger.ForContext<SettingsViewModel>();
-        _elementTheme = _themeSelectorService.Theme;
-        _versionDescription = GetVersionDescription();
+        ElementTheme = _themeSelectorService.Theme;
+        VersionDescription = GetVersionDescription();
 
         _updateChecker.NewVersionAvailable += UpdateCheckerOnNewVersionAvailable;
 
@@ -531,10 +531,10 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         await _updateChecker.IgnoreCurrentVersionAsync();
     }
 
-    [ObservableProperty] private bool _exportingMods = false;
-    [ObservableProperty] private int _exportProgress = 0;
-    [ObservableProperty] private string _exportProgressText = string.Empty;
-    [ObservableProperty] private string? _currentModName;
+    [ObservableProperty] public partial bool ExportingMods { get; set; } = false;
+    [ObservableProperty] public partial int ExportProgress { get; set; } = 0;
+    [ObservableProperty] public partial string ExportProgressText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string? CurrentModName { get; set; }
 
     [RelayCommand]
     private async Task ExportMods(ContentDialog contentDialog)
@@ -800,7 +800,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         ModCacheSizeGB = _modArchiveRepository.GetTotalCacheSizeInGB().ToString("F");
     }
 
-    [ObservableProperty] private string _maxCacheSizeString = string.Empty;
+    [ObservableProperty] public partial string MaxCacheSizeString { get; set; } = string.Empty;
 
     private void SetCacheString(int value)
     {
@@ -844,10 +844,10 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
 public partial class ExportModsDialogModel : ObservableObject
 {
-    [ObservableProperty] private bool _zipMods = false;
-    [ObservableProperty] private bool _keepFolderStructure = true;
+    [ObservableProperty] public partial bool ZipMods { get; set; } = false;
+    [ObservableProperty] public partial bool KeepFolderStructure { get; set; } = true;
 
-    [ObservableProperty] private bool _removeJasmSettings = false;
+    [ObservableProperty] public partial bool RemoveJasmSettings { get; set; } = false;
 
     public ObservableCollection<CharacterCheckboxModel> CharacterModsToBackup { get; set; } = new();
 
@@ -858,7 +858,7 @@ public partial class ExportModsDialogModel : ObservableObject
         SetModStatus.DisableAllMods
     };
 
-    [ObservableProperty] private SetModStatus _setModStatus = SetModStatus.KeepCurrent;
+    [ObservableProperty] public partial SetModStatus SetModStatus { get; set; } = SetModStatus.KeepCurrent;
 
     public ExportModsDialogModel(IEnumerable<IModdableObject> characters)
     {
@@ -869,11 +869,11 @@ public partial class ExportModsDialogModel : ObservableObject
 
 public partial class CharacterCheckboxModel : ObservableObject
 {
-    [ObservableProperty] private bool _isChecked = true;
-    [ObservableProperty] private IModdableObject _character;
+    [ObservableProperty] public partial bool IsChecked { get; set; } = true;
+    [ObservableProperty] public partial IModdableObject Character { get; set; }
 
     public CharacterCheckboxModel(IModdableObject character)
     {
-        _character = character;
+        Character = character;
     }
 }

@@ -15,16 +15,16 @@ public partial class CharacterDetailsViewModel
 
     public IModdableObject ShownModObject { get; private set; } = null!;
     public ICharacter? Character { get; private set; }
-    [ObservableProperty] private ICharacterSkin? _selectedSkin;
+    [ObservableProperty] public partial ICharacterSkin? SelectedSkin { get; set; }
 
-    [ObservableProperty] private Uri _shownModImageUri = ImageHandlerService.StaticPlaceholderImageUri;
+    [ObservableProperty] public partial Uri ShownModImageUri { get; set; } = ImageHandlerService.StaticPlaceholderImageUri;
 
     [MemberNotNullWhen(true, nameof(Character), nameof(SelectedSkin))]
     public bool IsCharacter => ShownModObject is ICharacter && Character != null && SelectedSkin != null;
 
-    [ObservableProperty] private bool _isModObjectLoaded;
+    [ObservableProperty] public partial bool IsModObjectLoaded { get; set; }
 
-    [ObservableProperty] private string _trackedModsCount = "~";
+    [ObservableProperty] public partial string TrackedModsCount { get; set; } = "~";
 
     public bool CanChangeInGameSkins => !IsHardBusy && IsCharacter && Character.Skins.Count > 1;
     public ObservableCollection<SelectCharacterTemplate> SelectableInGameSkins { get; } = new();

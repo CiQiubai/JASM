@@ -41,23 +41,23 @@ public partial class ContextMenuVM(
 
     private List<Guid> _selectedMods = [];
 
-    [ObservableProperty] private int _selectedModsCount;
-    [ObservableProperty] private bool _isCharacter;
-    [ObservableProperty] private bool _multipleSkins;
+    [ObservableProperty] public partial int SelectedModsCount { get; set; }
+    [ObservableProperty] public partial bool IsCharacter { get; set; }
+    [ObservableProperty] public partial bool MultipleSkins { get; set; }
 
     public ObservableCollection<SuggestedModObject> SuggestedModdableObjects { get; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(MoveModsCommand))]
-    private SuggestedModObject? _selectedSuggestedModObject;
+    public partial SuggestedModObject? SelectedSuggestedModObject { get; set; }
 
-    [ObservableProperty] private string _moveModsSearchText = string.Empty;
+    [ObservableProperty] public partial string MoveModsSearchText { get; set; } = string.Empty;
 
 
     public ObservableCollection<SelectCharacterTemplate> SelectableCharacterSkins { get; init; } = new();
-    [ObservableProperty] private bool _modHasCharacterSkinOverride;
+    [ObservableProperty] public partial bool ModHasCharacterSkinOverride { get; set; }
 
-    [ObservableProperty] private SelectedSkinVm? _modCharacterSkinOverride;
+    [ObservableProperty] public partial SelectedSkinVm? ModCharacterSkinOverride { get; set; }
 
     public Task InitializeAsync(ModDetailsPageContext context, BusySetter busySetter, CancellationToken navigationCt)
 

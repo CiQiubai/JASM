@@ -11,13 +11,13 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
 public partial class CharacterDetailsViewModel
 {
-    [ObservableProperty] private bool _isSingleSelectEnabled;
-    [ObservableProperty] private bool _isModFolderNameColumnVisible;
-    [ObservableProperty] private bool _isSingleModSelected;
+    [ObservableProperty] public partial bool IsSingleSelectEnabled { get; set; }
+    [ObservableProperty] public partial bool IsModFolderNameColumnVisible { get; set; }
+    [ObservableProperty] public partial bool IsSingleModSelected { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddModArchiveCommand), nameof(AddModFolderCommand))]
-    private bool _isAddingModFolder;
+    public partial bool IsAddingModFolder { get; set; }
 
 
     private async Task InitToolbarAsync()

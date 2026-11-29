@@ -650,7 +650,7 @@ public sealed class SkinManagerService : ISkinManagerService
             if (!_threeMigotoFolder.Exists)
                 throw new InvalidOperationException("3DMigoto folder does not exist");
 
-            //_userIniWatcher = new FileSystemWatcher(_threeMigotoFolder.FullName, D3DX_USER_INI);
+            //_userIniWatcher = new FileSystemWatcher(_threeMigotoFolder.FullName, _d3dxUserIni);
             //_userIniWatcher.Changed += OnUserIniChanged;
             //_userIniWatcher.NotifyFilter = NotifyFilters.LastWrite;
             //_userIniWatcher.IncludeSubdirectories = false;
@@ -1006,7 +1006,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
     public event EventHandler<UserIniChanged>? UserIniChanged;
 
-    private static string D3DX_USER_INI = Constants.UserIniFileName;
+    private static string _d3dxUserIni = Constants.UserIniFileName;
 
     public async Task<string> GetCurrentSwapVariationAsync(Guid characterSkinEntryId)
     {
@@ -1022,7 +1022,7 @@ public sealed class SkinManagerService : ISkinManagerService
         var mod = characterSkinEntry.Mod;
 
 
-        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, D3DX_USER_INI));
+        var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
             _logger.Debug("d3dx_user.ini does not exist in 3DMigoto folder");

@@ -1,6 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
@@ -15,31 +14,27 @@ public partial class ShellViewModel : ObservableRecipient
 {
     private readonly UpdateChecker _updateChecker;
     private readonly BusyService _busyService;
-    public readonly SelectedGameService SelectedGameService;
-    [ObservableProperty] private bool isBackEnabled;
-    [ObservableProperty] private bool isNotFirstTimeStartupPage = true;
-    [ObservableProperty] private object? selected;
-    [ObservableProperty] private int settingsInfoBadgeOpacity = 0;
-    [ObservableProperty] private bool _isEnabled = true;
-    public readonly IGameService GameService;
+    private readonly INavigationService _navigationService;
+    private readonly INavigationViewService _navigationViewService;
+    [ObservableProperty] public partial bool IsBackEnabled { get; set; }
+    [ObservableProperty] public partial bool IsNotFirstTimeStartupPage { get; set; } = true;
+    [ObservableProperty] public partial object? Selected { get; set; }
+    [ObservableProperty] public partial int SettingsInfoBadgeOpacity { get; set; } = 0;
+    [ObservableProperty] public partial bool IsEnabled { get; set; } = true;
 
-    public INavigationService NavigationService { get; }
-    public INavigationViewService NavigationViewService { get; }
     public NotificationManager NotificationManager { get; }
     public ElevatorService ElevatorService { get; }
 
     public ShellViewModel(INavigationService navigationService, INavigationViewService navigationViewService,
         NotificationManager notificationManager, ElevatorService elevatorService, UpdateChecker updateChecker,
-        IGameService gameService, SelectedGameService selectedGameService, BusyService busyService)
+        BusyService busyService)
     {
-        NavigationService = navigationService;
-        NavigationService.Navigated += OnNavigated;
-        NavigationViewService = navigationViewService;
+        _navigationService = navigationService;
+        _navigationService.Navigated += OnNavigated;
+        _navigationViewService = navigationViewService;
         NotificationManager = notificationManager;
         ElevatorService = elevatorService;
         _updateChecker = updateChecker;
-        GameService = gameService;
-        SelectedGameService = selectedGameService;
         _busyService = busyService;
         _updateChecker.NewVersionAvailable += OnNewVersionAvailable;
         _busyService.BusyChanged += (sender, e) =>
@@ -67,7 +62,7 @@ public partial class ShellViewModel : ObservableRecipient
 
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
-        IsBackEnabled = NavigationService.CanGoBack;
+        IsBackEnabled = _navigationService.CanGoBack;
         if (e.SourcePageType == typeof(StartupPage) || e.SourcePageType == typeof(StartupViewModel))
             IsNotFirstTimeStartupPage = false; // On the StartupPage => Hide the MenuBar
         else
@@ -75,11 +70,11 @@ public partial class ShellViewModel : ObservableRecipient
 
         if (e.SourcePageType == typeof(SettingsPage))
         {
-            Selected = NavigationViewService.SettingsItem;
+            Selected = _navigationViewService.SettingsItem;
             return;
         }
 
-        var selectedItem = NavigationViewService.GetSelectedItem(e.SourcePageType, e.Parameter);
+        var selectedItem = _navigationViewService.GetSelectedItem(e.SourcePageType, e.Parameter);
         if (selectedItem != null)
         {
             Selected = selectedItem;
@@ -89,13 +84,13 @@ public partial class ShellViewModel : ObservableRecipient
     [RelayCommand(CanExecute = nameof(IsNotFirstTimeStartupPage))]
     private void OnMenuSettings()
     {
-        if (NavigationService.Frame!.Content is SettingsPage)
+        if (_navigationService.Frame!.Content is SettingsPage)
         {
-            NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
+            _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
             return;
         }
 
-        NavigationService.NavigateTo(typeof(SettingsViewModel).FullName!);
+        _navigationService.NavigateTo(typeof(SettingsViewModel).FullName!);
     }
 
     public async Task RefreshGenshinMods()

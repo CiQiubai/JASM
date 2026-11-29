@@ -24,7 +24,7 @@ public class ModRandomizationService
     private readonly ElevatorService _elevatorService;
     private readonly NotificationManager _notificationManager;
     private readonly ILogger _logger;
-    private static readonly Random Random = new();
+    private static readonly Random _random = new();
 
     public ModRandomizationService(
         IGameService gameService,
@@ -157,7 +157,7 @@ public class ModRandomizationService
                                 modList.DisableMod(mod.Id);
                             }
 
-                            var randomModIndex = Random.Next(0, skinMods.Count + (allowNoMods ? 1 : 0));
+                            var randomModIndex = _random.Next(0, skinMods.Count + (allowNoMods ? 1 : 0));
 
                             if (randomModIndex == skinMods.Count)
                                 continue;
@@ -173,7 +173,7 @@ public class ModRandomizationService
                         modList.DisableMod(characterSkinEntry.Id);
                     }
 
-                    var randomIndex = Random.Next(0, mods.Count + (allowNoMods ? 1 : 0));
+                    var randomIndex = _random.Next(0, mods.Count + (allowNoMods ? 1 : 0));
                     if (randomIndex == mods.Count)
                         continue;
 

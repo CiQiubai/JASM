@@ -63,51 +63,51 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     public event EventHandler? InstallerFinished;
     public event EventHandler<CloseRequestedArgs>? CloseRequested;
 
-    [ObservableProperty] private string _modCharacterName = string.Empty;
+    [ObservableProperty] public partial string ModCharacterName { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReRetrieveModInfoCommand))]
-    private bool _isRetrievingModInfo;
+    public partial bool IsRetrievingModInfo { get; set; }
 
-    [ObservableProperty] private FileSystemItem? _lastSelectedShaderFixesFolder;
+    [ObservableProperty] public partial FileSystemItem? LastSelectedShaderFixesFolder { get; set; }
 
     private CancellationTokenSource _cts = new();
     private ModInstallation? _modInstallation;
 
-    [ObservableProperty] private string _modFolderName = string.Empty;
+    [ObservableProperty] public partial string ModFolderName { get; set; } = string.Empty;
 
     private ISkinMod? _duplicateMod;
 
-    [ObservableProperty] private Uri? _duplicateModPath;
+    [ObservableProperty] public partial Uri? DuplicateModPath { get; set; }
 
-    [ObservableProperty] private string _duplicateModFolderName = string.Empty;
-    [ObservableProperty] private string _duplicateModCustomName = string.Empty;
+    [ObservableProperty] public partial string DuplicateModFolderName { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DuplicateModCustomName { get; set; } = string.Empty;
 
-    [ObservableProperty] private Uri _modPreviewImagePath = App.GetService<ImageHandlerService>().PlaceholderImageUri;
-    [ObservableProperty] private string _customName = string.Empty;
+    [ObservableProperty] public partial Uri ModPreviewImagePath { get; set; } = App.GetService<ImageHandlerService>().PlaceholderImageUri;
+    [ObservableProperty] public partial string CustomName { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReRetrieveModInfoCommand))]
-    private string _modUrl = string.Empty;
+    public partial string ModUrl { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _author = string.Empty;
-    [ObservableProperty] private string _description = string.Empty;
+    [ObservableProperty] public partial string Author { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Description { get; set; } = string.Empty;
 
-    [ObservableProperty] private ObservableCollection<RootFolder> _rootFolder = new();
+    [ObservableProperty] public partial ObservableCollection<RootFolder> RootFolder { get; set; } = new();
 
     private const string AddRenameText = "Rename and Add mod";
     private const string AddReplaceText = "Overwrite old mod";
-    [ObservableProperty] private string _primaryButtonText = AddRenameText;
+    [ObservableProperty] public partial string PrimaryButtonText { get; set; } = AddRenameText;
 
-    [ObservableProperty] private bool _overwriteExistingMod;
+    [ObservableProperty] public partial bool OverwriteExistingMod { get; set; }
 
-    [ObservableProperty] private bool _canExecuteDialogCommand;
+    [ObservableProperty] public partial bool CanExecuteDialogCommand { get; set; }
 
-    [ObservableProperty] private bool _enableThisMod;
-    [ObservableProperty] private bool _alwaysOnTop;
+    [ObservableProperty] public partial bool EnableThisMod { get; set; }
+    [ObservableProperty] public partial bool AlwaysOnTop { get; set; }
 
-    [ObservableProperty] private bool _replaceModToUpdateInPreset;
-    [ObservableProperty] private bool _replaceDuplicateModInPreset;
+    [ObservableProperty] public partial bool ReplaceModToUpdateInPreset { get; set; }
+    [ObservableProperty] public partial bool ReplaceDuplicateModInPreset { get; set; }
 
     public bool IsUpdatingMod => _installOptions?.ExistingModIdToUpdate is not null;
     private ISkinMod? _existingModToUpdate;
@@ -117,11 +117,11 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     public readonly string SelectedImageIcon = "\uE8B9";
     public readonly string SelectedMergeIniIcon = "\uE8A5";
 
-    [ObservableProperty] private FileSystemItem? _lastSelectedRootFolder;
+    [ObservableProperty] public partial FileSystemItem? LastSelectedRootFolder { get; set; }
 
-    [ObservableProperty] private FileSystemItem? _lastSelectedImageFile;
+    [ObservableProperty] public partial FileSystemItem? LastSelectedImageFile { get; set; }
 
-    [ObservableProperty] private string _imageSource = "Auto";
+    [ObservableProperty] public partial string ImageSource { get; set; } = "Auto";
 
     public ModInstallerVM(ILogger logger, ImageHandlerService imageHandlerService,
         NotificationManager notificationManager, IWindowManagerService windowManagerService,
@@ -1100,7 +1100,7 @@ public partial class RootFolder : ObservableObject
         _folder.EnumerateFileSystemInfos().ForEach(fse => FileSystemItems.Add(new FileSystemItem(fse)));
     }
 
-    [ObservableProperty] private ObservableCollection<FileSystemItem> _fileSystemItems = new();
+    [ObservableProperty] public partial ObservableCollection<FileSystemItem> FileSystemItems { get; set; } = new();
 
     public FileSystemItem? GetByPath(string path)
     {
@@ -1129,15 +1129,15 @@ public partial class FileSystemItem : ObservableObject
 
     public bool IsFile => _fileSystemInfo is FileInfo;
 
-    [ObservableProperty] private bool _isExpanded;
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
 
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
 
-    [ObservableProperty] private ObservableCollection<FileSystemItem> _fileSystemItems = new();
+    [ObservableProperty] public partial ObservableCollection<FileSystemItem> FileSystemItems { get; set; } = new();
 
 
-    [ObservableProperty] private string? _leftIcon;
-    [ObservableProperty] private string? _rightIcon;
+    [ObservableProperty] public partial string? LeftIcon { get; set; }
+    [ObservableProperty] public partial string? RightIcon { get; set; }
 
     public FileSystemItem(FileSystemInfo fileSystemInfo, int recursionCount = 0)
     {
@@ -1145,7 +1145,7 @@ public partial class FileSystemItem : ObservableObject
 
         if (recursionCount < 1)
         {
-            _isExpanded = true;
+            IsExpanded = true;
         }
 
         if (recursionCount > 5)

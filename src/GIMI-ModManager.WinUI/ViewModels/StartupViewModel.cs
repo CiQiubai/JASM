@@ -39,22 +39,22 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     public PathPicker PathToGIMIFolderPicker { get; }
 
     public PathPicker PathToModsFolderPicker { get; }
-    [ObservableProperty] private bool _reorganizeModsOnStartup;
-    [ObservableProperty] private bool _disableMods;
+    [ObservableProperty] public partial bool ReorganizeModsOnStartup { get; set; }
+    [ObservableProperty] public partial bool DisableMods { get; set; }
 
     [ObservableProperty]
-    private GameComboBoxEntryVM _selectedGame = new GameComboBoxEntryVM(SupportedGames.Genshin)
+    public partial GameComboBoxEntryVM SelectedGame { get; set; } = new GameComboBoxEntryVM(SupportedGames.Genshin)
     {
         GameName = "Genshin Impact",
         GameShortName = SupportedGames.Genshin.ToString(),
         GameIconPath = null!
     };
 
-    [ObservableProperty] private string _modelImporterName = "Genshin-Impact-Model-Importer";
-    [ObservableProperty] private string _modelImporterShortName = "GIMI";
-    [ObservableProperty] private Uri _gameBananaUrl = new("https://gamebanana.com/games/8552");
+    [ObservableProperty] public partial string ModelImporterName { get; set; } = "Genshin-Impact-Model-Importer";
+    [ObservableProperty] public partial string ModelImporterShortName { get; set; } = "GIMI";
+    [ObservableProperty] public partial Uri GameBananaUrl { get; set; } = new("https://gamebanana.com/games/8552");
 
-    [ObservableProperty] private Uri _modelImporterUrl = new("https://github.com/SilentNightSound");
+    [ObservableProperty] public partial Uri ModelImporterUrl { get; set; } = new("https://github.com/SilentNightSound");
 
     public ObservableCollection<GameComboBoxEntryVM> Games { get; } = new();
 

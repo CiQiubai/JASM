@@ -11,25 +11,25 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewMod
 public partial class ModRowVM : ObservableObject
 {
     public Guid Id { get; init; }
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
 
-    [ObservableProperty] private bool _isEnabled;
+    [ObservableProperty] public partial bool IsEnabled { get; set; }
 
-    [ObservableProperty] private string _displayName = string.Empty;
+    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _folderName = string.Empty;
+    [ObservableProperty] public partial string FolderName { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _absFolderPath = string.Empty;
+    [ObservableProperty] public partial string AbsFolderPath { get; set; } = string.Empty;
 
-    [ObservableProperty] private DateTime _dateAdded;
+    [ObservableProperty] public partial DateTime DateAdded { get; set; }
 
-    [ObservableProperty] private string _dateAddedFormated = string.Empty;
+    [ObservableProperty] public partial string DateAddedFormated { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _author = string.Empty;
-    [ObservableProperty] private string[] _presets = [];
-    [ObservableProperty] private string _inPresets = string.Empty;
+    [ObservableProperty] public partial string Author { get; set; } = string.Empty;
+    [ObservableProperty] public partial string[] Presets { get; set; } = [];
+    [ObservableProperty] public partial string InPresets { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _description = string.Empty;
+    [ObservableProperty] public partial string Description { get; set; } = string.Empty;
 
 
     public ObservableCollection<ModRowVM_ModNotificationVM> ModNotifications { get; } = new();

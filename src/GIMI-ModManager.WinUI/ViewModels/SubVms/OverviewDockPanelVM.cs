@@ -16,7 +16,7 @@ public partial class OverviewDockPanelVM : ObservableRecipient
 
     public ObservableCollection<ElementIcon> SelectedElements { get; set; } = new();
 
-    [ObservableProperty] private bool _isInitialized;
+    [ObservableProperty] public partial bool IsInitialized { get; set; }
 
     public void Initialize()
     {
@@ -65,7 +65,7 @@ public partial class ElementIcon : ObservableObject
     public string ImageUri { get; set; }
     public string InternalElementName { get; set; }
 
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
 
     public ElementIcon(string name, string imageUri, string internalElementName)
     {

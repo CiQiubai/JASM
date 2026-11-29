@@ -37,11 +37,11 @@ public partial class App : Application
     private static ILogger CreateLogger() => new LoggerConfiguration()
         .Enrich.FromLogContext()
         .MinimumLevel.Information()
-        .WriteTo.File(LogFilePath)
+        .WriteTo.File(_logFilePath)
         .WriteTo.Console()
         .CreateLogger();
 
-    private static readonly string LogFilePath =
+    private static readonly string _logFilePath =
         $@"{Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)}\logs\auto-updater-log.txt";
 
     /// <summary>
@@ -78,7 +78,7 @@ public partial class App : Application
 
         var result = PInvoke.MessageBox(
             new HWND(WinRT.Interop.WindowNative.GetWindowHandle(MainWindow)),
-            $"Check the logs file for more info: {LogFilePath}\n\n" +
+            $"Check the logs file for more info: {_logFilePath}\n\n" +
             $"Press Yes to close the program. Press No to ignore the error and continue",
             $"An error occured: {e.Exception.GetType()} | {e.Exception.Message ?? "null"}",
             MESSAGEBOX_STYLE.MB_ICONSTOP | MESSAGEBOX_STYLE.MB_YESNO | MESSAGEBOX_STYLE.MB_APPLMODAL |

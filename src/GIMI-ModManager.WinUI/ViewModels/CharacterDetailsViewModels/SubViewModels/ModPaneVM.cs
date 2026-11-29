@@ -46,9 +46,9 @@ public sealed partial class ModPaneVM(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotReadOnly))]
-    private bool _isReadOnly = true;
+    public partial bool IsReadOnly { get; set; } = true;
 
-    [ObservableProperty] private bool _isEditingModName;
+    [ObservableProperty] public partial bool IsEditingModName { get; set; }
 
     public bool IsNotReadOnly => !IsReadOnly;
 
@@ -58,7 +58,7 @@ public sealed partial class ModPaneVM(
     [MemberNotNullWhen(true, nameof(_loadedModId), nameof(_loadedMod))]
     public bool IsModLoaded => _loadedModId != null && ModModel.IsLoaded && _loadedMod != null;
 
-    [ObservableProperty] private ModPaneFieldsVm _modModel = new();
+    [ObservableProperty] public partial ModPaneFieldsVm ModModel { get; set; } = new();
 
 
     public bool QueueLoadMod(Guid? modId, bool force = false) => _channel.Writer.TryWrite(new LoadModMessage { ModId = modId, Force = force });
@@ -613,16 +613,16 @@ public partial class ModPaneFieldsVm : ObservableObject
     public bool IsLoaded { get; private init; }
     public ModPaneFieldsVm? UnchangedValue { get; private init; }
 
-    [ObservableProperty] private bool _isEnabled;
-    [ObservableProperty] private Uri _imageUri = ImageHandlerService.StaticPlaceholderImageUri;
+    [ObservableProperty] public partial bool IsEnabled { get; set; }
+    [ObservableProperty] public partial Uri ImageUri { get; set; } = ImageHandlerService.StaticPlaceholderImageUri;
     public bool IsImageUriChanged => ImageUri != UnchangedValue?.ImageUri;
-    [ObservableProperty] private string _modDisplayName = string.Empty;
+    [ObservableProperty] public partial string ModDisplayName { get; set; } = string.Empty;
     public bool IsModDisplayNameChanged => ModDisplayName != UnchangedValue?.ModDisplayName;
-    [ObservableProperty] private string _modUrl = string.Empty;
+    [ObservableProperty] public partial string ModUrl { get; set; } = string.Empty;
     public bool IsModUrlChanged => ModUrl != UnchangedValue?.ModUrl;
-    [ObservableProperty] private string? _modIniPath = null;
+    [ObservableProperty] public partial string? ModIniPath { get; set; } = null;
     public bool IsModIniPathChanged => ModIniPath != UnchangedValue?.ModIniPath;
-    [ObservableProperty] private bool _ignoreMergedIni = true;
+    [ObservableProperty] public partial bool IgnoreMergedIni { get; set; } = true;
     public bool IsIgnoreMergedIniChanged => IgnoreMergedIni != UnchangedValue?.IgnoreMergedIni;
 
     public ObservableCollection<ModPaneFieldsKeySwapVm> KeySwaps { get; } = new();
@@ -730,11 +730,11 @@ public partial class ModPaneFieldsVm : ObservableObject
 [DebuggerDisplay("Section: {_sectionKey} - {_forwardHotkey} - {_backwardHotkey}")]
 public partial class ModPaneFieldsKeySwapVm : ObservableObject
 {
-    [ObservableProperty] private string _sectionKey = string.Empty;
+    [ObservableProperty] public partial string SectionKey { get; set; } = string.Empty;
 
-    [ObservableProperty] private string? _condition;
-    [ObservableProperty] private string? _forwardHotkey;
-    [ObservableProperty] private string? _backwardHotkey;
-    [ObservableProperty] private string? _type;
-    [ObservableProperty] private string _variationsCount = "Unknown";
+    [ObservableProperty] public partial string? Condition { get; set; }
+    [ObservableProperty] public partial string? ForwardHotkey { get; set; }
+    [ObservableProperty] public partial string? BackwardHotkey { get; set; }
+    [ObservableProperty] public partial string? Type { get; set; }
+    [ObservableProperty] public partial string VariationsCount { get; set; } = "Unknown";
 }

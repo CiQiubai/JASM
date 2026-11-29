@@ -8,22 +8,22 @@ namespace GIMI_ModManager.WinUI.Models;
 public partial class CharacterGridItemModel : ObservableObject, IEquatable<CharacterGridItemModel>,
     IEquatable<IModdableObject>
 {
-    [ObservableProperty] private IModdableObject _character;
-    [ObservableProperty] private Uri _imageUri;
+    [ObservableProperty] public partial IModdableObject Character { get; set; }
+    [ObservableProperty] public partial Uri ImageUri { get; set; }
 
-    [ObservableProperty] private bool _isPinned;
-    [ObservableProperty] private bool _warning;
-    [ObservableProperty] private bool _isHidden;
+    [ObservableProperty] public partial bool IsPinned { get; set; }
+    [ObservableProperty] public partial bool Warning { get; set; }
+    [ObservableProperty] public partial bool IsHidden { get; set; }
 
-    [ObservableProperty] private bool _notification;
-    [ObservableProperty] private AttentionType _notificationType;
+    [ObservableProperty] public partial bool Notification { get; set; }
+    [ObservableProperty] public partial AttentionType NotificationType { get; set; }
 
-    [ObservableProperty] private int _modCount;
+    [ObservableProperty] public partial int ModCount { get; set; }
 
-    [ObservableProperty] private string _modCountString = string.Empty;
+    [ObservableProperty] public partial string ModCountString { get; set; } = string.Empty;
 
-    [ObservableProperty] private bool _hasMods;
-    [ObservableProperty] private bool _hasEnabledMods;
+    [ObservableProperty] public partial bool HasMods { get; set; }
+    [ObservableProperty] public partial bool HasEnabledMods { get; set; }
 
     public ObservableCollection<CharacterModItem> Mods { get; } = new();
 

@@ -6,11 +6,11 @@ public abstract partial class Form : ObservableObject
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsValid))]
-    private bool _isInitialized;
+    public partial bool IsInitialized { get; set; }
 
     public bool IsValid => IsInitialized && Fields.All(f => f.IsValid);
 
-    [ObservableProperty] private bool _anyFieldDirty;
+    [ObservableProperty] public partial bool AnyFieldDirty { get; set; }
 
     public List<BaseInputField> Fields { get; } = [];
 

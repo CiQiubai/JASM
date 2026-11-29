@@ -7,7 +7,7 @@ public partial class SearchService<T> : ObservableObject
 {
     private List<T> _items;
 
-    [ObservableProperty] private ObservableCollection<T> _searchResults = new();
+    [ObservableProperty] public partial ObservableCollection<T> SearchResults { get; set; } = new();
 
     private List<Func<T, string, bool>> _queryFuncs = new();
 

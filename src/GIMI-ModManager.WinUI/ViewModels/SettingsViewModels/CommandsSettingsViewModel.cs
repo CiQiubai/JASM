@@ -331,7 +331,7 @@ public partial class CommandDefinitionVM : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDelete))]
-    private bool _isDeleting;
+    public partial bool IsDeleting { get; set; }
 
     public bool CanDelete => !IsDeleting;
     public required IAsyncRelayCommand DeleteCommand { get; init; }

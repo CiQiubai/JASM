@@ -19,11 +19,11 @@ public sealed partial class ModSelectorViewModel(ISkinManagerService skinManager
     private List<CharacterSkinEntry> SelectableMods { get; } = new();
     private List<ModModel> _backendModModels = new();
 
-    [ObservableProperty] private ListViewSelectionMode _selectionMode;
+    [ObservableProperty] public partial ListViewSelectionMode SelectionMode { get; set; }
 
     public ObservableCollection<ModModel> SelectedMods { get; } = new();
 
-    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
 
     public ObservableCollection<ModModel> Mods { get; } = new();
 

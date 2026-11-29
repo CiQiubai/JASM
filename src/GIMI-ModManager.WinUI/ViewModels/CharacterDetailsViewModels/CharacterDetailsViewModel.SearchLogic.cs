@@ -5,7 +5,7 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
 public partial class CharacterDetailsViewModel
 {
-    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
 
     public void SearchMods(string queryText)
     {

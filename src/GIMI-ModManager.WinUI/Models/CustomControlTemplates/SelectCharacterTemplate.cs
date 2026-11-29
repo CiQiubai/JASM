@@ -7,10 +7,10 @@ namespace GIMI_ModManager.WinUI.Models.CustomControlTemplates;
 
 public partial class SelectCharacterTemplate : ObservableObject
 {
-    [ObservableProperty] private string _imagePath = string.Empty;
-    [ObservableProperty] private string _displayName = string.Empty;
-    [ObservableProperty] private string _internalName = string.Empty;
-    [ObservableProperty] bool _isSelected;
+    [ObservableProperty] public partial string ImagePath { get; set; } = string.Empty;
+    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InternalName { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool IsSelected { get; set; }
 
     public SelectCharacterTemplate(SkinVM skinVm)
     {

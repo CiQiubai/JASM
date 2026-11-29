@@ -8,10 +8,10 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class NotificationsViewModel : ObservableRecipient
 {
-    public readonly NotificationManager NotificationManager;
+    public NotificationManager NotificationManager { get; }
 
     [ObservableProperty]
-    private string _logFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "log.txt");
+    public partial string LogFilePath { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "log.txt");
 
     public NotificationsViewModel(NotificationManager notificationManager)
     {

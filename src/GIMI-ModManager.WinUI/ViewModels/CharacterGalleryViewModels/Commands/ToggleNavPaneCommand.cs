@@ -6,7 +6,7 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
 public partial class CharacterGalleryViewModel
 {
-    [ObservableProperty] private bool _isNavPaneVisible;
+    [ObservableProperty] public partial bool IsNavPaneVisible { get; set; }
 
     private bool CanToggleNavPane()
     {

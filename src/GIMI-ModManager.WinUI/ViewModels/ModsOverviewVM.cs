@@ -43,10 +43,10 @@ public partial class ModsOverviewVM(
 
     public ObservableCollection<ModOverviewCommandVM> CommandDefinitions { get; } = new();
 
-    private string _searchText = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
     public BaseNode? GoToNode { get; private set; }
 
-    [ObservableProperty] private string _targetPath = string.Empty;
+    [ObservableProperty] public partial string TargetPath { get; set; } = string.Empty;
 
     public async void OnNavigatedTo(object parameter)
     {
@@ -117,7 +117,7 @@ public partial class ModsOverviewVM(
 
     public void OnNavigatedFrom()
     {
-        PageState.SearchText = _searchText;
+        PageState.SearchText = SearchText;
 
         PageState.NodesState = GetAllNodes().ToDictionary(node => node.Id, node => node);
     }
@@ -236,9 +236,9 @@ public partial class ModsOverviewVM(
 
     public void SearchTextChangedHandler(string? text)
     {
-        _searchText = (text ?? string.Empty).Trim();
+        SearchText = (text ?? string.Empty).Trim();
 
-        if (_searchText.IsNullOrEmpty())
+        if (SearchText.IsNullOrEmpty())
         {
             foreach (var category in Categories)
             {
@@ -266,7 +266,7 @@ public partial class ModsOverviewVM(
             {
                 foreach (var mod in moddableObject.Mods)
                 {
-                    var isMatch = mod.Mod.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+                    var isMatch = mod.Mod.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
 
                     mod.IsVisible = isMatch;
                 }
@@ -336,15 +336,15 @@ public partial class ModOverviewCommandVM : ObservableObject
 
     public required IAsyncRelayCommand OpenFolder { get; init; }
 
-    [ObservableProperty] private string _targetPath = string.Empty;
+    [ObservableProperty] public partial string TargetPath { get; set; } = string.Empty;
 }
 
 public partial class BaseNode : ObservableObject
 {
     public string Id { get; }
 
-    [ObservableProperty] private bool _isVisible = true;
-    [ObservableProperty] private bool _isExpanded;
+    [ObservableProperty] public partial bool IsVisible { get; set; } = true;
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
 
     public BaseNode(string id)
     {
@@ -375,7 +375,7 @@ public partial class CategoryNode : BaseNode, IHasChildItems<ModdableObjectNode>
 
 public partial class ModdableObjectNode : BaseNode, IHasChildItems<ModModelNode>
 {
-    [ObservableProperty] private IModdableObject _moddableObject;
+    [ObservableProperty] public partial IModdableObject ModdableObject { get; set; }
     public Uri ImagePath { get; } = App.GetService<ImageHandlerService>().PlaceholderImageUri;
 
     public CategoryNode ParentCategory { get; }

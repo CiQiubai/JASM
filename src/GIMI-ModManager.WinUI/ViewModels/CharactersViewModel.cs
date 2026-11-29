@@ -45,13 +45,13 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     private readonly BusyService _busyService;
     private readonly ModRandomizationService _modRandomizationService;
 
-    public readonly GenshinProcessManager GenshinProcessManager;
-    public readonly ThreeDMigtoProcessManager ThreeDMigtoProcessManager;
+    public GenshinProcessManager GenshinProcessManager { get; }
+    public ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; }
 
     public readonly string StartGameIcon;
     public readonly string ShortGameName;
-    public NotificationManager NotificationManager { get; }
-    public ElevatorService ElevatorService { get; }
+    private readonly NotificationManager _notificationManager;
+    private readonly ElevatorService _elevatorService;
 
     public OverviewDockPanelVM DockPanelVM { get; }
 
@@ -65,30 +65,30 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     public ObservableCollection<CharactersViewModels.ModPresetEntryVm> ModPresets { get; } = new();
     public ObservableCollection<CharacterGridItemModel> Characters { get; } = new();
 
-    private string _searchText = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
 
     private readonly Dictionary<FilterType, GridFilter> _filters = new();
 
 
     public ObservableCollection<GridItemSortingMethod> SortingMethods { get; } = new();
 
-    [ObservableProperty] private GridItemSortingMethod _selectedSortingMethod;
-    [ObservableProperty] private bool _sortByDescending;
+    [ObservableProperty] public partial GridItemSortingMethod SelectedSortingMethod { get; set; }
+    [ObservableProperty] public partial bool SortByDescending { get; set; }
 
-    [ObservableProperty] private bool _canCheckForUpdates = false;
+    [ObservableProperty] public partial bool CanCheckForUpdates { get; set; } = false;
 
-    [ObservableProperty] private Uri? _gameBananaLink;
+    [ObservableProperty] public partial Uri? GameBananaLink { get; set; }
 
-    [ObservableProperty] private string _categoryPageTitle = string.Empty;
-    [ObservableProperty] private string _modToggleText = string.Empty;
-    [ObservableProperty] private string _modEnabledToggleText = string.Empty;
-    [ObservableProperty] private string _modNotificationsToggleText = string.Empty;
-    [ObservableProperty] private string _searchBoxPlaceHolder = string.Empty;
+    [ObservableProperty] public partial string CategoryPageTitle { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ModToggleText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ModEnabledToggleText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ModNotificationsToggleText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SearchBoxPlaceHolder { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     [NotifyCanExecuteChangedFor(nameof(ApplyPresetCommand))]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     public bool IsNotBusy => !IsBusy;
 
@@ -108,8 +108,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         _navigationService = navigationService;
         _skinManagerService = skinManagerService;
         _localSettingsService = localSettingsService;
-        NotificationManager = notificationManager;
-        ElevatorService = elevatorService;
+        _notificationManager = notificationManager;
+        _elevatorService = elevatorService;
         GenshinProcessManager = genshinProcessManager;
         ThreeDMigtoProcessManager = threeDMigtoProcessManager;
         _modDragAndDropService = modDragAndDropService;
@@ -122,9 +122,9 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         _localizer = localizer;
         _modRandomizationService = modRandomizationService;
 
-        ElevatorService.PropertyChanged += (_, args) =>
+        _elevatorService.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(ElevatorService.ElevatorStatus))
+            if (args.PropertyName == nameof(_elevatorService.ElevatorStatus))
                 RefreshModsInGameCommand.NotifyCanExecuteChanged();
         };
 
@@ -173,10 +173,10 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     public void AutoSuggestBox_TextChanged(string text)
     {
-        _searchText = text;
+        SearchText = text;
         SuggestionsBox.Clear();
 
-        if (string.IsNullOrWhiteSpace(_searchText))
+        if (string.IsNullOrWhiteSpace(SearchText))
         {
             SuggestionsBox.Clear();
             _filters.Remove(FilterType.Search);
@@ -632,7 +632,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         return Task.CompletedTask;
     }
 
-    [ObservableProperty] private bool _showOnlyCharactersWithMods = false;
+    [ObservableProperty] public partial bool ShowOnlyCharactersWithMods { get; set; } = false;
 
     [RelayCommand]
     private async Task ShowCharactersWithModsAsync()
@@ -668,7 +668,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         await SaveCharacterSettings(settings).ConfigureAwait(false);
     }
 
-    [ObservableProperty] private bool _showOnlyModsWithNotifications;
+    [ObservableProperty] public partial bool ShowOnlyModsWithNotifications { get; set; }
 
     [RelayCommand]
     private async Task ShowOnlyCharactersWithModNotificationsAsync()
@@ -704,7 +704,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         await SaveCharacterSettings(settings).ConfigureAwait(false);
     }
 
-    [ObservableProperty] private bool _showOnlyWithEnabledMods;
+    [ObservableProperty] public partial bool ShowOnlyWithEnabledMods { get; set; }
 
     [RelayCommand]
     private async Task ShowOnlyCharactersWithEnabledMods()
@@ -740,9 +740,9 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     }
 
 
-    [ObservableProperty] private string _pinText = DefaultPinText;
+    [ObservableProperty] public partial string PinText { get; set; } = DefaultPinText;
 
-    [ObservableProperty] private string _pinGlyph = DefaultPinGlyph;
+    [ObservableProperty] public partial string PinGlyph { get; set; } = DefaultPinGlyph;
 
     const string DefaultPinGlyph = "\uE718";
     const string DefaultPinText = "Pin To Top";
@@ -843,13 +843,13 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             _logger.Error(e, "Error disabling mods for character {Character}", character.Character.InternalName);
-            NotificationManager.ShowNotification("Error disabling mods", e.Message, TimeSpan.FromSeconds(6));
+            _notificationManager.ShowNotification("Error disabling mods", e.Message, TimeSpan.FromSeconds(6));
             return;
         }
 
         character.SetMods(updatedMods);
         await RefreshMultipleModsWarningAsync();
-        NotificationManager.ShowNotification("Mods Disabled", $"Alls mods for {character.Character.DisplayName} have been disabled", null);
+        _notificationManager.ShowNotification("Mods Disabled", $"Alls mods for {character.Character.DisplayName} have been disabled", null);
     }
 
     [RelayCommand]
@@ -910,17 +910,17 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     private bool CanRefreshModsInGame()
     {
-        return ElevatorService.ElevatorStatus == ElevatorStatus.Running;
+        return _elevatorService.ElevatorStatus == ElevatorStatus.Running;
     }
 
     [RelayCommand(CanExecute = nameof(CanRefreshModsInGame))]
     private async Task RefreshModsInGameAsync()
     {
         _logger.Debug("Refreshing Mods In Game");
-        await ElevatorService.RefreshGenshinMods();
+        await _elevatorService.RefreshGenshinMods();
     }
 
-    [ObservableProperty] private bool _isAddingMod = false;
+    [ObservableProperty] public partial bool IsAddingMod { get; set; } = false;
 
     public async Task ModDroppedOnCharacterAsync(CharacterGridItemModel characterGridItemModel,
         IReadOnlyList<IStorageItem> storageItems)
@@ -949,7 +949,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             _logger.Error(e, "Error adding mod");
-            NotificationManager.ShowNotification("Error adding mod", e.Message, TimeSpan.FromSeconds(10));
+            _notificationManager.ShowNotification("Error adding mod", e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -975,7 +975,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
         if (!GameBananaUrlHelper.TryGetModIdFromUrl(uri, out _))
         {
-            NotificationManager.ShowNotification("Invalid GameBanana mod page link", "", null);
+            _notificationManager.ShowNotification("Invalid GameBanana mod page link", "", null);
             return;
         }
 
@@ -987,7 +987,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             _logger.Error(e, "Error opening mod page window");
-            NotificationManager.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
+            _notificationManager.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -1095,7 +1095,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         ResetContent();
 
         if (result.Notification is not null)
-            NotificationManager.ShowNotification(result.Notification);
+            _notificationManager.ShowNotification(result.Notification);
     }
 
 

@@ -15,8 +15,8 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
     private readonly IGameService _gameService;
     private readonly ImageHandlerService _imageHandlerService;
 
-    [ObservableProperty] private ICharacter? _selectedCharacter;
-    [ObservableProperty] private string _searchBoxText;
+    [ObservableProperty] public partial ICharacter? SelectedCharacter { get; set; }
+    [ObservableProperty] public partial string SearchBoxText { get; set; }
 
     private List<ICharacter> _characters = new();
 

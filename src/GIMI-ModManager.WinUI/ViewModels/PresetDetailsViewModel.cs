@@ -49,15 +49,15 @@ public sealed partial class PresetDetailsViewModel(
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     [NotifyCanExecuteChangedFor(nameof(RemoveModFromPresetCommand), nameof(NavigateToModCommand),
         nameof(AddModsToPresetCommand), nameof(ReadAndSavePreferencesCommand))]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     public bool IsNotBusy => !IsBusy;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GetPageTitle))]
-    private string _presetName = string.Empty;
+    public partial string PresetName { get; set; } = string.Empty;
 
-    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
 
     public string GetPageTitle => GetPageTiltFunc();
 
@@ -483,7 +483,7 @@ public record PresetDetailsNavigationParameter(string PresetName);
 
 public partial class ModPresetEntryDetailedVm : ModPresetEntryVm
 {
-    [ObservableProperty] private Uri _imageUri;
+    [ObservableProperty] public partial Uri ImageUri { get; set; }
 
 
     public bool HasConnectedCharacter =>
@@ -491,9 +491,9 @@ public partial class ModPresetEntryDetailedVm : ModPresetEntryVm
 
     public IModdableObject? ModdableObject;
 
-    [ObservableProperty] private Uri? _characterUri;
+    [ObservableProperty] public partial Uri? CharacterUri { get; set; }
 
-    [ObservableProperty] private string? _characterName;
+    [ObservableProperty] public partial string? CharacterName { get; set; }
 
 
     public string? ModUrlName => SourceUrl?.Host;

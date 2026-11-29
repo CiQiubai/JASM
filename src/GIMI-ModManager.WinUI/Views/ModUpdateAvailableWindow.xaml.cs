@@ -11,7 +11,7 @@ namespace GIMI_ModManager.WinUI.Views;
 public sealed partial class ModUpdateAvailableWindow : WindowEx
 {
     public readonly ModUpdateVM ViewModel;
-    public readonly IThemeSelectorService ThemeSelectorService = App.GetService<IThemeSelectorService>();
+    private readonly IThemeSelectorService _themeSelectorService = App.GetService<IThemeSelectorService>();
 
     public bool WebViewIsAvailable = false;
 
@@ -27,7 +27,7 @@ public sealed partial class ModUpdateAvailableWindow : WindowEx
 
         if (Content is FrameworkElement rootElement)
         {
-            rootElement.RequestedTheme = ThemeSelectorService.Theme;
+            rootElement.RequestedTheme = _themeSelectorService.Theme;
         }
 
         Closed += (_, _) =>
@@ -75,7 +75,7 @@ public sealed partial class ModUpdateAvailableWindow : WindowEx
                 //await ModPageBrowser.CoreWebView2.ExecuteScriptAsync(script);
             };
             ModPageBrowser.CoreWebView2.NavigationStarting += (_, _) => ModPageLoadingRing.IsActive = true;
-            var theme = ThemeSelectorService.Theme;
+            var theme = _themeSelectorService.Theme;
             var webTheme = CoreWebView2PreferredColorScheme.Auto;
             switch (theme)
             {

@@ -27,7 +27,7 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
     public ContentDialog Dialog { get; set; } = null!;
     public StartType Type { get; set; }
 
-    [ObservableProperty] private string _placeHolderText = "";
+    [ObservableProperty] public partial string PlaceHolderText { get; set; } = "";
 
     public SimpleSelectProcessDialogVM()
     {

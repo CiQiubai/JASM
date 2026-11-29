@@ -34,23 +34,23 @@ public partial class ModPageVM : ObservableRecipient
 
     private ModPageInfo? _modPageInfo;
 
-    [ObservableProperty] private string _initializing = "true";
+    [ObservableProperty] public partial string Initializing { get; set; } = "true";
 
-    [ObservableProperty] private string _modName = string.Empty;
+    [ObservableProperty] public partial string ModName { get; set; } = string.Empty;
 
-    [ObservableProperty] private Uri _modPage = new("https://gamebanana.com/");
+    [ObservableProperty] public partial Uri ModPage { get; set; } = new("https://gamebanana.com/");
 
-    [ObservableProperty] private Uri? _characterModListPath = null;
+    [ObservableProperty] public partial Uri? CharacterModListPath { get; set; } = null;
 
-    [ObservableProperty] private bool _isOpenDownloadButtonEnabled = false;
+    [ObservableProperty] public partial bool IsOpenDownloadButtonEnabled { get; set; } = false;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     [NotifyCanExecuteChangedFor(nameof(CloseCommand), nameof(StartDownloadCommand),
         nameof(StartInstallCommand))]
-    private bool _isWindowBusy = false;
+    public partial bool IsBusy { get; set; } = false;
 
-    public bool IsNotBusy => !IsWindowBusy;
+    public bool IsNotBusy => !IsBusy;
 
 
     public readonly ObservableCollection<ModFileInfoVm> ModFileInfos = new();
@@ -87,7 +87,7 @@ public partial class ModPageVM : ObservableRecipient
 
     private async Task InternalInitialize()
     {
-        IsWindowBusy = true;
+        IsBusy = true;
 
         if (GameBananaUrlHelper.TryGetModIdFromUrl(ModPage, out var modId))
             _gbModId = modId;
@@ -130,7 +130,7 @@ public partial class ModPageVM : ObservableRecipient
             await InitializeModFileVmAsync(vm);
         }
 
-        IsWindowBusy = false;
+        IsBusy = false;
     }
 
     private Task LogErrorAndClose(Exception e)
@@ -250,7 +250,7 @@ public partial class ModPageVM : ObservableRecipient
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private async Task StartInstall(ModFileInfoVm fileInfoVm)
     {
-        IsWindowBusy = true;
+        IsBusy = true;
         fileInfoVm.IsBusy = true;
 
         fileInfoVm.Status = ModFileInfoVm.InstallStatus.Installing;
@@ -320,7 +320,7 @@ public partial class ModPageVM : ObservableRecipient
         }
         finally
         {
-            IsWindowBusy = false;
+            IsBusy = false;
             fileInfoVm.IsBusy = false;
         }
     }

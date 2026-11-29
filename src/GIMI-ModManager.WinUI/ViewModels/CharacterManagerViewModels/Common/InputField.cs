@@ -8,11 +8,11 @@ public partial class InputField<T> : BaseInputField
 {
     public T DefaultValue { get; private set; }
 
-    [ObservableProperty] private T _value;
+    [ObservableProperty] public partial T Value { get; set; }
 
     public InputField(T value)
     {
-        _value = value;
+        Value = value;
         DefaultValue = value;
 
 

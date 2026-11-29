@@ -83,214 +83,219 @@ public partial class App : Application
 
     public static bool UnhandledExceptionHandled { get; set; }
 
-    public App()
+    public App(string[] args)
     {
         InitializeComponent();
 
-        Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
-            .UseContentRoot(AppContext.BaseDirectory)
-            .UseSerilog((context, configuration) =>
+        var hostBuilder = global::Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args,
+            ContentRootPath = AppContext.BaseDirectory
+        });
+
+        var loggerConfiguration = new LoggerConfiguration()
+            .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
+            .Filter.ByExcluding(logEvent => logEvent.Exception is RateLimiterRejectedException)
+            .Enrich.FromLogContext()
+            .ReadFrom.Configuration(hostBuilder.Configuration);
+
+        var mt = new ExpressionTemplate(
+            "[{@t:yyyy-MM-dd'T'HH:mm:ss} {@l:u3} {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}] {@m}\n{@x}");
+        loggerConfiguration.WriteTo.File(formatter: mt, path: "logs\\log.txt");
+        if (Debugger.IsAttached)
+            loggerConfiguration.WriteTo.Debug();
+
+        Log.Logger = loggerConfiguration.CreateLogger();
+        hostBuilder.Services.AddSerilog(dispose: true);
+
+        var services = hostBuilder.Services;
+
+        // Default Activation Handler
+        services.AddTransient<ActivationHandler<LaunchActivatedEventArgs>, DefaultActivationHandler>();
+
+        // Other Activation Handlers
+        services.AddTransient<IActivationHandler, FirstTimeStartupActivationHandler>();
+
+        // Services
+        services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
+        services.AddSingleton<IThemeSelectorService, ThemeSelectorService>();
+        services.AddSingleton<INavigationViewService, NavigationViewService>();
+
+        services.AddSingleton<IActivationService, ActivationService>();
+        services.AddSingleton<IPageService, PageService>();
+        services.AddSingleton<INavigationService, NavigationService>();
+
+        services.AddSingleton<IWindowManagerService, WindowManagerService>();
+        services.AddSingleton<NotificationManager>();
+        services.AddSingleton<ModNotificationManager>();
+        services.AddTransient<ModDragAndDropService>();
+        services.AddSingleton<CharacterSkinService>();
+
+        services.AddSingleton<ElevatorService>();
+        services.AddSingleton<GenshinProcessManager>();
+        services.AddSingleton<ThreeDMigtoProcessManager>();
+
+        services.AddSingleton<UpdateChecker>();
+        services.AddSingleton<AutoUpdaterService>();
+
+        services.AddSingleton<ImageHandlerService>();
+        services.AddSingleton<SelectedGameService>();
+
+        services.AddSingleton<LifeCycleService>();
+        services.AddSingleton<BusyService>();
+        services.AddSingleton<JsonExporterService>();
+
+        // Core Services
+        services.AddSingleton<IFileService, FileService>();
+        services.AddSingleton<IGameService, GameService>();
+        services.AddSingleton<ISkinManagerService, SkinManagerService>();
+        services.AddSingleton<ModCrawlerService>();
+        services.AddSingleton<ModSettingsService>();
+        services.AddSingleton<ModPresetHandlerService>();
+        services.AddSingleton<KeySwapService>();
+        services.AddSingleton<ILanguageLocalizer, Localizer>();
+        services.AddSingleton<ModPresetService>();
+        services.AddSingleton<UserPreferencesService>();
+        services.AddSingleton<ArchiveService>();
+        services.AddSingleton<ModArchiveRepository>();
+        services.AddSingleton<GameBananaCoreService>();
+        services.AddSingleton<CommandService>();
+        services.AddSingleton<CommandHandlerService>();
+
+        services.AddTransient<HttpLoggerHandler>();
+        services.AddSingleton<GameBananaService>();
+
+        // Even though I've followed the docs, I keep getting "Exception thrown: 'System.IO.IOException' in System.Net.Sockets.dll"
+        // I've read just about every microsoft docs page httpclients, and I can't figure out what I'm doing wrong
+        // Also tried with httpclientfactory, but that didn't work either
+
+        services.AddHttpClient<IApiGameBananaClient, ApiGameBananaClient>(client =>
             {
-                configuration.MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning);
-
-                configuration.Filter.ByExcluding(logEvent =>
-                    logEvent.Exception is RateLimiterRejectedException);
-                configuration.Enrich.FromLogContext();
-
-
-                configuration.ReadFrom.Configuration(context.Configuration);
-                var mt = new ExpressionTemplate(
-                    "[{@t:yyyy-MM-dd'T'HH:mm:ss} {@l:u3} {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}] {@m}\n{@x}");
-                configuration.WriteTo.File(formatter: mt, "logs\\log.txt");
-                if (Debugger.IsAttached) configuration.WriteTo.Debug();
+                client.DefaultRequestHeaders.Add("User-Agent", "JASM-Just_Another_Skin_Manager-Update-Checker");
+                client.DefaultRequestHeaders.Add("Jasm-Version", $"{Assembly.GetExecutingAssembly().GetName().Version!}");
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
             })
-            .ConfigureServices((context, services) =>
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler()
             {
-                // Default Activation Handler
-                services.AddTransient<ActivationHandler<LaunchActivatedEventArgs>, DefaultActivationHandler>();
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10)
+            }).AddHttpMessageHandler<HttpLoggerHandler>();
 
-                // Other Activation Handlers
-                services.AddTransient<IActivationHandler, FirstTimeStartupActivationHandler>();
-
-                // Services
-                services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
-                services.AddSingleton<IThemeSelectorService, ThemeSelectorService>();
-                services.AddSingleton<INavigationViewService, NavigationViewService>();
-
-                services.AddSingleton<IActivationService, ActivationService>();
-                services.AddSingleton<IPageService, PageService>();
-                services.AddSingleton<INavigationService, NavigationService>();
-
-                services.AddSingleton<IWindowManagerService, WindowManagerService>();
-                services.AddSingleton<NotificationManager>();
-                services.AddSingleton<ModNotificationManager>();
-                services.AddTransient<ModDragAndDropService>();
-                services.AddSingleton<CharacterSkinService>();
-
-                services.AddSingleton<ElevatorService>();
-                services.AddSingleton<GenshinProcessManager>();
-                services.AddSingleton<ThreeDMigtoProcessManager>();
-
-                services.AddSingleton<UpdateChecker>();
-                services.AddSingleton<AutoUpdaterService>();
-
-                services.AddSingleton<ImageHandlerService>();
-                services.AddSingleton<SelectedGameService>();
-
-                services.AddSingleton<LifeCycleService>();
-                services.AddSingleton<BusyService>();
-                services.AddSingleton<JsonExporterService>();
-
-                // Core Services
-                services.AddSingleton<IFileService, FileService>();
-                services.AddSingleton<IGameService, GameService>();
-                services.AddSingleton<ISkinManagerService, SkinManagerService>();
-                services.AddSingleton<ModCrawlerService>();
-                services.AddSingleton<ModSettingsService>();
-                services.AddSingleton<ModPresetHandlerService>();
-                services.AddSingleton<KeySwapService>();
-                services.AddSingleton<ILanguageLocalizer, Localizer>();
-                services.AddSingleton<ModPresetService>();
-                services.AddSingleton<UserPreferencesService>();
-                services.AddSingleton<ArchiveService>();
-                services.AddSingleton<ModArchiveRepository>();
-                services.AddSingleton<GameBananaCoreService>();
-                services.AddSingleton<CommandService>();
-                services.AddSingleton<CommandHandlerService>();
-
-                services.AddTransient<HttpLoggerHandler>();
-                services.AddSingleton<GameBananaService>();
-
-                // Even though I've followed the docs, I keep getting "Exception thrown: 'System.IO.IOException' in System.Net.Sockets.dll"
-                // I've read just about every microsoft docs page httpclients, and I can't figure out what I'm doing wrong
-                // Also tried with httpclientfactory, but that didn't work either
-
-                services.AddHttpClient<IApiGameBananaClient, ApiGameBananaClient>(client =>
-                    {
-                        client.DefaultRequestHeaders.Add("User-Agent", "JASM-Just_Another_Skin_Manager-Update-Checker");
-                        client.DefaultRequestHeaders.Add("Jasm-Version", $"{Assembly.GetExecutingAssembly().GetName().Version!}");
-                        client.DefaultRequestHeaders.Add("Accept", "application/json");
-                    })
-                    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler()
-                    {
-                        PooledConnectionLifetime = TimeSpan.FromMinutes(10)
-                    }).AddHttpMessageHandler<HttpLoggerHandler>();
-
-                // I'm preeeetty sure this is not correctly set up, not used to polly 8.x.x
-                // But it does rate limit, so I guess it's fine for now
-                services.AddResiliencePipeline(ApiGameBananaClient.HttpClientName, (builder, context) =>
-                {
-                    var limiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions()
-                    {
-                        QueueProcessingOrder = QueueProcessingOrder.NewestFirst,
-                        QueueLimit = 20,
-                        TokenLimit = 5,
-                        AutoReplenishment = true,
+        // I'm preeeetty sure this is not correctly set up, not used to polly 8.x.x
+        // But it does rate limit, so I guess it's fine for now
+        services.AddResiliencePipeline(ApiGameBananaClient.HttpClientName, (builder, context) =>
+        {
+            var limiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions()
+            {
+                QueueProcessingOrder = QueueProcessingOrder.NewestFirst,
+                QueueLimit = 20,
+                TokenLimit = 5,
+                AutoReplenishment = true,
 #if DEBUG
-                        TokensPerPeriod = 1,
+                TokensPerPeriod = 1,
 #else
-                        TokensPerPeriod = 5,
+                TokensPerPeriod = 5,
 #endif
-                        ReplenishmentPeriod = TimeSpan.FromSeconds(1)
-                    });
+                ReplenishmentPeriod = TimeSpan.FromSeconds(1)
+            });
 
-                    builder
-                        .AddRateLimiter(limiter)
-                        .AddRetry(new RetryStrategyOptions()
-                        {
-                            BackoffType = DelayBackoffType.Linear,
-                            UseJitter = true,
-                            MaxRetryAttempts = 8,
-                            Delay = TimeSpan.FromMilliseconds(200)
-                        });
-
-                    builder.TelemetryListener = null;
-                    context.OnPipelineDisposed(() =>
-                    {
-                        // This is never called, so I'm not sure if this is correct
-                        Log.Debug("Disposing rate limiter");
-                        limiter.Dispose();
-                    });
+            builder
+                .AddRateLimiter(limiter)
+                .AddRetry(new RetryStrategyOptions()
+                {
+                    BackoffType = DelayBackoffType.Linear,
+                    UseJitter = true,
+                    MaxRetryAttempts = 8,
+                    Delay = TimeSpan.FromMilliseconds(200)
                 });
-                services.AddSingleton<ModUpdateAvailableChecker>();
-                services.AddSingleton<ModInstallerService>();
+
+            builder.TelemetryListener = null;
+            context.OnPipelineDisposed(() =>
+            {
+                // This is never called, so I'm not sure if this is correct
+                Log.Debug("Disposing rate limiter");
+                limiter.Dispose();
+            });
+        });
+        services.AddSingleton<ModUpdateAvailableChecker>();
+        services.AddSingleton<ModInstallerService>();
 
 
-                services.AddHttpClient(Options.DefaultName, (client) =>
-                    {
-                        client.DefaultRequestHeaders.Add("User-Agent", "JASM-Just_Another_Skin_Manager");
-                        client.DefaultRequestHeaders.Add("Jasm-Version", $"{Assembly.GetExecutingAssembly().GetName().Version!}");
-                        client.DefaultRequestHeaders.Add("Accept", "application/json");
-                    })
-                    .AddHttpMessageHandler<HttpLoggerHandler>()
-                    .AddResilienceHandler("JasmDefaultHttpClient", (builder, _) =>
-                    {
-                        builder.AddRetry(new HttpRetryStrategyOptions
-                        {
-                            BackoffType = DelayBackoffType.Exponential,
-                            UseJitter = true,
-                            MaxRetryAttempts = 3,
-                            Delay = TimeSpan.FromMilliseconds(500)
-                        });
-                    });
+        services.AddHttpClient(Options.DefaultName, (client) =>
+            {
+                client.DefaultRequestHeaders.Add("User-Agent", "JASM-Just_Another_Skin_Manager");
+                client.DefaultRequestHeaders.Add("Jasm-Version", $"{Assembly.GetExecutingAssembly().GetName().Version!}");
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            })
+            .AddHttpMessageHandler<HttpLoggerHandler>()
+            .AddResilienceHandler("JasmDefaultHttpClient", (builder, _) =>
+            {
+                builder.AddRetry(new HttpRetryStrategyOptions
+                {
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    MaxRetryAttempts = 3,
+                    Delay = TimeSpan.FromMilliseconds(500)
+                });
+            });
 
-                // Views and ViewModels
-                services.AddTransient<SettingsViewModel>();
-                services.AddTransient<SettingsPage>();
-                services.AddTransient<StartupViewModel>();
-                services.AddTransient<StartupPage>();
-                services.AddTransient<ShellPage>();
-                services.AddTransient<ShellViewModel>();
-                services.AddTransient<NotificationsViewModel>();
-                services.AddTransient<NotificationsPage>();
-                services.AddTransient<CharactersViewModel>();
-                services.AddTransient<CharactersPage>();
-                services.AddTransient<DebugViewModel>();
-                services.AddTransient<DebugPage>();
-                services.AddTransient<CharacterManagerViewModel>();
-                services.AddTransient<CharacterManagerPage>();
-                services.AddTransient<EditCharacterViewModel>();
-                services.AddTransient<EditCharacterPage>();
-                services.AddTransient<EasterEggVM>();
-                services.AddTransient<EasterEggPage>();
-                services.AddTransient<ModsOverviewVM>();
-                services.AddTransient<ModsOverviewPage>();
-                services.AddTransient<ModInstallerVM>();
-                services.AddTransient<ModInstallerPage>();
-                services.AddTransient<PresetViewModel>();
-                services.AddTransient<PresetPage>();
-                services.AddTransient<PresetDetailsViewModel>();
-                services.AddTransient<PresetDetailsPage>();
-                services.AddTransient<ModSelectorViewModel>();
-                services.AddTransient<ModSelector>();
-                services.AddTransient<CommandsSettingsViewModel>();
-                services.AddTransient<CommandsSettingsPage>();
-                services.AddTransient<CharacterGalleryPage>();
-                services.AddTransient<CharacterGalleryViewModel>();
-                services.AddTransient<CommandProcessViewer>();
-                services.AddTransient<CommandProcessViewerViewModel>();
-                services.AddTransient<CreateCommandView>();
-                services.AddTransient<CreateCommandViewModel>();
-                services.AddTransient<ViewModels.CharacterDetailsViewModels.CharacterDetailsViewModel>();
-                services.AddTransient<ModPaneVM>();
-                services.AddTransient<ModGridVM>();
-                services.AddTransient<ContextMenuVM>();
-                services.AddTransient<CreateCharacterPage>();
-                services.AddTransient<CreateCharacterViewModel>();
+        // Views and ViewModels
+        services.AddTransient<SettingsViewModel>();
+        services.AddTransient<SettingsPage>();
+        services.AddTransient<StartupViewModel>();
+        services.AddTransient<StartupPage>();
+        services.AddTransient<ShellPage>();
+        services.AddTransient<ShellViewModel>();
+        services.AddTransient<NotificationsViewModel>();
+        services.AddTransient<NotificationsPage>();
+        services.AddTransient<CharactersViewModel>();
+        services.AddTransient<CharactersPage>();
+        services.AddTransient<DebugViewModel>();
+        services.AddTransient<DebugPage>();
+        services.AddTransient<CharacterManagerViewModel>();
+        services.AddTransient<CharacterManagerPage>();
+        services.AddTransient<EditCharacterViewModel>();
+        services.AddTransient<EditCharacterPage>();
+        services.AddTransient<EasterEggVM>();
+        services.AddTransient<EasterEggPage>();
+        services.AddTransient<ModsOverviewVM>();
+        services.AddTransient<ModsOverviewPage>();
+        services.AddTransient<ModInstallerVM>();
+        services.AddTransient<ModInstallerPage>();
+        services.AddTransient<PresetViewModel>();
+        services.AddTransient<PresetPage>();
+        services.AddTransient<PresetDetailsViewModel>();
+        services.AddTransient<PresetDetailsPage>();
+        services.AddTransient<ModSelectorViewModel>();
+        services.AddTransient<ModSelector>();
+        services.AddTransient<CommandsSettingsViewModel>();
+        services.AddTransient<CommandsSettingsPage>();
+        services.AddTransient<CharacterGalleryPage>();
+        services.AddTransient<CharacterGalleryViewModel>();
+        services.AddTransient<CommandProcessViewer>();
+        services.AddTransient<CommandProcessViewerViewModel>();
+        services.AddTransient<CreateCommandView>();
+        services.AddTransient<CreateCommandViewModel>();
+        services.AddTransient<ViewModels.CharacterDetailsViewModels.CharacterDetailsViewModel>();
+        services.AddTransient<ModPaneVM>();
+        services.AddTransient<ModGridVM>();
+        services.AddTransient<ContextMenuVM>();
+        services.AddTransient<CreateCharacterPage>();
+        services.AddTransient<CreateCharacterViewModel>();
 
-                // Configuration
-                services.Configure<LocalSettingsOptions>(
-                    context.Configuration.GetSection(nameof(LocalSettingsOptions)));
+        // Configuration
+        services.Configure<LocalSettingsOptions>(
+            hostBuilder.Configuration.GetSection(nameof(LocalSettingsOptions)));
 
-                services.AddSingleton<ModRandomizationService>();
-            }).Build();
+        services.AddSingleton<ModRandomizationService>();
+
+        Host = hostBuilder.Build();
 
         UnhandledException += App_UnhandledException;
     }
 
     // Incremented when an error window is opened, decremented when it is closed
     // Just avoid spamming the user with error windows
-    private int _ErrorWindowsOpen = 0;
+    private int _errorWindowsOpen = 0;
 
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
@@ -319,7 +324,7 @@ public partial class App : Application
                                """);
 
         // show error dialog
-        var window = new ErrorWindow(e.Exception, () => _ErrorWindowsOpen--)
+        var window = new ErrorWindow(e.Exception, () => _errorWindowsOpen--)
         {
             IsAlwaysOnTop = true,
             Title = "JASM - Unhandled Exception",
@@ -327,7 +332,7 @@ public partial class App : Application
         };
 
         window.Activate();
-        _ErrorWindowsOpen++;
+        _errorWindowsOpen++;
         window.CenterOnScreen();
 
         GetService<NotificationManager>()
@@ -335,7 +340,7 @@ public partial class App : Application
                 "JASM may be in an unstable state could crash at any moment. It is suggested to restart the app.",
                 TimeSpan.FromMinutes(60));
 
-        if (_ErrorWindowsOpen > 4)
+        if (_errorWindowsOpen > 4)
         {
             // If there are too many error windows open, just close the app
             // This is to prevent the app from spamming the user with error windows

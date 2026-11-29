@@ -17,7 +17,7 @@ public sealed class UpdateChecker
     public event EventHandler<NewVersionEventArgs>? NewVersionAvailable;
     private Version? _ignoredVersion;
     public Version? IgnoredVersion => _ignoredVersion;
-    private bool DisableChecker;
+    private bool _disableChecker;
     private CancellationTokenSource _cancellationTokenSource;
 
     private const string ReleasesApiUrl = "https://api.github.com/repos/Jorixon/JASM/releases?per_page=2";
@@ -35,7 +35,7 @@ public sealed class UpdateChecker
         if (version is null)
         {
             _logger.Error("Failed to get current version");
-            DisableChecker = true;
+            _disableChecker = true;
             CurrentVersion = new Version(0, 0, 0, 0);
             return;
         }
@@ -97,7 +97,7 @@ public sealed class UpdateChecker
 
     private async Task CheckForUpdatesAsync(CancellationToken cancellationToken)
     {
-        if (DisableChecker)
+        if (_disableChecker)
             return;
 
         var latestVersion = await GetLatestVersionAsync(cancellationToken);

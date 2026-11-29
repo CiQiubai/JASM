@@ -6,13 +6,13 @@ namespace GIMI_ModManager.WinUI.Models;
 
 public partial class SkinModKeySwapModel : ObservableObject, IEquatable<SkinModKeySwapModel>
 {
-    [ObservableProperty] private string _sectionKey = string.Empty;
+    [ObservableProperty] public partial string SectionKey { get; set; } = string.Empty;
 
-    [ObservableProperty] private string? _condition;
-    [ObservableProperty] private string? _forwardHotkey;
-    [ObservableProperty] private string? _backwardHotkey;
-    [ObservableProperty] private string? _type;
-    [ObservableProperty] private string _variationsCount = "Unknown";
+    [ObservableProperty] public partial string? Condition { get; set; }
+    [ObservableProperty] public partial string? ForwardHotkey { get; set; }
+    [ObservableProperty] public partial string? BackwardHotkey { get; set; }
+    [ObservableProperty] public partial string? Type { get; set; }
+    [ObservableProperty] public partial string VariationsCount { get; set; } = "Unknown";
 
     public static SkinModKeySwapModel FromKeySwapSettings(KeySwapSection skinSwapSetting)
     {

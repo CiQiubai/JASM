@@ -24,25 +24,25 @@ public partial class ModFileInfoVm : ObservableObject
     public string Description => _modFileInfo.Description;
 
     public string Md5Hash => _modFileInfo.Md5Checksum;
-    [ObservableProperty] private bool _isNew;
+    [ObservableProperty] public partial bool IsNew { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand), nameof(InstallCommand))]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
-    private bool _isBusy;
+    public partial bool IsBusy { get; set; }
 
     public bool IsNotBusy => !IsBusy;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand), nameof(InstallCommand))]
     [NotifyPropertyChangedFor(nameof(ShowDownloadButton), nameof(ShowInstallButton))]
-    private InstallStatus _status = InstallStatus.NotStarted;
+    public partial InstallStatus Status { get; set; } = InstallStatus.NotStarted;
 
-    [ObservableProperty] private int _downloadProgress;
+    [ObservableProperty] public partial int DownloadProgress { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(DownloadCommand))]
-    private FileInfo? _archiveFile;
+    public partial FileInfo? ArchiveFile { get; set; }
 
     public IProgress<int> Progress { get; }
 
