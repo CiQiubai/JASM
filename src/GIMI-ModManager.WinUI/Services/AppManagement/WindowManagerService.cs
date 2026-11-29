@@ -1,4 +1,4 @@
-﻿using CommunityToolkitWrapper;
+﻿using CommunityToolkit.WinUI;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models.Settings;
 using Microsoft.Graphics.Display;

@@ -2,7 +2,7 @@
 using System.IO.Pipes;
 using System.Security.Principal;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkitWrapper;
+using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
 using Microsoft.UI.Xaml;

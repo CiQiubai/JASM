@@ -1,5 +1,5 @@
 using Windows.System;
-using CommunityToolkitWrapper;
+using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Helpers;
