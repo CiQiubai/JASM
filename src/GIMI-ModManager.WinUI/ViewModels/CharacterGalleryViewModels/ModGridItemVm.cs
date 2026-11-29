@@ -3,19 +3,22 @@ using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.Models;
-using Microsoft.UI.Xaml;
 using GIMI_ModManager.WinUI.Services;
-using WinRT.Interop;
-using System.Collections.Generic;
-using System.IO;
-using Windows.Storage;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.UI.Xaml;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels
 {
-    public class ModGridItemVm : ObservableObject
+    public partial class ModGridItemVm : ObservableObject
     {
+        [Inject]
+        public partial ImageHandlerService ImageHandlerService { get; set; }
+        [Inject]
+        public partial ModSettingsService ModSettingsService { get; set; }
+        [Inject]
+        public partial NotificationManager NotificationManager { get; set; }
+
         private readonly ModModel _modModel;
         private Uri? _originalImagePath;
 
@@ -100,7 +103,7 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels
 
         public IAsyncRelayCommand PasteImageFromClipboardCommand => new AsyncRelayCommand(async () =>
         {
-            var imageHandlerService = App.GetService<ImageHandlerService>();
+            var imageHandlerService = ImageHandlerService;
 
             var clipboardHasValidImageResult = await imageHandlerService.ClipboardContainsImageAsync();
             if (!clipboardHasValidImageResult.Result)
@@ -121,15 +124,15 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels
 
         public IRelayCommand ClearImageCommand => new RelayCommand(() =>
         {
-            _modModel.ImagePath = ImageHandlerService.StaticPlaceholderImageUri;
+            _modModel.ImagePath = global::GIMI_ModManager.WinUI.Services.ImageHandlerService.StaticPlaceholderImageUri;
             OnPropertyChanged(nameof(ImagePath));
             OnPropertyChanged(nameof(CanSaveImage));
         });
 
         public IAsyncRelayCommand SaveImageCommand => new AsyncRelayCommand(async () =>
         {
-            var modSettingsService = App.GetService<ModSettingsService>();
-            var notificationService = App.GetService<NotificationManager>();
+            var modSettingsService = ModSettingsService;
+            var notificationService = NotificationManager;
 
             try
             {

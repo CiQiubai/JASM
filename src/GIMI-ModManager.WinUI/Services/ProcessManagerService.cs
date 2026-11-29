@@ -1,12 +1,12 @@
-﻿using System.ComponentModel;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.CommandService.Models;
 using GIMI_ModManager.WinUI.Models.Options;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services;
 
@@ -14,33 +14,43 @@ namespace GIMI_ModManager.WinUI.Services;
 public abstract partial class BaseProcessManager<TProcessOptions> : ObservableObject, IProcessManager
     where TProcessOptions : ProcessOptionsBase, new()
 {
-    private readonly CommandService _commandService;
-    private readonly CommandHandlerService _commandHandler;
-    private readonly NotificationManager _notificationManager;
+    // The generic base type can't use the [Inject] generator, so the services are resolved lazily here.
+    private CommandService CommandService
+    {
+        get => field ??= InjectServiceLocator.Get<CommandService>();
+    }
+
+    private CommandHandlerService CommandHandler
+    {
+        get => field ??= InjectServiceLocator.Get<CommandHandlerService>();
+    }
+
+    private NotificationManager NotificationManager
+    {
+        get => field ??= InjectServiceLocator.Get<NotificationManager>();
+    }
+
     private CommandDefinition? _commandDefinition;
     private ProcessCommand? _process;
 
 
-    private readonly ILogger _logger;
+    private ILogger? _logger;
 
 
     public string ProcessName { get; protected set; } = string.Empty;
 
-    [ObservableProperty] public partial string? ProcessPath { get; set; }
+    private ILogger Logger => _logger ??= GetLogger();
+
+    protected abstract ILogger GetLogger();
+
+    [ObservableProperty]
+    public partial string? ProcessPath { get; set; }
 
 
-    [ObservableProperty] public partial ProcessStatus ProcessStatus { get; set; } = ProcessStatus.NotInitialized;
+    [ObservableProperty]
+    public partial ProcessStatus ProcessStatus { get; set; } = ProcessStatus.NotInitialized;
 
     public bool IsGameProcessManager => GetType() == typeof(GenshinProcessManager);
-
-    protected BaseProcessManager(ILogger logger)
-    {
-        _logger = logger;
-        _commandService = App.GetService<CommandService>();
-        _commandHandler = App.GetService<CommandHandlerService>();
-        _notificationManager = App.GetService<NotificationManager>();
-    }
-
 
     [MemberNotNullWhen(true, nameof(_commandDefinition), nameof(ProcessPath))]
     public async Task<bool> TryInitialize()
@@ -48,12 +58,12 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
         if (GetType() == typeof(GenshinProcessManager))
         {
             _commandDefinition =
-                (await _commandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsGameStartCommand);
+                (await CommandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsGameStartCommand);
         }
         else if (GetType() == typeof(ThreeDMigtoProcessManager))
         {
             _commandDefinition =
-                (await _commandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsModelImporterCommand);
+                (await CommandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsModelImporterCommand);
         }
         else
         {
@@ -79,9 +89,10 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
 
     public async Task ResetProcessOptions()
     {
-        if (ProcessStatus == ProcessStatus.NotInitialized || _commandDefinition is null) return;
+        if (ProcessStatus == ProcessStatus.NotInitialized || _commandDefinition is null)
+            return;
 
-        await _commandService.DeleteCommandDefinitionAsync(_commandDefinition.Id);
+        await CommandService.DeleteCommandDefinitionAsync(_commandDefinition.Id);
         ProcessStatus = ProcessStatus.NotInitialized;
         _commandDefinition = null;
     }
@@ -98,14 +109,14 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
             _process = null;
         }
 
-        if (ProcessStatus == ProcessStatus.NotInitialized)
+        if (ProcessStatus == ProcessStatus.NotInitialized || _commandDefinition is null)
         {
-            _logger.Warning($"{ProcessName} is not initialized");
+            Logger.LogWarning($"{ProcessName} is not initialized");
             return;
         }
 
 
-        var result = await _commandHandler.RunCommandAsync(_commandDefinition.Id, null);
+        var result = await CommandHandler.RunCommandAsync(_commandDefinition.Id, null);
 
         if (!result.IsSuccess)
         {
@@ -124,18 +135,18 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
                         $"Failed to start {ProcessName}, this can happen if the exe has the 'Run as administrator' option enabled in the exe properties";
                 }
 
-                _notificationManager.ShowNotification("Could not start process", message, null);
+                NotificationManager.ShowNotification("Could not start process", message, null);
                 return;
             }
 
 
             if (result.HasNotification)
             {
-                _notificationManager.ShowNotification(result.Notification);
+                NotificationManager.ShowNotification(result.Notification);
                 return;
             }
 
-            _notificationManager.ShowNotification("Could not start process", "An unknown error occurred", null);
+            NotificationManager.ShowNotification("Could not start process", "An unknown error occurred", null);
             return;
         }
 
@@ -157,7 +168,7 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
     private void OnProcessOnExited(object? sender, EventArgs args)
     {
         ProcessStatus = ProcessStatus.NotRunning;
-        _logger.Debug("{ProcessName} exited with exit code: {ExitCode}", ProcessName,
+        Logger.LogDebug("{ProcessName} exited with exit code: {ExitCode}", ProcessName,
             _process?.ExitCode ?? 13337);
         _process = null;
     }
@@ -176,7 +187,7 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
             return;
         }
 
-        var runningCommand = await _commandHandler.GetRunningCommandAsync(_commandDefinition.Id);
+        var runningCommand = await CommandHandler.GetRunningCommandAsync(_commandDefinition.Id);
         ProcessStatus = runningCommand.Any() ? ProcessStatus.Running : ProcessStatus.NotRunning;
     }
 
@@ -184,17 +195,17 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
     {
         if (_process is { HasExited: false })
         {
-            _logger.Information($"Killing {ProcessName}");
+            Logger.LogInformation($"Killing {ProcessName}");
             await _process.KillAsync().ConfigureAwait(false);
-            _logger.Debug($"{ProcessName} killed");
+            Logger.LogDebug($"{ProcessName} killed");
         }
     }
 
     public async Task SetCommandAsync(CommandDefinition commandDefinition)
     {
         await ResetProcessOptions();
-        await _commandService.SaveCommandDefinitionAsync(commandDefinition);
-        await _commandService.SetSpecialCommands(commandDefinition.Id,
+        await CommandService.SaveCommandDefinitionAsync(commandDefinition);
+        await CommandService.SetSpecialCommands(commandDefinition.Id,
             gameStart: GetType() == typeof(GenshinProcessManager),
             modelImporterStart: GetType() == typeof(ThreeDMigtoProcessManager));
         await TryInitialize();
@@ -219,26 +230,27 @@ public enum ProcessStatus
     Running
 }
 
-public class GenshinProcessManager : BaseProcessManager<GenshinProcessOptions>
+public partial class GenshinProcessManager : BaseProcessManager<GenshinProcessOptions>
 {
-    public GenshinProcessManager(ILogger logger) : base(logger.ForContext<GenshinProcessManager>())
-    {
-    }
+    [Inject]
+    public partial ILogger<GenshinProcessManager> Logger { get; set; }
+
+    protected override ILogger GetLogger() => Logger;
 }
 
-public class ThreeDMigtoProcessManager : BaseProcessManager<MigotoProcessOptions>
+public partial class ThreeDMigtoProcessManager : BaseProcessManager<MigotoProcessOptions>
 {
-    public ThreeDMigtoProcessManager(ILogger logger) : base(
-        logger.ForContext<ThreeDMigtoProcessManager>())
-    {
-    }
+    [Inject]
+    public partial ILogger<ThreeDMigtoProcessManager> Logger { get; set; }
+
+    protected override ILogger GetLogger() => Logger;
 }
 
 public interface IProcessManager
 {
     public bool IsGameProcessManager { get; }
     public string ProcessName { get; }
-    public string ProcessPath { get; }
+    public string? ProcessPath { get; }
     public ProcessStatus ProcessStatus { get; }
 
     public Task<bool> TryInitialize();

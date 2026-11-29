@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
@@ -16,30 +15,31 @@ using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 using GIMI_ModManager.WinUI.Views;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
-public sealed partial class PresetDetailsViewModel(
-    INavigationService navigationService,
-    ModPresetService modPresetService,
-    ISkinManagerService skinManagerService,
-    ImageHandlerService imageHandlerService,
-    NotificationManager notificationManager,
-    IWindowManagerService windowManagerService,
-    BusyService busyService,
-    ElevatorService elevatorService,
-    UserPreferencesService userPreferencesService)
+public sealed partial class PresetDetailsViewModel
     : ObservableRecipient, INavigationAware
 {
-    private readonly ImageHandlerService _imageHandlerService = imageHandlerService;
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
-    private readonly INavigationService _navigationService = navigationService;
-    private readonly ModPresetService _modPresetService = modPresetService;
-    private readonly NotificationManager _notificationManager = notificationManager;
-    private readonly IWindowManagerService _windowManagerService = windowManagerService;
-    private readonly BusyService _busyService = busyService;
-    private readonly ElevatorService _elevatorService = elevatorService;
-    private readonly UserPreferencesService _userPreferencesService = userPreferencesService;
+    [Inject]
+    public partial ImageHandlerService ImageHandlerService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial ModPresetService ModPresetService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial BusyService BusyService { get; set; }
+    [Inject]
+    public partial ElevatorService ElevatorService { get; set; }
+    [Inject]
+    public partial UserPreferencesService UserPreferencesService { get; set; }
 
     private const string SelectModsWindowKey = "SelectModsWindow";
 
@@ -57,7 +57,8 @@ public sealed partial class PresetDetailsViewModel(
     [NotifyPropertyChangedFor(nameof(GetPageTitle))]
     public partial string PresetName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
 
     public string GetPageTitle => GetPageTiltFunc();
 
@@ -67,7 +68,7 @@ public sealed partial class PresetDetailsViewModel(
 
     private string GetPageTiltFunc()
     {
-        var preset = _modPresetService.GetPresets().FirstOrDefault(p => p.Name == PresetName);
+        var preset = ModPresetService.GetPresets().FirstOrDefault(p => p.Name == PresetName);
 
         var modCountText = $"{preset?.Mods.Count ?? 0} mods";
 
@@ -91,8 +92,8 @@ public sealed partial class PresetDetailsViewModel(
         var ct = _cancellationTokenSource.Token;
         try
         {
-            await Task.Run(() => _modPresetService.RefreshAsync(ct), ct);
-            var preset = _modPresetService.GetPresets().FirstOrDefault(p => p.Name == navigationParameter.PresetName);
+            await Task.Run(() => ModPresetService.RefreshAsync(ct), ct);
+            var preset = ModPresetService.GetPresets().FirstOrDefault(p => p.Name == navigationParameter.PresetName);
 
             if (preset is null)
             {
@@ -104,12 +105,12 @@ public sealed partial class PresetDetailsViewModel(
 
             foreach (var modPresetEntry in SortDefaultOrder(preset.Mods))
             {
-                var characterSkinEntry = _skinManagerService.GetModEntryById(modPresetEntry.ModId);
+                var characterSkinEntry = SkinManagerService.GetModEntryById(modPresetEntry.ModId);
 
                 if (characterSkinEntry is null)
                 {
                     var modEntry = new ModPresetEntryDetailedVm(modPresetEntry,
-                        _imageHandlerService.PlaceholderImageUri)
+                        ImageHandlerService.PlaceholderImageUri)
                     {
                         NavigateToModCommand = NavigateToModCommand,
                         RemoveModFromPresetCommand = RemoveModFromPresetCommand,
@@ -131,7 +132,7 @@ public sealed partial class PresetDetailsViewModel(
 
 
                 var presetModEntryVm = new ModPresetEntryDetailedVm(modPresetEntry,
-                        modSettings.ImagePath ?? _imageHandlerService.PlaceholderImageUri)
+                        modSettings.ImagePath ?? ImageHandlerService.PlaceholderImageUri)
                 {
                     NavigateToModCommand = NavigateToModCommand,
                     RemoveModFromPresetCommand = RemoveModFromPresetCommand,
@@ -153,10 +154,10 @@ public sealed partial class PresetDetailsViewModel(
             _cancellationTokenSource = null;
             cts.Dispose();
         }
-        catch (TaskCanceledException e)
+        catch (TaskCanceledException)
         {
         }
-        catch (OperationCanceledException e)
+        catch (OperationCanceledException)
         {
         }
 
@@ -171,7 +172,7 @@ public sealed partial class PresetDetailsViewModel(
             return;
 
         IsBusy = true;
-        _navigationService.NavigateTo(typeof(CharacterDetailsViewModel).FullName!, vm.ModdableObject);
+        NavigationService.NavigateTo(typeof(CharacterDetailsViewModel).FullName!, vm.ModdableObject);
     }
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
@@ -184,17 +185,17 @@ public sealed partial class PresetDetailsViewModel(
         IsBusy = true;
         try
         {
-            await Task.Run(() => _modPresetService.DeleteModEntryAsync(PresetName, modPresetEntryVm.ModId));
+            await Task.Run(() => ModPresetService.DeleteModEntryAsync(PresetName, modPresetEntryVm.ModId));
 
             ModEntries.Remove(modPresetEntryVm);
 
-            _notificationManager.ShowNotification("Mod removed from preset",
+            NotificationManager.ShowNotification("Mod removed from preset",
                 $"Removed {(modPresetEntryVm.IsMissing ? "missing" : "")} mod '{modPresetEntryVm.Name}' from preset {PresetName}",
                 null);
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to remove mod from preset", e.Message, null);
+            NotificationManager.ShowNotification("Failed to remove mod from preset", e.Message, null);
         }
         finally
         {
@@ -205,12 +206,12 @@ public sealed partial class PresetDetailsViewModel(
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task AddModsToPreset()
     {
-        var mainWindowLock = _busyService.SetMainWindowBusy();
+        var mainWindowLock = BusyService.SetMainWindowBusy();
         try
         {
             IsBusy = true;
             var presetModIds = ModEntries.Select(m => m.ModId).ToList();
-            var selectableMods = _skinManagerService
+            var selectableMods = SkinManagerService
                 .GetAllMods(GetOptions.All)
                 .Where(mod => !presetModIds.Contains(mod.Id))
                 .ToList();
@@ -222,12 +223,12 @@ public sealed partial class PresetDetailsViewModel(
 
             var modId = result.ModIds.First();
 
-            var modEntry = await Task.Run(() => _modPresetService.AddModEntryAsync(PresetName, modId));
+            var modEntry = await Task.Run(() => ModPresetService.AddModEntryAsync(PresetName, modId));
 
             var modSettings = await selectableMods.First(m => m.Id == modId).Mod.Settings.TryReadSettingsAsync();
 
             var modEntryVm = new ModPresetEntryDetailedVm(modEntry,
-                modSettings?.ImagePath ?? _imageHandlerService.PlaceholderImageUri)
+                modSettings?.ImagePath ?? ImageHandlerService.PlaceholderImageUri)
             {
                 NavigateToModCommand = NavigateToModCommand,
                 RemoveModFromPresetCommand = RemoveModFromPresetCommand,
@@ -238,13 +239,13 @@ public sealed partial class PresetDetailsViewModel(
             ModEntries.Insert(0, modEntryVm);
             _backendModEntries.Insert(0, modEntryVm);
 
-            _notificationManager.ShowNotification("Mod added to preset",
+            NotificationManager.ShowNotification("Mod added to preset",
                 $"Added mod '{modEntryVm.Name}' to preset {PresetName}",
                 null);
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to add mod to preset", e.Message, null);
+            NotificationManager.ShowNotification("Failed to add mod to preset", e.Message, null);
         }
         finally
         {
@@ -262,12 +263,12 @@ public sealed partial class PresetDetailsViewModel(
         if (vm is null || !vm.IsMissing)
             return;
 
-        var mainWindowLock = _busyService.SetMainWindowBusy();
+        var mainWindowLock = BusyService.SetMainWindowBusy();
         try
         {
             IsBusy = true;
             var presetModIds = ModEntries.Select(m => m.ModId).ToList();
-            var selectableMods = _skinManagerService
+            var selectableMods = SkinManagerService
                 .GetAllMods(GetOptions.All)
                 .Where(mod => !presetModIds.Contains(mod.Id))
                 .ToList();
@@ -279,12 +280,12 @@ public sealed partial class PresetDetailsViewModel(
 
             var modId = result.ModIds.First();
 
-            var modEntry = await Task.Run(() => _modPresetService.AddModEntryAsync(PresetName, modId));
+            var modEntry = await Task.Run(() => ModPresetService.AddModEntryAsync(PresetName, modId));
 
             var modSettings = await selectableMods.First(m => m.Id == modId).Mod.Settings.TryReadSettingsAsync();
 
             var modEntryVm = new ModPresetEntryDetailedVm(modEntry,
-                modSettings?.ImagePath ?? _imageHandlerService.PlaceholderImageUri)
+                modSettings?.ImagePath ?? ImageHandlerService.PlaceholderImageUri)
             {
                 NavigateToModCommand = NavigateToModCommand,
                 RemoveModFromPresetCommand = RemoveModFromPresetCommand,
@@ -300,15 +301,15 @@ public sealed partial class PresetDetailsViewModel(
             _backendModEntries.Insert(0, modEntryVm);
 
 
-            await Task.Run(() => _modPresetService.DeleteModEntryAsync(PresetName, vm.ModId));
+            await Task.Run(() => ModPresetService.DeleteModEntryAsync(PresetName, vm.ModId));
 
-            _notificationManager.ShowNotification("Mod added to preset",
+            NotificationManager.ShowNotification("Mod added to preset",
                 $"Added mod '{modEntryVm.Name}' to preset {PresetName}",
                 null);
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to add mod to preset", e.Message, null);
+            NotificationManager.ShowNotification("Failed to add mod to preset", e.Message, null);
         }
         finally
         {
@@ -332,13 +333,13 @@ public sealed partial class PresetDetailsViewModel(
         {
             var updatedModEntry = await Task.Run(async () =>
             {
-                if (_elevatorService.ElevatorStatus == ElevatorStatus.Running)
-                    await _elevatorService.RefreshAndWaitForUserIniChangesAsync().ConfigureAwait(false);
+                if (ElevatorService.ElevatorStatus == ElevatorStatus.Running)
+                    await ElevatorService.RefreshAndWaitForUserIniChangesAsync().ConfigureAwait(false);
 
-                await _userPreferencesService.SaveModPreferencesAsync(presetEntryDetailedVm.ModId)
+                await UserPreferencesService.SaveModPreferencesAsync(presetEntryDetailedVm.ModId)
                     .ConfigureAwait(false);
 
-                var modEntry = await _modPresetService.UpdateModEntry(PresetName, presetEntryDetailedVm.ModId)
+                var modEntry = await ModPresetService.UpdateModEntry(PresetName, presetEntryDetailedVm.ModId)
                     .ConfigureAwait(false);
 
                 return await CreateModEntryVm(modEntry).ConfigureAwait(false);
@@ -351,12 +352,12 @@ public sealed partial class PresetDetailsViewModel(
             _backendModEntries[backendIndex] = updatedModEntry;
 
 
-            _notificationManager.ShowNotification("Preferences saved for mod",
+            NotificationManager.ShowNotification("Preferences saved for mod",
                 $"Preferences saved successfully for mod {presetEntryDetailedVm.Name}", null);
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to save mod preferences", e.Message, null);
+            NotificationManager.ShowNotification("Failed to save mod preferences", e.Message, null);
         }
         finally
         {
@@ -415,7 +416,7 @@ public sealed partial class PresetDetailsViewModel(
 
         modSelector.CloseRequested += (_, _) => { window.Close(); };
 
-        _windowManagerService.CreateWindow(window, SelectModsWindowKey);
+        WindowManagerService.CreateWindow(window, SelectModsWindowKey);
 
         return await task.ConfigureAwait(false);
     }
@@ -431,20 +432,20 @@ public sealed partial class PresetDetailsViewModel(
         App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
             await Task.Delay(500);
-            _navigationService.NavigateTo(typeof(PresetViewModel).FullName!);
-            _navigationService.ClearBackStack(2);
+            NavigationService.NavigateTo(typeof(PresetViewModel).FullName!);
+            NavigationService.ClearBackStack(2);
         });
     }
 
     private async Task<ModPresetEntryDetailedVm> CreateModEntryVm(ModPresetEntry modPresetEntry,
         CancellationToken cancellationToken = default)
     {
-        var characterSkinEntry = _skinManagerService.GetModEntryById(modPresetEntry.ModId);
+        var characterSkinEntry = SkinManagerService.GetModEntryById(modPresetEntry.ModId);
 
         if (characterSkinEntry is null)
         {
             return new ModPresetEntryDetailedVm(modPresetEntry,
-                _imageHandlerService.PlaceholderImageUri)
+                ImageHandlerService.PlaceholderImageUri)
             {
                 NavigateToModCommand = NavigateToModCommand,
                 RemoveModFromPresetCommand = RemoveModFromPresetCommand,
@@ -458,7 +459,7 @@ public sealed partial class PresetDetailsViewModel(
 
 
         var presetModEntryVm = new ModPresetEntryDetailedVm(modPresetEntry,
-                modSettings?.ImagePath ?? _imageHandlerService.PlaceholderImageUri)
+                modSettings?.ImagePath ?? ImageHandlerService.PlaceholderImageUri)
         {
             NavigateToModCommand = NavigateToModCommand,
             RemoveModFromPresetCommand = RemoveModFromPresetCommand,
@@ -483,17 +484,20 @@ public record PresetDetailsNavigationParameter(string PresetName);
 
 public partial class ModPresetEntryDetailedVm : ModPresetEntryVm
 {
-    [ObservableProperty] public partial Uri ImageUri { get; set; }
+    [ObservableProperty]
+    public partial Uri ImageUri { get; set; }
 
 
     public bool HasConnectedCharacter =>
         (CharacterUri != null || CharacterName != null) && ModdableObject is not null;
 
-    public IModdableObject? ModdableObject;
+    public IModdableObject? ModdableObject { get; set; }
 
-    [ObservableProperty] public partial Uri? CharacterUri { get; set; }
+    [ObservableProperty]
+    public partial Uri? CharacterUri { get; set; }
 
-    [ObservableProperty] public partial string? CharacterName { get; set; }
+    [ObservableProperty]
+    public partial string? CharacterName { get; set; }
 
 
     public string? ModUrlName => SourceUrl?.Host;
@@ -516,8 +520,8 @@ public partial class ModPresetEntryDetailedVm : ModPresetEntryVm
     }
 
 
-    public required IRelayCommand NavigateToModCommand;
-    public required IAsyncRelayCommand RemoveModFromPresetCommand;
-    public required IAsyncRelayCommand ReplaceMissingModCommand;
-    public required IAsyncRelayCommand ReadAndSavePreferencesCommand;
+    public required IRelayCommand NavigateToModCommand { get; set; }
+    public required IAsyncRelayCommand RemoveModFromPresetCommand { get; set; }
+    public required IAsyncRelayCommand ReplaceMissingModCommand { get; set; }
+    public required IAsyncRelayCommand ReadAndSavePreferencesCommand { get; set; }
 }

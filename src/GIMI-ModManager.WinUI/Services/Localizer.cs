@@ -1,14 +1,16 @@
-﻿using System.Globalization;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Globalization;
 using WinUI3Localizer;
 
 namespace GIMI_ModManager.WinUI.Services;
 
-public class Localizer : ILanguageLocalizer
+public partial class Localizer : ILanguageLocalizer
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<Localizer> Logger { get; set; }
+
     private ILocalizer _localizer = null!;
 
 
@@ -17,11 +19,6 @@ public class Localizer : ILanguageLocalizer
 
     private List<ILanguage> _availableLanguages = new();
     public IReadOnlyList<ILanguage> AvailableLanguages => _availableLanguages.AsReadOnly();
-
-    public Localizer(ILogger logger)
-    {
-        _logger = logger;
-    }
 
     public event EventHandler? LanguageChanged;
 
@@ -43,7 +40,7 @@ public class Localizer : ILanguageLocalizer
 
         var ci = CultureInfo.CurrentUICulture.Name.ToLower();
 
-        _logger.Information("Current culture: {ci}", ci);
+        Logger.LogInformation("Current culture: {ci}", ci);
 
         await SetLanguage(ci).ConfigureAwait(false);
     }
@@ -58,12 +55,12 @@ public class Localizer : ILanguageLocalizer
         if (_localizer.GetAvailableLanguages().Contains(CurrentLanguage.LanguageCode))
         {
             await _localizer.SetLanguage(CurrentLanguage.LanguageCode);
-            _logger.Debug("Set language to {ci}", ci);
+            Logger.LogDebug("Set language to {ci}", ci);
         }
         else
         {
             await _localizer.SetLanguage(FallbackLanguage.LanguageCode);
-            _logger.Debug("Language {ci} is not available", ci);
+            Logger.LogDebug("Language {ci} is not available", ci);
         }
 
         LanguageChanged?.Invoke(this, EventArgs.Empty);
@@ -88,7 +85,7 @@ public class Localizer : ILanguageLocalizer
         }
         catch (Exception)
         {
-            _logger.Debug("Uid {uid} not found", uid);
+            Logger.LogDebug("Uid {uid} not found", uid);
         }
 
         try
@@ -104,7 +101,7 @@ public class Localizer : ILanguageLocalizer
         }
         catch (Exception)
         {
-            _logger.Debug("Uid {uid} not found for fallbackLanguage", uid);
+            Logger.LogDebug("Uid {uid} not found for fallbackLanguage", uid);
             return uid;
         }
     }

@@ -1,10 +1,11 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Models.Settings;
 
 public class CharacterGallerySettings
 {
-    [JsonIgnore] public const string Key = "CharacterGallerySettings";
+    [JsonIgnore]
+    public const string Key = "CharacterGallerySettings";
 
     public int ItemHeight { get; set; } = 300;
 

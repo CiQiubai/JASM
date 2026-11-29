@@ -20,7 +20,7 @@ public partial class CharacterGalleryViewModel
         selectableModdableObject.IsSelected = true;
 
 
-        _navigationService.NavigateTo(typeof(CharacterGalleryViewModel).FullName!,
+        NavigationService.NavigateTo(typeof(CharacterGalleryViewModel).FullName!,
             selectableModdableObject.ModdableObject, transitionInfo: new SuppressNavigationTransitionInfo());
 
         IsNavigating = false;

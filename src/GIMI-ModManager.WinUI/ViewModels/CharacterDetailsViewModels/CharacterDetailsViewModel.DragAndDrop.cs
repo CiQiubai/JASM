@@ -1,6 +1,7 @@
-﻿using Windows.Storage;
-using GIMI_ModManager.Core.Helpers;
+﻿using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.GameBanana;
+using Microsoft.Extensions.Logging;
+using Windows.Storage;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
@@ -37,7 +38,7 @@ public partial class CharacterDetailsViewModel
     {
         if (!CanDragDropMod(items))
         {
-            _notificationService.ShowNotification("Drag And Drop operation failed",
+            NotificationService.ShowNotification("Drag And Drop operation failed",
                 "The operation failed because the selected item is not a valid mod file or folder.",
                 TimeSpan.FromSeconds(5));
             return;
@@ -48,15 +49,15 @@ public partial class CharacterDetailsViewModel
             try
             {
                 var installMonitor = await Task.Run(async () =>
-                    await _modDragAndDropService.AddStorageItemFoldersAsync(_modList, items).ConfigureAwait(false), CancellationToken);
+                    await ModDragAndDropService.AddStorageItemFoldersAsync(_modList, items).ConfigureAwait(false), CancellationToken);
 
                 if (installMonitor is not null)
                     _ = installMonitor.Task.ContinueWith((task) => ModGridVM.QueueModRefresh(), CancellationToken);
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Error while adding storage items.");
-                _notificationService.ShowNotification("Drag And Drop operation failed",
+                Logger.LogError(e, "Error while adding storage items.");
+                NotificationService.ShowNotification("Drag And Drop operation failed",
                     $"An error occurred while adding the storage items. Reason:\n{e.Message}",
                     TimeSpan.FromSeconds(5));
             }
@@ -87,7 +88,7 @@ public partial class CharacterDetailsViewModel
     {
         if (!CanDragDropModUrl(uri))
         {
-            _notificationService.ShowNotification("Drag And Drop operation failed",
+            NotificationService.ShowNotification("Drag And Drop operation failed",
                 "The operation failed because the selected item is not a valid https GameBanana mod URL.",
                 TimeSpan.FromSeconds(5));
             return;
@@ -97,12 +98,12 @@ public partial class CharacterDetailsViewModel
         {
             try
             {
-                await _modDragAndDropService.AddModFromUrlAsync(_modList, uri);
+                await ModDragAndDropService.AddModFromUrlAsync(_modList, uri);
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Error opening mod page window");
-                _notificationService.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
+                Logger.LogError(e, "Error opening mod page window");
+                NotificationService.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
             }
         }).ConfigureAwait(false);
     }

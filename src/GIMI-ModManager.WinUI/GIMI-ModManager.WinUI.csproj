@@ -35,7 +35,6 @@
 		<PackageReference Include="CommunityToolkit.WinUI.Extensions" Version="8.2.251219" />
 		<!-- No 8.x port exists for DataGrid; this package only depends on the Windows App SDK, so it can stay on 7.1.2 alone -->
 		<PackageReference Include="CommunityToolkit.WinUI.UI.Controls.DataGrid" Version="7.1.2" />
-		<PackageReference Include="ErrorOr" Version="2.1.1" />
 		<PackageReference Include="FluentValidation" Version="12.2.0" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
@@ -46,7 +45,6 @@
 		</PackageReference>
 		<PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
 		<PackageReference Include="Microsoft.Xaml.Behaviors.WinUI.Managed" Version="3.0.1" />
-		<PackageReference Include="OneOf" Version="3.0.271" />
 		<PackageReference Include="Polly" Version="8.9.1" />
 		<PackageReference Include="Polly.Extensions" Version="8.9.1" />
 		<PackageReference Include="Polly.RateLimiting" Version="8.9.1" />
@@ -63,6 +61,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\GIMI-ModManager.Core\GIMI-ModManager.Core.csproj" />
+		<ProjectReference Include="..\JASM.SourceGenerators\JASM.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 
 	<!-- Assets are auto-included as Content items by Microsoft.WinUI.props; the entries below only
@@ -91,6 +90,10 @@
 		 that need non-default metadata. -->
 	<ItemGroup>
 		<None Remove="**\*.xaml" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Content Remove="Strings\en-us\Settings.resw" />
+	  <Content Remove="Strings\en-us\Startup.resw" />
 	</ItemGroup>
 
 	<ItemGroup>

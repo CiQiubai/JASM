@@ -1,12 +1,12 @@
-﻿using System;
+﻿using Microsoft.UI.Xaml;
+using Serilog;
+using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
-using Microsoft.UI.Xaml;
-using Serilog;
 using WinUIEx;
 using UnhandledExceptionEventArgs = Microsoft.UI.Xaml.UnhandledExceptionEventArgs;
 
@@ -32,7 +32,10 @@ public partial class App : Application
         var logger = CreateLogger();
 
         Log.Logger = logger;
+        LoggerFactory = new Serilog.Extensions.Logging.SerilogLoggerFactory(logger, dispose: false);
     }
+
+    internal static Microsoft.Extensions.Logging.ILoggerFactory LoggerFactory { get; private set; } = null!;
 
     private static ILogger CreateLogger() => new LoggerConfiguration()
         .Enrich.FromLogContext()
@@ -52,18 +55,18 @@ public partial class App : Application
     {
         Log.Information("AutoUpdater OnLaunched");
 
-        MainWindow = new MainWindow();
-        MainWindow.Activate();
-        MainWindow.SetWindowSize(900, 600);
-        MainWindow.IsMaximizable = false;
-        MainWindow.IsMinimizable = false;
-        MainWindow.IsResizable = false;
-        MainWindow.Title = "JASM Auto Updater";
+        _mainWindow = new MainWindow();
+        _mainWindow.Activate();
+        _mainWindow.SetWindowSize(900, 600);
+        _mainWindow.IsMaximizable = false;
+        _mainWindow.IsMinimizable = false;
+        _mainWindow.IsResizable = false;
+        _mainWindow.Title = "JASM Auto Updater";
 
         var arguments = Environment.GetCommandLineArgs();
 
-        MainWindow.Content = new MainPage(arguments.Skip(1).FirstOrDefault() ?? string.Empty);
-        MainWindow.BringToFront();
+        _mainWindow.Content = new MainPage(arguments.Skip(1).FirstOrDefault() ?? string.Empty);
+        _mainWindow.BringToFront();
 
         UnhandledException += OnUnhandledException;
     }
@@ -77,7 +80,7 @@ public partial class App : Application
         e.Handled = true;
 
         var result = PInvoke.MessageBox(
-            new HWND(WinRT.Interop.WindowNative.GetWindowHandle(MainWindow)),
+            new HWND(WinRT.Interop.WindowNative.GetWindowHandle(_mainWindow)),
             $"Check the logs file for more info: {_logFilePath}\n\n" +
             $"Press Yes to close the program. Press No to ignore the error and continue",
             $"An error occured: {e.Exception.GetType()} | {e.Exception.Message ?? "null"}",
@@ -91,15 +94,16 @@ public partial class App : Application
         }
 
         Log.Logger = CreateLogger();
+        LoggerFactory = new Serilog.Extensions.Logging.SerilogLoggerFactory(Log.Logger, dispose: false);
 
-        var mainPage = MainWindow.Content as MainPage;
-        MainWindow.DispatcherQueue.TryEnqueue(() =>
+        var mainPage = _mainWindow.Content as MainPage;
+        _mainWindow.DispatcherQueue.TryEnqueue(() =>
         {
             try
             {
                 mainPage?.ViewModel?.Stop("An unknown error occured..");
             }
-            catch (Exception exception)
+            catch (Exception)
             {
                 return;
             }
@@ -108,5 +112,5 @@ public partial class App : Application
         return;
     }
 
-    internal static MainWindow MainWindow = null!;
+    internal static MainWindow _mainWindow = null!;
 }

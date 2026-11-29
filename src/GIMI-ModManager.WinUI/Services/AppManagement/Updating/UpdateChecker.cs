@@ -1,14 +1,18 @@
-﻿using System.Reflection;
+﻿using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models.Options;
-using Newtonsoft.Json;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 
-public sealed class UpdateChecker
+public sealed partial class UpdateChecker
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<UpdateChecker> Logger { get; set; }
+
     private readonly ILocalSettingsService _localSettingsService;
     private readonly Notifications.NotificationManager _notificationManager;
 
@@ -22,10 +26,9 @@ public sealed class UpdateChecker
 
     private const string ReleasesApiUrl = "https://api.github.com/repos/Jorixon/JASM/releases?per_page=2";
 
-    public UpdateChecker(ILogger logger, ILocalSettingsService localSettingsService,
+    public UpdateChecker(ILocalSettingsService localSettingsService,
         Notifications.NotificationManager notificationManager, CancellationToken cancellationToken = default)
     {
-        _logger = logger.ForContext<UpdateChecker>();
         _localSettingsService = localSettingsService;
         _notificationManager = notificationManager;
         _cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -34,7 +37,7 @@ public sealed class UpdateChecker
 
         if (version is null)
         {
-            _logger.Error("Failed to get current version");
+            Logger.LogError("Failed to get current version");
             _disableChecker = true;
             CurrentVersion = new Version(0, 0, 0, 0);
             return;
@@ -80,15 +83,15 @@ public sealed class UpdateChecker
                     await CheckForUpdatesAsync(cancellationToken);
                     await Task.Delay(TimeSpan.FromHours(2), cancellationToken);
                 }
-                catch (TaskCanceledException e)
+                catch (TaskCanceledException)
                 {
                 }
-                catch (OperationCanceledException e)
+                catch (OperationCanceledException)
                 {
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to check for updates. Stopping Update checker");
+                    Logger.LogError(e, "Failed to check for updates. Stopping Update checker");
                     break;
                 }
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -104,13 +107,13 @@ public sealed class UpdateChecker
 
         if (latestVersion is null)
         {
-            _logger.Warning("No versions found, latestVersion is null");
+            Logger.LogWarning("No versions found, latestVersion is null");
             return;
         }
 
         if (CurrentVersion == latestVersion || LatestRetrievedVersion == latestVersion)
         {
-            _logger.Debug("No new version available");
+            Logger.LogDebug("No new version available");
             return;
         }
 
@@ -131,17 +134,17 @@ public sealed class UpdateChecker
         var result = await httpClient.GetAsync(ReleasesApiUrl, cancellationToken);
         if (!result.IsSuccessStatusCode)
         {
-            _logger.Error("Failed to get latest version from GitHub. Status Code: {StatusCode}, Reason: {ReasonPhrase}",
+            Logger.LogError("Failed to get latest version from GitHub. Status Code: {StatusCode}, Reason: {ReasonPhrase}",
                 result.StatusCode, result.ReasonPhrase);
             return null;
         }
 
         var text = await result.Content.ReadAsStringAsync(cancellationToken);
         var gitHubReleases =
-            JsonConvert.DeserializeObject<GitHubRelease[]>(text) ?? Array.Empty<GitHubRelease>();
+            JsonSerializer.Deserialize<GitHubRelease[]>(text, Json.Options) ?? Array.Empty<GitHubRelease>();
 
-        var latestReleases = gitHubReleases.Where(r => !r.prerelease);
-        var latestVersion = latestReleases.Select(r => new Version(r.tag_name?.Trim('v') ?? "")).Max();
+        var latestReleases = gitHubReleases.Where(r => !r.PreRelease);
+        var latestVersion = latestReleases.Select(r => new Version(r.TagName?.Trim('v') ?? "")).Max();
         return latestVersion;
     }
 
@@ -162,7 +165,7 @@ public sealed class UpdateChecker
         _cancellationTokenSource = null!;
         cts.Cancel();
         cts.Dispose();
-        _logger.Debug("JASM update checker stopped");
+        Logger.LogDebug("JASM update checker stopped");
     }
 
     private void OnNewVersionAvailable(Version e)
@@ -184,9 +187,16 @@ public sealed class UpdateChecker
 
     private class GitHubRelease
     {
-        public string? target_commitish;
-        public string? tag_name;
-        public bool prerelease;
-        public DateTime published_at = DateTime.MinValue;
+        [JsonPropertyName("target_commitish")]
+        public string? TargetCommitish { get; set; }
+
+        [JsonPropertyName("tag_name")]
+        public string? TagName { get; set; }
+
+        [JsonPropertyName("prerelease")]
+        public bool PreRelease { get; set; }
+
+        [JsonPropertyName("published_at")]
+        public DateTime PublishedAt { get; set; } = DateTime.MinValue;
     }
 }

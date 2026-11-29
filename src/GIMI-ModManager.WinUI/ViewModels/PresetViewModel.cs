@@ -1,10 +1,7 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
-using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.Core.Services.ModPresetService;
@@ -16,43 +13,43 @@ using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
-public partial class PresetViewModel(
-    ModPresetService modPresetService,
-    UserPreferencesService userPreferencesService,
-    NotificationManager notificationManager,
-    IGameService gameService,
-    ISkinManagerService skinManagerService,
-    IWindowManagerService windowManagerService,
-    CharacterSkinService characterSkinService,
-    ILogger logger,
-    ElevatorService elevatorService,
-    INavigationService navigationService,
-    BusyService busyService,
-    ModPresetHandlerService modPresetHandlerService,
-    ILocalSettingsService localSettingsService,
-    ModRandomizationService modRandomizationService)
+public partial class PresetViewModel
     : ObservableRecipient, INavigationAware
 {
-    public ElevatorService ElevatorService { get; } = elevatorService;
-    private readonly BusyService _busyService = busyService;
-    private readonly CharacterSkinService _characterSkinService = characterSkinService;
-    private readonly IWindowManagerService _windowManagerService = windowManagerService;
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
-    private readonly ModPresetService _modPresetService = modPresetService;
-    private readonly UserPreferencesService _userPreferencesService = userPreferencesService;
-    private readonly NotificationManager _notificationManager = notificationManager;
-    private readonly IGameService _gameService = gameService;
-    private readonly INavigationService _navigationService = navigationService;
-    private readonly ILogger _logger = logger.ForContext<PresetViewModel>();
-    private readonly ILocalSettingsService _localSettingsService = localSettingsService;
-    private readonly ModPresetHandlerService _modPresetHandlerService = modPresetHandlerService;
-    private readonly ModRandomizationService _modRandomizationService = modRandomizationService;
+    [Inject]
+    public partial ElevatorService ElevatorService { get; set; }
+    [Inject]
+    public partial BusyService BusyService { get; set; }
+    [Inject]
+    public partial CharacterSkinService CharacterSkinService { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial ModPresetService ModPresetService { get; set; }
+    [Inject]
+    public partial UserPreferencesService UserPreferencesService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial ILogger<PresetViewModel> Logger { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial ModPresetHandlerService ModPresetHandlerService { get; set; }
+    [Inject]
+    public partial ModRandomizationService ModRandomizationService { get; set; }
 
 
     [ObservableProperty]
@@ -66,15 +63,18 @@ public partial class PresetViewModel(
     public bool IsNotBusy => !IsBusy;
 
 
-    [ObservableProperty] public partial ObservableCollection<ModPresetVm> Presets { get; set; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<ModPresetVm> Presets { get; set; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreatePresetCommand))]
     public partial string NewPresetNameInput { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool CreateEmptyPresetInput { get; set; }
+    [ObservableProperty]
+    public partial bool CreateEmptyPresetInput { get; set; }
 
-    [ObservableProperty] public partial bool ShowManualControls { get; set; }
+    [ObservableProperty]
+    public partial bool ShowManualControls { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleAutoSyncCommand))]
@@ -86,8 +86,10 @@ public partial class PresetViewModel(
 
     public bool AutoSync3DMigotoConfigIsDisabled => !AutoSync3DMigotoConfig;
 
-    [ObservableProperty] public partial bool ResetOnlyEnabledMods { get; set; } = true;
-    [ObservableProperty] public partial bool AlsoReset3DmigotoConfig { get; set; } = true;
+    [ObservableProperty]
+    public partial bool ResetOnlyEnabledMods { get; set; } = true;
+    [ObservableProperty]
+    public partial bool AlsoReset3DmigotoConfig { get; set; } = true;
 
     private bool CanCreatePreset()
     {
@@ -110,12 +112,12 @@ public partial class PresetViewModel(
                 });
 
 
-            await Task.Run(() => _userPreferencesService.SaveModPreferencesAsync());
-            await Task.Run(() => _modPresetService.CreatePresetAsync(NewPresetNameInput, CreateEmptyPresetInput));
+            await Task.Run(() => UserPreferencesService.SaveModPreferencesAsync());
+            await Task.Run(() => ModPresetService.CreatePresetAsync(NewPresetNameInput, CreateEmptyPresetInput));
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to create preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to create preset", e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -133,11 +135,11 @@ public partial class PresetViewModel(
 
         try
         {
-            await _modPresetService.DuplicatePresetAsync(preset.Name);
+            await ModPresetService.DuplicatePresetAsync(preset.Name);
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to duplicate preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to duplicate preset", e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -153,11 +155,11 @@ public partial class PresetViewModel(
 
         try
         {
-            await Task.Run(() => _modPresetService.DeletePresetAsync(preset.Name));
+            await Task.Run(() => ModPresetService.DeletePresetAsync(preset.Name));
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to delete preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to delete preset", e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -178,8 +180,8 @@ public partial class PresetViewModel(
         {
             await Task.Run(async () =>
             {
-                await _modPresetService.ApplyPresetAsync(preset.Name).ConfigureAwait(false);
-                await _userPreferencesService.SetModPreferencesAsync().ConfigureAwait(false);
+                await ModPresetService.ApplyPresetAsync(preset.Name).ConfigureAwait(false);
+                await UserPreferencesService.SetModPreferencesAsync().ConfigureAwait(false);
 
 
                 if (CanAutoSync())
@@ -188,7 +190,7 @@ public partial class PresetViewModel(
                     if (preset.Mods.Count == 0)
                         return;
                     await Task.Delay(5000).ConfigureAwait(false);
-                    await _userPreferencesService.SetModPreferencesAsync().ConfigureAwait(false);
+                    await UserPreferencesService.SetModPreferencesAsync().ConfigureAwait(false);
                 }
 
 
@@ -198,7 +200,7 @@ public partial class PresetViewModel(
                     //await Task.Delay(5000).ConfigureAwait(false);
                     await ElevatorService.RefreshAndWaitForUserIniChangesAsync().ConfigureAwait(false);
                     await Task.Delay(1000).ConfigureAwait(false);
-                    await _userPreferencesService.SetModPreferencesAsync().ConfigureAwait(false);
+                    await UserPreferencesService.SetModPreferencesAsync().ConfigureAwait(false);
                 }
 
 
@@ -209,12 +211,12 @@ public partial class PresetViewModel(
                 }
             });
 
-            _notificationManager.ShowNotification("Preset applied", $"Preset '{preset.Name}' has been applied",
+            NotificationManager.ShowNotification("Preset applied", $"Preset '{preset.Name}' has been applied",
                 TimeSpan.FromSeconds(5));
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to apply preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to apply preset", e.Message, TimeSpan.FromSeconds(5));
         }
         finally
         {
@@ -235,11 +237,11 @@ public partial class PresetViewModel(
 
         try
         {
-            await Task.Run(() => _modPresetService.RenamePresetAsync(preset.Name, preset.NameInput.Trim()));
+            await Task.Run(() => ModPresetService.RenamePresetAsync(preset.Name, preset.NameInput.Trim()));
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to rename preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to rename preset", e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -253,11 +255,11 @@ public partial class PresetViewModel(
 
         try
         {
-            await Task.Run(() => _modPresetService.SavePresetOrderAsync(Presets.Select(p => p.Name)));
+            await Task.Run(() => ModPresetService.SavePresetOrderAsync(Presets.Select(p => p.Name)));
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to save preset order", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to save preset order", e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -269,10 +271,10 @@ public partial class PresetViewModel(
     {
         using var _ = StartBusy();
 
-        var result = await Task.Run(() => _modPresetHandlerService.SaveActiveModPreferencesAsync());
+        var result = await Task.Run(() => ModPresetHandlerService.SaveActiveModPreferencesAsync());
 
         if (result.HasNotification)
-            _notificationManager.ShowNotification(result.Notification);
+            NotificationManager.ShowNotification(result.Notification);
     }
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
@@ -280,10 +282,10 @@ public partial class PresetViewModel(
     {
         using var _ = StartBusy();
 
-        var result = await Task.Run(() => _modPresetHandlerService.ApplyActiveModPreferencesAsync());
+        var result = await Task.Run(() => ModPresetHandlerService.ApplyActiveModPreferencesAsync());
 
         if (result.HasNotification)
-            _notificationManager.ShowNotification(result.Notification);
+            NotificationManager.ShowNotification(result.Notification);
     }
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
@@ -296,18 +298,18 @@ public partial class PresetViewModel(
 
         try
         {
-            await Task.Run(() => _modPresetService.ToggleReadOnlyAsync(modPresetVm.Name));
+            await Task.Run(() => ModPresetService.ToggleReadOnlyAsync(modPresetVm.Name));
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to toggle read only", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to toggle read only", e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
     }
 
     [RelayCommand]
-    private Task RandomizeMods() => _modRandomizationService.ShowRandomizeModsDialog();
+    private Task RandomizeMods() => ModRandomizationService.ShowRandomizeModsDialog();
 
 
     [RelayCommand]
@@ -320,17 +322,17 @@ public partial class PresetViewModel(
             var isStarted = await Task.Run(() => ElevatorService.StartElevator());
 
             if (!isStarted)
-                _notificationManager.ShowNotification("Failed to start elevator",
+                NotificationManager.ShowNotification("Failed to start elevator",
                     "Elevator failed to start",
                     TimeSpan.FromSeconds(5));
 
             AutoSync3DMigotoConfig = ElevatorService.ElevatorStatus == ElevatorStatus.Running &&
-                                     (await _localSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(
+                                     (await LocalSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(
                                          ModPresetSettings.Key)).AutoSyncMods;
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to start elevator", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to start elevator", e.Message, TimeSpan.FromSeconds(5));
         }
 
         IsBusy = false;
@@ -345,20 +347,20 @@ public partial class PresetViewModel(
         {
             await Task.Run(async () =>
             {
-                await _userPreferencesService.ResetPreferencesAsync(ResetOnlyEnabledMods).ConfigureAwait(false);
+                await UserPreferencesService.ResetPreferencesAsync(ResetOnlyEnabledMods).ConfigureAwait(false);
 
                 if (AlsoReset3DmigotoConfig)
-                    await _userPreferencesService.Clear3DMigotoModPreferencesAsync(ResetOnlyEnabledMods)
+                    await UserPreferencesService.Clear3DMigotoModPreferencesAsync(ResetOnlyEnabledMods)
                         .ConfigureAwait(false);
 
-                _notificationManager.ShowNotification("Mod preferences reset",
+                NotificationManager.ShowNotification("Mod preferences reset",
                     $"Mod preferences have been removed{(AlsoReset3DmigotoConfig ? $" and {Constants.UserIniFileName} have been cleared" : "")}",
                     TimeSpan.FromSeconds(5));
             });
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to reset mod preferences", e.Message,
+            NotificationManager.ShowNotification("Failed to reset mod preferences", e.Message,
                 TimeSpan.FromSeconds(5));
         }
     }
@@ -370,7 +372,7 @@ public partial class PresetViewModel(
         if (modPresetVm is null)
             return;
 
-        _navigationService.NavigateTo(typeof(PresetDetailsViewModel).FullName!,
+        NavigationService.NavigateTo(typeof(PresetDetailsViewModel).FullName!,
             new PresetDetailsNavigationParameter(modPresetVm.Name));
     }
 
@@ -385,9 +387,9 @@ public partial class PresetViewModel(
     {
         AutoSync3DMigotoConfig = !AutoSync3DMigotoConfig;
 
-        var settings = await _localSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(ModPresetSettings.Key);
+        var settings = await LocalSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(ModPresetSettings.Key);
         settings.AutoSyncMods = AutoSync3DMigotoConfig;
-        await _localSettingsService.SaveSettingAsync(ModPresetSettings.Key, settings);
+        await LocalSettingsService.SaveSettingAsync(ModPresetSettings.Key, settings);
     }
 
     public async void OnNavigatedTo(object parameter)
@@ -398,7 +400,7 @@ public partial class PresetViewModel(
         ElevatorIsRunning = ElevatorService.ElevatorStatus == ElevatorStatus.Running;
 
         AutoSync3DMigotoConfig = ElevatorService.ElevatorStatus == ElevatorStatus.Running &&
-                                 (await _localSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(
+                                 (await LocalSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(
                                      ModPresetSettings.Key)).AutoSyncMods;
     }
 
@@ -415,7 +417,7 @@ public partial class PresetViewModel(
 
     private void ReloadPresets()
     {
-        var presets = _modPresetService.GetPresets().OrderBy(i => i.Index);
+        var presets = ModPresetService.GetPresets().OrderBy(i => i.Index);
         Presets.Clear();
         foreach (var preset in presets)
         {
@@ -474,12 +476,16 @@ public partial class ModPresetVm : ObservableObject
 
     public ObservableCollection<ModPresetEntryVm> Mods { get; } = new();
 
-    [ObservableProperty] public partial string NameInput { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string NameInput { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool IsEditingName { get; set; }
+    [ObservableProperty]
+    public partial bool IsEditingName { get; set; }
 
-    [ObservableProperty] public partial string RenameButtonText { get; set; } = RenameText;
-    [ObservableProperty] public partial bool IsReadOnly { get; set; }
+    [ObservableProperty]
+    public partial string RenameButtonText { get; set; } = RenameText;
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
 
     [RelayCommand]
     private async Task StartEditingName()
@@ -539,11 +545,14 @@ public partial class ModPresetEntryVm : ObservableObject
         SourceUrl = modEntry.SourceUrl;
     }
 
-    [ObservableProperty] public partial Guid ModId { get; set; }
+    [ObservableProperty]
+    public partial Guid ModId { get; set; }
 
-    [ObservableProperty] public partial string Name { get; set; }
+    [ObservableProperty]
+    public partial string Name { get; set; }
 
-    [ObservableProperty] public partial string FullPath { get; set; }
+    [ObservableProperty]
+    public partial string FullPath { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotMissing))]
@@ -551,7 +560,9 @@ public partial class ModPresetEntryVm : ObservableObject
 
     public bool IsNotMissing => !IsMissing;
 
-    [ObservableProperty] public partial DateTime AddedAt { get; set; }
+    [ObservableProperty]
+    public partial DateTime AddedAt { get; set; }
 
-    [ObservableProperty] public partial Uri? SourceUrl { get; set; }
+    [ObservableProperty]
+    public partial Uri? SourceUrl { get; set; }
 }

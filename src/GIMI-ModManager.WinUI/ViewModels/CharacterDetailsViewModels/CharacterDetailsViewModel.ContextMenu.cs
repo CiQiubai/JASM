@@ -1,6 +1,7 @@
-﻿using System.Text;
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
+using System.Text;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
@@ -95,7 +96,7 @@ public partial class CharacterDetailsViewModel
         };
 
 
-        var result = await _windowManagerService.ShowDialogAsync(dialog);
+        var result = await WindowManagerService.ShowDialogAsync(dialog);
 
         var recycleMods = moveToRecycleBinCheckBox.IsChecked == true;
         var removeFromPresets = removeFromPresetsCheckBox.IsChecked == true;
@@ -113,22 +114,23 @@ public partial class CharacterDetailsViewModel
             {
                 if (removeFromPresets)
                 {
-                    var modIdToPresetMap = await _presetService.FindPresetsForModsAsync(selectedMods.Select(m => m.Id), CancellationToken.None)
+                    var modIdToPresetMap = await PresetService.FindPresetsForModsAsync(selectedMods.Select(m => m.Id), CancellationToken.None)
                         .ConfigureAwait(false);
 
                     foreach (var mod in selectedMods)
                     {
-                        if (!modIdToPresetMap.TryGetValue(mod.Id, out var presets)) continue;
+                        if (!modIdToPresetMap.TryGetValue(mod.Id, out var presets))
+                            continue;
 
                         foreach (var preset in presets)
                         {
                             try
                             {
-                                await _presetService.DeleteModEntryAsync(preset.Name, mod.Id, CancellationToken.None).ConfigureAwait(false);
+                                await PresetService.DeleteModEntryAsync(preset.Name, mod.Id, CancellationToken.None).ConfigureAwait(false);
                             }
                             catch (Exception e)
                             {
-                                _logger.Error(e, "Error removing mod: {ModName} from preset: {PresetName} | mod path: {ModPath} ", mod.DisplayName,
+                                Logger.LogError(e, "Error removing mod: {ModName} from preset: {PresetName} | mod path: {ModPath} ", mod.DisplayName,
                                     mod.FolderPath,
                                     preset.Name);
                                 modsToDeletePresetError.Add(new ModToDelete(mod, e));
@@ -146,7 +148,7 @@ public partial class CharacterDetailsViewModel
                     }
                     catch (Exception e)
                     {
-                        _logger.Error(e, "Error deleting mod {ModName} | {ModPath}", mod.DisplayName, mod.FolderPath);
+                        Logger.LogError(e, "Error deleting mod {ModName} | {ModPath}", mod.DisplayName, mod.FolderPath);
 
                         modsToDeleteErrored.Add(new ModToDelete(mod, e));
                     }
@@ -184,12 +186,12 @@ public partial class CharacterDetailsViewModel
                     }
                 }
 
-                _notificationService.ShowNotification("Error Deleting Mods", content.ToString(), TimeSpan.FromSeconds(10));
+                NotificationService.ShowNotification("Error Deleting Mods", content.ToString(), TimeSpan.FromSeconds(10));
                 return;
             }
 
 
-            _notificationService.ShowNotification($"{modsDeleted.Count} Mods Deleted",
+            NotificationService.ShowNotification($"{modsDeleted.Count} Mods Deleted",
                 $"Successfully deleted {string.Join(", ", selectedMods.Select(m => m.DisplayName))} in {shownCharacterName} Mods Folder",
                 TimeSpan.FromSeconds(5));
         }).ConfigureAwait(false);

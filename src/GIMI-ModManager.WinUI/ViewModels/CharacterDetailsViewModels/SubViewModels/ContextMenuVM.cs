@@ -1,8 +1,7 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
@@ -14,24 +13,26 @@ using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.Models.CustomControlTemplates;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using Serilog;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 
-public partial class ContextMenuVM(
-    ISkinManagerService skinManagerService,
-    IGameService gameService,
-    NotificationManager notificationManager,
-    ILogger logger,
-    ModSettingsService modSettingsService)
+public partial class ContextMenuVM
     : ObservableRecipient
 {
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
-    private readonly IGameService _gameService = gameService;
-    private readonly NotificationManager _notificationManager = notificationManager;
-    private readonly ILogger _logger = logger.ForContext<ContextMenuVM>();
-    private readonly ModSettingsService _modSettingsService = modSettingsService;
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ILogger<ContextMenuVM> Logger { get; set; }
+    [Inject]
+    public partial ModSettingsService ModSettingsService { get; set; }
 
     private DispatcherQueue _dispatcherQueue = null!;
     private CancellationToken _navigationCt = default;
@@ -41,9 +42,12 @@ public partial class ContextMenuVM(
 
     private List<Guid> _selectedMods = [];
 
-    [ObservableProperty] public partial int SelectedModsCount { get; set; }
-    [ObservableProperty] public partial bool IsCharacter { get; set; }
-    [ObservableProperty] public partial bool MultipleSkins { get; set; }
+    [ObservableProperty]
+    public partial int SelectedModsCount { get; set; }
+    [ObservableProperty]
+    public partial bool IsCharacter { get; set; }
+    [ObservableProperty]
+    public partial bool MultipleSkins { get; set; }
 
     public ObservableCollection<SuggestedModObject> SuggestedModdableObjects { get; } = new();
 
@@ -51,13 +55,16 @@ public partial class ContextMenuVM(
     [NotifyCanExecuteChangedFor(nameof(MoveModsCommand))]
     public partial SuggestedModObject? SelectedSuggestedModObject { get; set; }
 
-    [ObservableProperty] public partial string MoveModsSearchText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string MoveModsSearchText { get; set; } = string.Empty;
 
 
     public ObservableCollection<SelectCharacterTemplate> SelectableCharacterSkins { get; init; } = new();
-    [ObservableProperty] public partial bool ModHasCharacterSkinOverride { get; set; }
+    [ObservableProperty]
+    public partial bool ModHasCharacterSkinOverride { get; set; }
 
-    [ObservableProperty] public partial SelectedSkinVm? ModCharacterSkinOverride { get; set; }
+    [ObservableProperty]
+    public partial SelectedSkinVm? ModCharacterSkinOverride { get; set; }
 
     public Task InitializeAsync(ModDetailsPageContext context, BusySetter busySetter, CancellationToken navigationCt)
 
@@ -67,7 +74,7 @@ public partial class ContextMenuVM(
         ChangeSkin(context);
         _busySetter = busySetter;
 
-        _modList = _skinManagerService.GetCharacterModList(context.ShownModObject);
+        _modList = SkinManagerService.GetCharacterModList(context.ShownModObject);
 
         return Task.CompletedTask;
     }
@@ -77,7 +84,8 @@ public partial class ContextMenuVM(
         _context = context;
         IsCharacter = context.IsCharacter;
         SelectableCharacterSkins.Clear();
-        if (!context.IsCharacter) return;
+        if (!context.IsCharacter)
+            return;
 
         MultipleSkins = context.Skins.Count > 1;
 
@@ -97,9 +105,11 @@ public partial class ContextMenuVM(
         SelectedModsCount = _selectedMods.Count;
         MoveModsCommand.NotifyCanExecuteChanged();
 
-        if (_selectedMods.Count != 1) return;
+        if (_selectedMods.Count != 1)
+            return;
         var mod = _modList.Mods.FirstOrDefault(m => m.Id == _selectedMods[0]);
-        if (mod is null || !mod.Mod.Settings.TryGetSettings(out var modSettings)) return;
+        if (mod is null || !mod.Mod.Settings.TryGetSettings(out var modSettings))
+            return;
 
         var skinOverride = ResolveSkinOverride(mod, modSettings);
 
@@ -120,7 +130,7 @@ public partial class ContextMenuVM(
             return selectedSkin;
 
         // Check all skins
-        var allSkins = _gameService.GetCharacters();
+        var allSkins = GameService.GetCharacters();
         selectedSkin = allSkins.SelectMany(c => c.Skins).FirstOrDefault(s => s.InternalNameEquals(settings.CharacterSkinOverride));
 
         return selectedSkin;
@@ -139,34 +149,46 @@ public partial class ContextMenuVM(
     private async Task MoveModsAsync()
     {
         using var busy = _busySetter.StartHardBusy();
-        var destinationModList = _skinManagerService.GetCharacterModListOrDefault(SelectedSuggestedModObject?.InternalName ?? "");
+        var destinationModList = SkinManagerService.GetCharacterModListOrDefault(SelectedSuggestedModObject?.InternalName ?? "");
 
 
         if (destinationModList is null)
         {
-            _logger.Warning("Destination mod list not found");
-            _notificationManager.ShowNotification("Destination Mod List Not Found",
+            Logger.LogWarning("Destination mod list not found");
+            NotificationManager.ShowNotification("Destination Mod List Not Found",
                 "Destination mod list not found", TimeSpan.FromSeconds(5));
             return;
         }
 
         var selectedMods = ResolveSelectedMods();
 
+        TransferModsResult transferResult;
         try
         {
-            await Task.Run(() => _skinManagerService.TransferMods(_modList, destinationModList,
+            transferResult = await Task.Run(() => SkinManagerService.TransferMods(_modList, destinationModList,
                 selectedMods.Select(modEntry => modEntry.Id)));
         }
         catch (InvalidOperationException e)
         {
-            _logger.Error(e, "Error moving mods");
-            _notificationManager
+            Logger.LogError(e, "Error moving mods");
+            NotificationManager
                 .ShowNotification("Invalid Operation Exception",
                     $"Cannot move mods\n{e.Message}, see logs for details.", TimeSpan.FromSeconds(10));
             return;
         }
 
-        _notificationManager.ShowNotification($"{SelectedModsCount} Mods Moved",
+        if (transferResult is JasmError[] errors && errors.Length > 0)
+        {
+            Logger.LogError("Moved mods but failed to clear the skin override for {ErrorCount} of them", errors.Length);
+            NotificationManager.ShowNotification($"{SelectedModsCount} Mods Moved",
+                $"Moved {string.Join(",", selectedMods.Select(m => m.Mod.GetDisplayName()))} mods to {destinationModList.Character.DisplayName}, " +
+                $"but failed to clear the skin override for:\n{string.Join('\n', errors.Select(e => e.Message))}",
+                TimeSpan.FromSeconds(10));
+            ModsMoved?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        NotificationManager.ShowNotification($"{SelectedModsCount} Mods Moved",
             $"Successfully moved {string.Join(",", selectedMods.Select(m => m.Mod.GetDisplayName()))} mods to {destinationModList.Character.DisplayName}",
             TimeSpan.FromSeconds(5));
 
@@ -179,7 +201,8 @@ public partial class ContextMenuVM(
     [RelayCommand(CanExecute = nameof(CanSelectNewCharacterSkin))]
     private void SelectNewCharacterSkin(SelectCharacterTemplate? characterTemplate)
     {
-        if (characterTemplate == null || !_context.IsCharacter) return;
+        if (characterTemplate == null || !_context.IsCharacter)
+            return;
 
         var characterSkinToSet = _context.Character.Skins.FirstOrDefault(charSkin =>
             charSkin.InternalName.Equals(characterTemplate.InternalName));
@@ -187,7 +210,8 @@ public partial class ContextMenuVM(
         if (characterSkinToSet == null)
             return;
 
-        foreach (var selectableCharacterSkin in SelectableCharacterSkins) selectableCharacterSkin.IsSelected = false;
+        foreach (var selectableCharacterSkin in SelectableCharacterSkins)
+            selectableCharacterSkin.IsSelected = false;
         characterTemplate.IsSelected = true;
         OverrideModCharacterSkinCommand.NotifyCanExecuteChanged();
     }
@@ -195,10 +219,12 @@ public partial class ContextMenuVM(
     private bool CanOverrideModCharacterSkin()
     {
         var selectedTemplate = SelectableCharacterSkins.Where(c => c.IsSelected).ToArray();
-        if (selectedTemplate.Length != 1) return false;
+        if (selectedTemplate.Length != 1)
+            return false;
         var selectedCharacterSkin = selectedTemplate[0];
 
-        if (!_context.IsCharacter) return false;
+        if (!_context.IsCharacter)
+            return false;
 
         var isDifferentSkinSelected =
                 // If mod already has an override
@@ -215,7 +241,8 @@ public partial class ContextMenuVM(
     private async Task OverrideModCharacterSkin()
     {
         var selectedCharacterSkin = SelectableCharacterSkins.FirstOrDefault(c => c.IsSelected);
-        if (selectedCharacterSkin == null || !_context.IsCharacter) return;
+        if (selectedCharacterSkin == null || !_context.IsCharacter)
+            return;
 
         var character = _context.Character;
 
@@ -228,24 +255,24 @@ public partial class ContextMenuVM(
         }
 
         var modEntry = _modList.Mods.FirstOrDefault(m => m.Id == _selectedMods[0]);
-        if (modEntry is null) return;
+        if (modEntry is null)
+            return;
 
 
-        var result = await _modSettingsService.SetCharacterSkinOverrideLegacy(modEntry.Id, characterSkinToSet.InternalName);
+        var result = await ModSettingsService.SetCharacterSkinOverrideLegacy(modEntry.Id, characterSkinToSet.InternalName);
 
 
-        if (result.IsT0)
+        if (result is Success)
         {
-            _notificationManager.ShowNotification("Changed skin override for mod",
+            NotificationManager.ShowNotification("Changed skin override for mod",
                 $"Set skin override for mod '{modEntry.Mod.GetDisplayName()}' to {characterSkinToSet.DisplayName}", null);
         }
-        else
+        else if (result is JasmError error)
         {
-            var error = result.IsT1 ? result.AsT1.ToString() : result.AsT2.ToString();
-            _logger.Error("Failed to override character skin for mod {modName}", modEntry.Mod.GetDisplayName());
-            _notificationManager.ShowNotification(
+            Logger.LogError("Failed to override character skin for mod {modName}", modEntry.Mod.GetDisplayName());
+            NotificationManager.ShowNotification(
                 $"Failed to override character skin for mod {modEntry.Mod.GetDisplayName()}",
-                $"An Error Occurred. Reason: {error}",
+                $"An Error Occurred. Reason: {error.Message}",
                 TimeSpan.FromSeconds(5));
         }
 
@@ -286,7 +313,7 @@ public partial class ContextMenuVM(
             return;
         }
 
-        var result = _gameService.QueryModdableObjects(senderText, minScore: 120)
+        var result = GameService.QueryModdableObjects(senderText, minScore: 120)
             .OrderByDescending(kv => kv.Value)
             .Take(5)
             .Select(x => new SuggestedModObject(x.Key));

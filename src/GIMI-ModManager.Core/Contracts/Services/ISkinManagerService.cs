@@ -1,11 +1,10 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.Services;
-using OneOf;
-using OneOf.Types;
 
 namespace GIMI_ModManager.Core.Contracts.Services;
 
@@ -38,7 +37,7 @@ public interface ISkinManagerService : IDisposable
     /// </summary>
     public Task<RefreshResult> RefreshModsAsync(string? refreshForCharacter = null, CancellationToken ct = default);
 
-    public Task<OneOf<Success, Error<string>[]>> TransferMods(ICharacterModList source, ICharacterModList destination,
+    public Task<TransferModsResult> TransferMods(ICharacterModList source, ICharacterModList destination,
         IEnumerable<Guid> modsEntryIds);
 
     public Task<string> GetCurrentSwapVariationAsync(Guid characterSkinEntryId);

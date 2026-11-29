@@ -1,8 +1,8 @@
-﻿#nullable enable
-using System.Security.Cryptography;
-using System.Text;
+﻿
 using GIMI_ModManager.Core.Contracts.Entities;
 using Microsoft.VisualBasic.FileIO;
+using System.Security.Cryptography;
+using System.Text;
 using SearchOption = System.IO.SearchOption;
 
 namespace GIMI_ModManager.Core.Entities;
@@ -11,7 +11,7 @@ namespace GIMI_ModManager.Core.Entities;
 public class Mod : IMod
 {
     private protected DirectoryInfo _modDirectory;
-    private float? folderSizeInBytes;
+    private float? _folderSizeInBytes;
     public string FullPath => _modDirectory.FullName;
     public string Name => _modDirectory.Name;
     public string OnlyPath => _modDirectory.Parent!.FullName;
@@ -95,16 +95,21 @@ public class Mod : IMod
 
     public bool Equals(IMod? x, IMod? y)
     {
-        if (ReferenceEquals(x, y)) return true;
-        if (ReferenceEquals(x, null)) return false;
-        if (ReferenceEquals(y, null)) return false;
+        if (ReferenceEquals(x, y))
+            return true;
+        if (ReferenceEquals(x, null))
+            return false;
+        if (ReferenceEquals(y, null))
+            return false;
         return string.Equals(x.FullPath, y.FullPath, StringComparison.CurrentCultureIgnoreCase);
     }
 
     public bool DeepEquals(IMod? x, IMod? y)
     {
-        if (Equals(x, y)) return true;
-        if (x is null || y is null) return false;
+        if (Equals(x, y))
+            return true;
+        if (x is null || y is null)
+            return false;
 
         var xHash = x.GetContentsHash();
         var yHash = y.GetContentsHash();
@@ -136,18 +141,18 @@ public class Mod : IMod
 
     public float GetSizeInGB()
     {
-        if (folderSizeInBytes is not null)
-            return folderSizeInBytes.Value / 1024f / 1024f / 1024f;
+        if (_folderSizeInBytes is not null)
+            return _folderSizeInBytes.Value / 1024f / 1024f / 1024f;
 
         _modDirectory.Refresh();
         var allFiles = _modDirectory.GetFiles("*", SearchOption.AllDirectories);
-        folderSizeInBytes = allFiles.Sum(f => f.Length);
-        return folderSizeInBytes.Value / 1024f / 1024f / 1024f;
+        _folderSizeInBytes = allFiles.Sum(f => f.Length);
+        return _folderSizeInBytes.Value / 1024f / 1024f / 1024f;
     }
 
     public void Refresh()
     {
-        folderSizeInBytes = null;
+        _folderSizeInBytes = null;
     }
 
     public int GetHashCode(IMod obj)

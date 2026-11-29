@@ -90,7 +90,7 @@ public static class SkinModHelpers
         return Guid.TryParse(guid, out var result) ? result : Guid.NewGuid();
     }
 
-    public static readonly string[] _imageNamePriority = new[] { ".jasm_cover", "preview", "cover" };
+    public static string[] ImageNamePriority { get; } = new[] { ".jasm_cover", "preview", "cover" };
 
     public static Uri[] DetectModPreviewImages(string modDirPath)
     {
@@ -101,7 +101,7 @@ public static class SkinModHelpers
         var images = new List<FileInfo>();
         foreach (var file in modDir.EnumerateFiles())
         {
-            if (!_imageNamePriority.Any(i => file.Name.ToLower().StartsWith(i)))
+            if (!ImageNamePriority.Any(i => file.Name.ToLower().StartsWith(i)))
                 continue;
 
 
@@ -113,7 +113,7 @@ public static class SkinModHelpers
         }
 
         // Sort images by priority
-        foreach (var imageName in _imageNamePriority.Reverse())
+        foreach (var imageName in ImageNamePriority.Reverse())
         {
             var image = images.FirstOrDefault(x => x.Name.ToLower().StartsWith(imageName));
             if (image is null)

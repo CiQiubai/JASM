@@ -1,4 +1,11 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using SharpCompress.Archives;
+using SharpCompress.Common;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -6,33 +13,33 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
 using Windows.System;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Newtonsoft.Json;
-using SharpCompress.Archives;
-using SharpCompress.Common;
 
 namespace JASM.AutoUpdater;
 
 public partial class MainPageVM : ObservableRecipient
 {
+    private readonly ILogger<MainPageVM> _logger;
     private readonly string _workDir = Path.Combine(Path.GetTempPath(), "JASM_Auto_Updater");
     private string _zipPath = string.Empty;
     private DirectoryInfo _extractedJasmFolder = null!;
     private DirectoryInfo _installedJasmFolder = null!;
     private string _newJasmExePath = string.Empty;
 
-    [ObservableProperty] public partial bool InStartupView { get; set; } = true;
+    [ObservableProperty]
+    public partial bool InStartupView { get; set; } = true;
 
-    [ObservableProperty] public partial bool UpdateProcessStarted { get; set; } = false;
-    [ObservableProperty] public partial string LatestVersion { get; set; } = "-----";
-    [ObservableProperty] public partial Uri DefaultBrowserUri { get; set; } = new("https://github.com/Jorixon/JASM/releases");
+    [ObservableProperty]
+    public partial bool UpdateProcessStarted { get; set; } = false;
+    [ObservableProperty]
+    public partial string LatestVersion { get; set; } = "-----";
+    [ObservableProperty]
+    public partial Uri DefaultBrowserUri { get; set; } = new("https://github.com/Jorixon/JASM/releases");
 
     public ObservableCollection<LogEntry> ProgressLog { get; } = new();
 
@@ -40,14 +47,19 @@ public partial class MainPageVM : ObservableRecipient
 
     public Version InstalledVersion { get; }
 
-    [ObservableProperty] public partial bool IsLoading { get; set; } = false;
-    [ObservableProperty] public partial bool FinishedSuccessfully { get; set; } = false;
+    [ObservableProperty]
+    public partial bool IsLoading { get; set; } = false;
+    [ObservableProperty]
+    public partial bool FinishedSuccessfully { get; set; } = false;
 
-    [ObservableProperty] public partial bool Stopped { get; set; }
-    [ObservableProperty] public partial string? StopReason { get; set; }
+    [ObservableProperty]
+    public partial bool Stopped { get; set; }
+    [ObservableProperty]
+    public partial string? StopReason { get; set; }
 
-    public MainPageVM(string installedJasmVersion)
+    public MainPageVM(string installedJasmVersion, ILogger<MainPageVM> logger)
     {
+        _logger = logger;
         InstalledVersion = Version.TryParse(installedJasmVersion, out var version) ? version : new Version(0, 0, 0, 0);
     }
 
@@ -103,18 +115,18 @@ public partial class MainPageVM : ObservableRecipient
 
             UpdateProgress.NextStage();
         }
-        catch (TaskCanceledException e)
+        catch (TaskCanceledException)
         {
             Stop("User cancelled");
         }
-        catch (OperationCanceledException e)
+        catch (OperationCanceledException)
         {
             Stop("User cancelled");
         }
         catch (Exception e)
         {
             Log("An error occurred!", e.Message);
-            Serilog.Log.Error(e, "An error occurred! Full error");
+            _logger.LogError(e, "An error occurred! Full error");
             Stop(e.Message);
         }
         finally
@@ -143,13 +155,13 @@ public partial class MainPageVM : ObservableRecipient
     {
         var newestVersionFound = await GetLatestVersionAsync(cancellationToken);
 
-        Log($"Newest version found: {newestVersionFound?.tag_name}");
+        Log($"Newest version found: {newestVersionFound?.TagName}");
 
         var release = new GitHubRelease()
         {
-            Version = new Version(newestVersionFound?.tag_name?.Trim('v') ?? ""),
-            PreRelease = newestVersionFound?.prerelease ?? false,
-            PublishedAt = newestVersionFound?.published_at ?? DateTime.MinValue
+            Version = new Version(newestVersionFound?.TagName?.Trim('v') ?? ""),
+            PreRelease = newestVersionFound?.PreRelease ?? false,
+            PublishedAt = newestVersionFound?.PublishedAt ?? DateTime.MinValue
         };
 
         if (release.Version <= InstalledVersion)
@@ -158,9 +170,9 @@ public partial class MainPageVM : ObservableRecipient
             return null;
         }
 
-        var getJasmAsset = newestVersionFound?.assets?.FirstOrDefault(a => a.name?.StartsWith("JASM_") ?? false);
+        var getJasmAsset = newestVersionFound?.Assets?.FirstOrDefault(a => a.Name?.StartsWith("JASM_") ?? false);
 
-        if (getJasmAsset?.browser_download_url is null)
+        if (getJasmAsset?.BrowserDownloadUrl is null)
         {
             Stop(
                 "Could not find JASM archive in the newest release on GitHub. This may be due to the developer having to manually upload the zip which can take a few minutes. " +
@@ -168,9 +180,9 @@ public partial class MainPageVM : ObservableRecipient
             return null;
         }
 
-        release.DownloadUrl = new Uri(getJasmAsset.browser_download_url);
-        release.BrowserUrl = new Uri(newestVersionFound?.html_url ?? "https://github.com/Jorixon/JASM/releases");
-        release.FileName = getJasmAsset.name ?? "JASM.zip";
+        release.DownloadUrl = new Uri(getJasmAsset.BrowserDownloadUrl);
+        release.BrowserUrl = new Uri(newestVersionFound?.HtmlUrl ?? "https://github.com/Jorixon/JASM/releases");
+        release.FileName = getJasmAsset.Name ?? "JASM.zip";
 
         LatestVersion = release.Version.ToString();
 
@@ -264,7 +276,8 @@ public partial class MainPageVM : ObservableRecipient
         foreach (var entry in archive.Entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (entry.IsDirectory) continue;
+            if (entry.IsDirectory)
+                continue;
             entry.WriteToDirectory(extractPath, new ExtractionOptions
             {
                 ExtractFullPath = true,
@@ -362,7 +375,7 @@ public partial class MainPageVM : ObservableRecipient
             if (doNotDeleteFiles.Any(fileEntry => fileSystemInfo.Name.Equals(fileEntry,
                     StringComparison.CurrentCultureIgnoreCase)))
             {
-                Serilog.Log.Logger.Information("Not deleting file: {FileName}", fileSystemInfo.Name);
+                _logger.LogInformation("Not deleting file: {FileName}", fileSystemInfo.Name);
                 continue;
             }
 
@@ -404,7 +417,7 @@ public partial class MainPageVM : ObservableRecipient
 
     private async Task<ApiGitHubRelease?> GetLatestVersionAsync(CancellationToken cancellationToken)
     {
-        Serilog.Log.Information("Checking for latest version...");
+        _logger.LogInformation("Checking for latest version...");
 
         using var httpClient = CreateHttpClient();
 
@@ -417,10 +430,10 @@ public partial class MainPageVM : ObservableRecipient
         var text = await result.Content.ReadAsStringAsync(cancellationToken);
 
         var gitHubReleases =
-            (JsonConvert.DeserializeObject<ApiGitHubRelease[]>(text)) ?? Array.Empty<ApiGitHubRelease>();
+            (JsonSerializer.Deserialize<ApiGitHubRelease[]>(text)) ?? Array.Empty<ApiGitHubRelease>();
 
-        var latestReleases = gitHubReleases.Where(r => !r.prerelease);
-        var latestVersion = latestReleases.OrderByDescending(r => new Version(r.tag_name?.Trim('v') ?? ""));
+        var latestReleases = gitHubReleases.Where(r => !r.PreRelease);
+        var latestVersion = latestReleases.OrderByDescending(r => new Version(r.TagName?.Trim('v') ?? ""));
 
         return latestVersion.FirstOrDefault();
     }
@@ -439,30 +452,42 @@ public partial class MainPageVM : ObservableRecipient
 
     private class ApiGitHubRelease
     {
-        public string? html_url;
-        public string? target_commitish;
-        public string? browser_download_url;
-        public string? tag_name;
-        public bool prerelease;
-        public DateTime published_at = DateTime.MinValue;
+        [JsonPropertyName("html_url")]
+        public string? HtmlUrl { get; set; }
 
-        public ApiAssets[]? assets;
+        [JsonPropertyName("target_commitish")]
+        public string? TargetCommitish { get; set; }
+
+        [JsonPropertyName("browser_download_url")]
+        public string? BrowserDownloadUrl { get; set; }
+
+        [JsonPropertyName("tag_name")]
+        public string? TagName { get; set; }
+
+        [JsonPropertyName("prerelease")]
+        public bool PreRelease { get; set; }
+
+        [JsonPropertyName("published_at")]
+        public DateTime PublishedAt { get; set; } = DateTime.MinValue;
+
+        [JsonPropertyName("assets")]
+        public ApiAssets[]? Assets { get; set; }
     }
 
     private class GitHubRelease
     {
-        public Version Version;
-        public bool PreRelease;
-        public DateTime PublishedAt = DateTime.MinValue;
+        public Version Version { get; set; } = null!;
+        public bool PreRelease { get; set; }
+        public DateTime PublishedAt { get; set; } = DateTime.MinValue;
 
-        public Uri BrowserUrl = null!;
-        public Uri DownloadUrl = null!;
-        public string FileName = null!;
+        public Uri BrowserUrl { get; set; } = null!;
+        public Uri DownloadUrl { get; set; } = null!;
+        public string FileName { get; set; } = null!;
     }
 
     private void Log(string logMessage, string? footer = null)
     {
-        Serilog.Log.Information("Install Step {StepIndex} | Msg: {Message} | footer: {Footer}", (ProgressLog.Count + 1),
+        _logger.LogInformation("Install Step {StepIndex} | Msg: {Message} | footer: {Footer}", (ProgressLog.Count + 1),
             logMessage, footer);
 
         var logEntry = new LogEntry
@@ -495,7 +520,7 @@ public partial class MainPageVM : ObservableRecipient
             PrimaryButtonText = "Continue",
             DefaultButton = ContentDialogButton.Primary,
             SecondaryButtonText = "Cancel",
-            XamlRoot = App.MainWindow.Content.XamlRoot
+            XamlRoot = App._mainWindow.Content.XamlRoot
         };
 
         var stackPanel = new StackPanel();
@@ -511,7 +536,7 @@ public partial class MainPageVM : ObservableRecipient
             Margin = new Thickness(0, 0, 0, 10)
         });
 
-        if (warningFiles.Any())
+        if (warningFiles.Count != 0)
             stackPanel.Children.Add(new TextBlock
             {
                 Text = "These files/folders do not belong to JASM and will be deleted as well:\n" +
@@ -540,8 +565,11 @@ public partial class MainPageVM : ObservableRecipient
 
 internal class ApiAssets
 {
-    public string? name;
-    public string? browser_download_url;
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("browser_download_url")]
+    public string? BrowserDownloadUrl { get; set; }
 }
 
 public class LogEntry
@@ -553,13 +581,17 @@ public class LogEntry
 
 public partial class UpdateProgress : ObservableObject
 {
-    [ObservableProperty] public partial bool CheckingForLatestUpdate { get; set; } = false;
+    [ObservableProperty]
+    public partial bool CheckingForLatestUpdate { get; set; } = false;
 
-    [ObservableProperty] public partial bool DownloadingLatestUpdate { get; set; } = false;
+    [ObservableProperty]
+    public partial bool DownloadingLatestUpdate { get; set; } = false;
 
-    [ObservableProperty] public partial bool ExtractingLatestUpdate { get; set; } = false;
+    [ObservableProperty]
+    public partial bool ExtractingLatestUpdate { get; set; } = false;
 
-    [ObservableProperty] public partial bool InstallingLatestUpdate { get; set; } = false;
+    [ObservableProperty]
+    public partial bool InstallingLatestUpdate { get; set; } = false;
 
     public void Reset()
     {

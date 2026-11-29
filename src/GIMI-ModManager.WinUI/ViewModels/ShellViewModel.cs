@@ -2,7 +2,6 @@
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services;
-using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Views;
@@ -12,34 +11,37 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class ShellViewModel : ObservableRecipient
 {
-    private readonly UpdateChecker _updateChecker;
-    private readonly BusyService _busyService;
-    private readonly INavigationService _navigationService;
-    private readonly INavigationViewService _navigationViewService;
-    [ObservableProperty] public partial bool IsBackEnabled { get; set; }
-    [ObservableProperty] public partial bool IsNotFirstTimeStartupPage { get; set; } = true;
-    [ObservableProperty] public partial object? Selected { get; set; }
-    [ObservableProperty] public partial int SettingsInfoBadgeOpacity { get; set; } = 0;
-    [ObservableProperty] public partial bool IsEnabled { get; set; } = true;
+    [Inject]
+    public partial UpdateChecker UpdateChecker { get; set; }
+    [Inject]
+    public partial BusyService BusyService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial INavigationViewService NavigationViewService { get; set; }
+    [ObservableProperty]
+    public partial bool IsBackEnabled { get; set; }
+    [ObservableProperty]
+    public partial bool IsNotFirstTimeStartupPage { get; set; } = true;
+    [ObservableProperty]
+    public partial object? Selected { get; set; }
+    [ObservableProperty]
+    public partial int SettingsInfoBadgeOpacity { get; set; } = 0;
+    [ObservableProperty]
+    public partial bool IsEnabled { get; set; } = true;
 
-    public NotificationManager NotificationManager { get; }
-    public ElevatorService ElevatorService { get; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ElevatorService ElevatorService { get; set; }
 
-    public ShellViewModel(INavigationService navigationService, INavigationViewService navigationViewService,
-        NotificationManager notificationManager, ElevatorService elevatorService, UpdateChecker updateChecker,
-        BusyService busyService)
+    partial void OnInjected()
     {
-        _navigationService = navigationService;
-        _navigationService.Navigated += OnNavigated;
-        _navigationViewService = navigationViewService;
-        NotificationManager = notificationManager;
-        ElevatorService = elevatorService;
-        _updateChecker = updateChecker;
-        _busyService = busyService;
-        _updateChecker.NewVersionAvailable += OnNewVersionAvailable;
-        _busyService.BusyChanged += (sender, e) =>
+        NavigationService.Navigated += OnNavigated;
+        UpdateChecker.NewVersionAvailable += OnNewVersionAvailable;
+        BusyService.BusyChanged += (sender, e) =>
         {
-            if (e.Key == BusyService.MainWindowKey)
+            if (e.Key == global::GIMI_ModManager.WinUI.Services.BusyService.MainWindowKey)
                 App.MainWindow.DispatcherQueue.TryEnqueue(() => IsEnabled = !e.IsBusy);
         };
     }
@@ -48,7 +50,7 @@ public partial class ShellViewModel : ObservableRecipient
 
     private void OnNewVersionAvailable(object? sender, UpdateChecker.NewVersionEventArgs e)
     {
-        if (_updateChecker.IgnoredVersion == e.Version)
+        if (UpdateChecker.IgnoredVersion == e.Version)
             return;
 
 
@@ -62,7 +64,7 @@ public partial class ShellViewModel : ObservableRecipient
 
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
-        IsBackEnabled = _navigationService.CanGoBack;
+        IsBackEnabled = NavigationService.CanGoBack;
         if (e.SourcePageType == typeof(StartupPage) || e.SourcePageType == typeof(StartupViewModel))
             IsNotFirstTimeStartupPage = false; // On the StartupPage => Hide the MenuBar
         else
@@ -70,11 +72,11 @@ public partial class ShellViewModel : ObservableRecipient
 
         if (e.SourcePageType == typeof(SettingsPage))
         {
-            Selected = _navigationViewService.SettingsItem;
+            Selected = NavigationViewService.SettingsItem;
             return;
         }
 
-        var selectedItem = _navigationViewService.GetSelectedItem(e.SourcePageType, e.Parameter);
+        var selectedItem = NavigationViewService.GetSelectedItem(e.SourcePageType, e.Parameter);
         if (selectedItem != null)
         {
             Selected = selectedItem;
@@ -84,13 +86,13 @@ public partial class ShellViewModel : ObservableRecipient
     [RelayCommand(CanExecute = nameof(IsNotFirstTimeStartupPage))]
     private void OnMenuSettings()
     {
-        if (_navigationService.Frame!.Content is SettingsPage)
+        if (NavigationService.Frame!.Content is SettingsPage)
         {
-            _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
+            NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
             return;
         }
 
-        _navigationService.NavigateTo(typeof(SettingsViewModel).FullName!);
+        NavigationService.NavigateTo(typeof(SettingsViewModel).FullName!);
     }
 
     public async Task RefreshGenshinMods()

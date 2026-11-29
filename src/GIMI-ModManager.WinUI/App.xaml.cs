@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using System.Reflection;
-using System.Threading.RateLimiting;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.Core.Services.CommandService;
@@ -18,6 +15,7 @@ using GIMI_ModManager.WinUI.Services.ModExport;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.ViewModels;
+using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
@@ -37,9 +35,9 @@ using Polly.Retry;
 using Serilog;
 using Serilog.Events;
 using Serilog.Templates;
-using CreateCommandViewModel = GIMI_ModManager.WinUI.ViewModels.SettingsViewModels.CreateCommandViewModel;
-using GameBananaService = GIMI_ModManager.WinUI.Services.ModHandling.GameBananaService;
-using NotificationManager = GIMI_ModManager.WinUI.Services.Notifications.NotificationManager;
+using System.Diagnostics;
+using System.Reflection;
+using System.Threading.RateLimiting;
 
 namespace GIMI_ModManager.WinUI;
 
@@ -51,16 +49,7 @@ public partial class App : Application
     // https://docs.microsoft.com/dotnet/core/extensions/dependency-injection
     // https://docs.microsoft.com/dotnet/core/extensions/configuration
     // https://docs.microsoft.com/dotnet/core/extensions/logging
-    public IHost Host { get; }
-
-    public static T GetService<T>()
-        where T : class
-    {
-        if ((Current as App)!.Host.Services.GetService(typeof(T)) is not T service)
-            throw new ArgumentException($"{typeof(T)} needs to be registered in ConfigureServices within App.xaml.cs.");
-
-        return service;
-    }
+    //public IHost Host { get; }
 
     public static DirectoryInfo GetUniqueTmpFolder()
     {
@@ -87,26 +76,25 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        var hostBuilder = global::Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        var hostBuilder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
             Args = args,
             ContentRootPath = AppContext.BaseDirectory
         });
 
-        var loggerConfiguration = new LoggerConfiguration()
-            .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
-            .Filter.ByExcluding(logEvent => logEvent.Exception is RateLimiterRejectedException)
-            .Enrich.FromLogContext()
-            .ReadFrom.Configuration(hostBuilder.Configuration);
+        hostBuilder.Services.AddSerilog((context, configuration) =>
+        {
+            configuration.MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning);
 
-        var mt = new ExpressionTemplate(
-            "[{@t:yyyy-MM-dd'T'HH:mm:ss} {@l:u3} {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}] {@m}\n{@x}");
-        loggerConfiguration.WriteTo.File(formatter: mt, path: "logs\\log.txt");
-        if (Debugger.IsAttached)
-            loggerConfiguration.WriteTo.Debug();
+            configuration.Filter.ByExcluding(logEvent => logEvent.Exception is RateLimiterRejectedException);
+            configuration.Enrich.FromLogContext();
 
-        Log.Logger = loggerConfiguration.CreateLogger();
-        hostBuilder.Services.AddSerilog(dispose: true);
+            configuration.ReadFrom.Configuration(hostBuilder.Configuration);
+            var mt = new ExpressionTemplate("[{@t:yyyy-MM-dd'T'HH:mm:ss} {@l:u3} {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}] {@m}\n{@x}");
+            configuration.WriteTo.File(formatter: mt, "logs\\log.txt");
+            if (Debugger.IsAttached)
+                configuration.WriteTo.Debug();
+        });
 
         var services = hostBuilder.Services;
 
@@ -275,7 +263,7 @@ public partial class App : Application
         services.AddTransient<CommandProcessViewerViewModel>();
         services.AddTransient<CreateCommandView>();
         services.AddTransient<CreateCommandViewModel>();
-        services.AddTransient<ViewModels.CharacterDetailsViewModels.CharacterDetailsViewModel>();
+        services.AddTransient<CharacterDetailsViewModel>();
         services.AddTransient<ModPaneVM>();
         services.AddTransient<ModGridVM>();
         services.AddTransient<ContextMenuVM>();
@@ -288,7 +276,10 @@ public partial class App : Application
 
         services.AddSingleton<ModRandomizationService>();
 
-        Host = hostBuilder.Build();
+        var ctx = new _AppContext(hostBuilder.Build());
+        ctx.SetCurrentAppContext();
+
+        InjectServiceLocator.Services = ctx.Services;
 
         UnhandledException += App_UnhandledException;
     }
@@ -335,7 +326,7 @@ public partial class App : Application
         _errorWindowsOpen++;
         window.CenterOnScreen();
 
-        GetService<NotificationManager>()
+        GIMI_ModManager.Core.AppContext.GetRequiredService<NotificationManager>()
             .ShowNotification("An error occured!",
                 "JASM may be in an unstable state could crash at any moment. It is suggested to restart the app.",
                 TimeSpan.FromMinutes(60));
@@ -352,9 +343,22 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         Environment.SetEnvironmentVariable("WEBVIEW2_USE_VISUAL_HOSTING_FOR_OWNED_WINDOWS", "1");
-        await GetService<ILanguageLocalizer>().InitializeAsync();
-        NotImplemented.NotificationManager = GetService<NotificationManager>();
+        await GIMI_ModManager.Core.AppContext.GetRequiredService<ILanguageLocalizer>().InitializeAsync();
+        NotImplemented.NotificationManager = GIMI_ModManager.Core.AppContext.GetRequiredService<NotificationManager>();
         base.OnLaunched(args);
-        await GetService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);
+        await GIMI_ModManager.Core.AppContext.GetRequiredService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);
+    }
+
+    private class _AppContext : GIMI_ModManager.Core.AppContext
+    {
+        public _AppContext(IHost host) : base(host)
+        {
+
+        }
+
+        public void SetCurrentAppContext()
+        {
+            Initialization(this);
+        }
     }
 }

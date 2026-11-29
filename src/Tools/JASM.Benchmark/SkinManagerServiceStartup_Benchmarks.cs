@@ -3,7 +3,6 @@ using BenchmarkDotNet.Engines;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.Services;
-using Serilog;
 
 namespace JASM.Benchmark;
 
@@ -11,39 +10,37 @@ namespace JASM.Benchmark;
 [GcServer(false)]
 public class SkinManagerService_Benchmarks
 {
-    private DirectoryInfo TmpFolder = null!;
+    private DirectoryInfo _tmpFolder = null!;
     private ISkinManagerService _skinManagerService = null!;
-    private string assetDir = Helpers.GetGamesFolder("Genshin").FullName;
+    private string _assetDir = Helpers.GetGamesFolder("Genshin").FullName;
 
 
     [GlobalSetup]
     public void SetupFolders()
     {
-        TmpFolder = Helpers.GetTmpFolder();
+        _tmpFolder = Helpers.GetTmpFolder();
 
 
-        Console.WriteLine("AssetDir: " + assetDir);
+        Console.WriteLine("AssetDir: " + _assetDir);
         Console.WriteLine("ActiveModsFolderPath: " + Values.ActiveModsFolderPath);
         Console.WriteLine("ThreeMigotoRootfolder: " + Values.ThreeMigotoRootfolder);
-        Console.WriteLine("TmpFolder: " + TmpFolder.FullName);
+        Console.WriteLine("TmpFolder: " + _tmpFolder.FullName);
     }
 
     [IterationSetup]
     public void Setup()
     {
-        var logger = new MockLogger();
-
-        var gameService = new GameService(logger, new MockLocalizer());
+        var gameService = new GameService(new MockLocalizer());
 
         gameService.InitializeAsync(new InitializationOptions
         {
-            AssetsDirectory = assetDir,
-            LocalSettingsDirectory = TmpFolder.FullName
+            AssetsDirectory = _assetDir,
+            LocalSettingsDirectory = _tmpFolder.FullName
         }).GetAwaiter().GetResult();
 
-        var crawlerService = new ModCrawlerService(logger, gameService);
+        var crawlerService = new ModCrawlerService(gameService);
 
-        _skinManagerService = new SkinManagerService(gameService, logger, crawlerService);
+        _skinManagerService = new SkinManagerService(gameService, crawlerService);
     }
 
 
@@ -62,7 +59,7 @@ public class SkinManagerService_Benchmarks
     [IterationCleanup]
     public void Cleanup()
     {
-        TmpFolder.Delete(true);
+        _tmpFolder.Delete(true);
     }
 }
 
@@ -70,11 +67,10 @@ public class SkinManagerService_Benchmarks
 [GcServer(false)]
 public class SkinManagerService_Benchmarks_Alternative
 {
-    private DirectoryInfo TmpFolder = null!;
+    private DirectoryInfo _tmpFolder = null!;
     private ISkinManagerService _skinManagerService = null!;
-    private string assetDir = Helpers.GetGamesFolder("Genshin").FullName;
+    private string _assetDir = Helpers.GetGamesFolder("Genshin").FullName;
 
-    private ILogger _logger = new MockLogger();
     private GameService _gameService = null!;
     private ModCrawlerService _crawlerService = null!;
 
@@ -82,27 +78,27 @@ public class SkinManagerService_Benchmarks_Alternative
     [GlobalSetup]
     public void SetupFolders()
     {
-        TmpFolder = Helpers.GetTmpFolder();
+        _tmpFolder = Helpers.GetTmpFolder();
 
 
-        Console.WriteLine("AssetDir: " + assetDir);
+        Console.WriteLine("AssetDir: " + _assetDir);
         Console.WriteLine("ActiveModsFolderPath: " + Values.ActiveModsFolderPath);
         Console.WriteLine("ThreeMigotoRootfolder: " + Values.ThreeMigotoRootfolder);
-        Console.WriteLine("TmpFolder: " + TmpFolder.FullName);
+        Console.WriteLine("TmpFolder: " + _tmpFolder.FullName);
     }
 
     [IterationSetup]
     public void Setup()
     {
-        _gameService = new GameService(_logger, new MockLocalizer());
+        _gameService = new GameService(new MockLocalizer());
 
         _gameService.InitializeAsync(new InitializationOptions
         {
-            AssetsDirectory = assetDir,
-            LocalSettingsDirectory = TmpFolder.FullName
+            AssetsDirectory = _assetDir,
+            LocalSettingsDirectory = _tmpFolder.FullName
         }).GetAwaiter().GetResult();
 
-        _crawlerService = new ModCrawlerService(_logger, _gameService);
+        _crawlerService = new ModCrawlerService(_gameService);
     }
 
 
@@ -117,7 +113,7 @@ public class SkinManagerService_Benchmarks_Alternative
     [Benchmark]
     public async Task InitializeAsync()
     {
-        _skinManagerService = new SkinManagerService(_gameService, _logger, _crawlerService);
+        _skinManagerService = new SkinManagerService(_gameService, _crawlerService);
         await _skinManagerService.InitializeAsync(Values.ActiveModsFolderPath, null, Values.ThreeMigotoRootfolder).ConfigureAwait(false);
         _skinManagerService.Dispose();
     }
@@ -125,6 +121,6 @@ public class SkinManagerService_Benchmarks_Alternative
     [IterationCleanup]
     public void Cleanup()
     {
-        TmpFolder.Delete(true);
+        _tmpFolder.Delete(true);
     }
 }

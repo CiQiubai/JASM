@@ -1,7 +1,6 @@
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
-using Serilog;
-using Serilog.Events;
+using Microsoft.Extensions.Logging;
 
 namespace JASM.Tests;
 
@@ -12,8 +11,6 @@ public class GameServiceInitializationTests : IDisposable
     private readonly string _tmpDataDirectory =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             Guid.NewGuid().ToString());
-
-    private readonly MockLogger _logger = new();
 
 
     private DirectoryInfo GetGameDirectory(string gameName)
@@ -26,10 +23,9 @@ public class GameServiceInitializationTests : IDisposable
 
     private async Task<IGameService> InitGameService(string gamePath, bool characterSkinsAsCharacters = false)
     {
-        Log.Logger = _logger;
         var path = GetGameDirectory(gamePath).FullName;
 
-        var genshinService = new GameService(_logger, new MockLocalizer());
+        var genshinService = new GameService(new MockLocalizer());
         await genshinService.InitializeAsync(new InitializationOptions
         {
             AssetsDirectory = path,
@@ -135,12 +131,14 @@ public class GameServiceInitializationTests : IDisposable
     [MemberData(nameof(GetGameFolderNames))]
     public async Task CheckFor_ErrorsOrWarnings(string gameName)
     {
+        var startIndex = TestAppContext.LoggerFactory.LogEntries.Count;
+
         await InitGameService(gameName);
 
-        var logs = _logger.LogEvents;
+        var logs = TestAppContext.LoggerFactory.LogEntries.Skip(startIndex).ToArray();
 
-        Assert.DoesNotContain(logs, log => log.Level == LogEventLevel.Warning);
-        Assert.DoesNotContain(logs, log => log.Level == LogEventLevel.Error);
+        Assert.DoesNotContain(logs, log => log.Level == LogLevel.Warning);
+        Assert.DoesNotContain(logs, log => log.Level == LogLevel.Error);
     }
 
     public void Dispose()
@@ -150,19 +148,62 @@ public class GameServiceInitializationTests : IDisposable
     }
 }
 
-public class MockLogger : ILogger
+public class MockLoggerFactory : ILoggerFactory
 {
-    public List<LogEvent> LogEvents { get; } = new();
+    private readonly Lock _lock = new();
+    private readonly List<MockLogEntry> _logEntries = new();
 
-    public void Write(LogEvent logEvent)
+    public IReadOnlyList<MockLogEntry> LogEntries
     {
-        LogEvents.Add(logEvent);
+        get
+        {
+            lock (_lock)
+                return _logEntries.ToArray();
+        }
+    }
+
+    public void AddProvider(ILoggerProvider provider)
+    {
+    }
+
+    public ILogger CreateLogger(string categoryName) => new MockLogger(categoryName, this);
+
+    public void Dispose()
+    {
+    }
+
+    internal void Add(MockLogEntry entry)
+    {
+        lock (_lock)
+            _logEntries.Add(entry);
     }
 }
 
+public sealed record MockLogEntry(string CategoryName, LogLevel Level, string Message);
+
+public class MockLogger(string categoryName, MockLoggerFactory loggerFactory) : ILogger
+{
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter)
+    {
+        loggerFactory.Add(new MockLogEntry(categoryName, logLevel, formatter(state, exception)));
+    }
+}
+
+public class MockLogger<T>(MockLoggerFactory loggerFactory)
+    : MockLogger(typeof(T).FullName ?? typeof(T).Name, loggerFactory), ILogger<T>;
+
 public class MockLocalizer : ILanguageLocalizer
 {
-    public event EventHandler? LanguageChanged;
+    public event EventHandler? LanguageChanged
+    {
+        add { }
+        remove { }
+    }
 
     public Task InitializeAsync()
     {

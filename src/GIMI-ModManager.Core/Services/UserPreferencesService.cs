@@ -1,14 +1,16 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.Core.Services;
 
-public class UserPreferencesService(ILogger logger, ISkinManagerService skinManagerService)
+public class UserPreferencesService(ISkinManagerService skinManagerService)
 {
-    private readonly ILogger _logger = logger.ForContext<UserPreferencesService>();
+    private static readonly ILogger<UserPreferencesService> _logger =
+        AppContext.GetRequiredService<ILogger<UserPreferencesService>>();
+
     private readonly ISkinManagerService _skinManagerService = skinManagerService;
 
     private DirectoryInfo _threeMigotoFolder = null!;
@@ -35,14 +37,14 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
     {
         if (!_threeMigotoFolder.Exists)
         {
-            _logger.Warning("3DMigoto folder does not exist");
+            _logger.LogWarning("3DMigoto folder does not exist");
             return false;
         }
 
         var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
-            _logger.Information("d3dx_user.ini does not exist in 3DMigoto folder");
+            _logger.LogInformation("d3dx_user.ini does not exist in 3DMigoto folder");
             return false;
         }
 
@@ -88,7 +90,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
         var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
-            _logger.Debug("d3dx_user.ini does not exist in 3DMigoto folder");
+            _logger.LogDebug("d3dx_user.ini does not exist in 3DMigoto folder");
             return;
         }
 
@@ -107,7 +109,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
         }
 
         await File.WriteAllLinesAsync(d3dxUserIni.FullName, lines).ConfigureAwait(false);
-        _logger.Information("3DMigoto mod preferences cleared for {ModTypes}", getOption.ToString());
+        _logger.LogInformation("3DMigoto mod preferences cleared for {ModTypes}", getOption.ToString());
     }
 
     /// <summary>
@@ -118,7 +120,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
     {
         if (!_threeMigotoFolder.Exists)
         {
-            _logger.Warning("3DMigoto folder does not exist");
+            _logger.LogWarning("3DMigoto folder does not exist");
             return false;
         }
 
@@ -126,7 +128,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
         var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
-            _logger.Information("d3dx_user.ini does not exist in 3DMigoto folder");
+            _logger.LogInformation("d3dx_user.ini does not exist in 3DMigoto folder");
             return false;
         }
 
@@ -138,7 +140,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
 
         if (constantSectionIndex == -1)
         {
-            _logger.Warning("Constants section not found in d3dx_user.ini");
+            _logger.LogWarning("Constants section not found in d3dx_user.ini");
             return false;
         }
 
@@ -279,7 +281,7 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
         public string Character { get; }
         public string ModName { get; }
 
-        public KeyValuePair<string, string>? KeyValuePair;
+        public KeyValuePair<string, string>? KeyValuePair { get; set; }
 
         public IniPreference(
             string modRoot,
@@ -320,16 +322,21 @@ public class UserPreferencesService(ILogger logger, ISkinManagerService skinMana
 
         public bool Equals(IniPreference? other)
         {
-            if (ReferenceEquals(null, other)) return false;
-            if (ReferenceEquals(this, other)) return true;
+            if (ReferenceEquals(null, other))
+                return false;
+            if (ReferenceEquals(this, other))
+                return true;
             return FullPath.Equals(other.FullPath, StringComparison.OrdinalIgnoreCase);
         }
 
         public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
+            if (ReferenceEquals(null, obj))
+                return false;
+            if (ReferenceEquals(this, obj))
+                return true;
+            if (obj.GetType() != GetType())
+                return false;
             return Equals((IniPreference)obj);
         }
 

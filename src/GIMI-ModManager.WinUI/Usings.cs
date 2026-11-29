@@ -1,1 +1,2 @@
-﻿global using WinUIEx;
+﻿global using JASM.DependencyInjection;
+global using WinUIEx;

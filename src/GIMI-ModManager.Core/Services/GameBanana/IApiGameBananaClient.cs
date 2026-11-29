@@ -26,18 +26,6 @@ public interface IApiGameBananaClient
     /// <returns>ApiModFilesInfo if mod exists or null</returns>
     public Task<ApiModFilesInfo?> GetModFilesInfoAsync(GbModId modId, CancellationToken cancellationToken = default);
 
-
-    /// <summary>
-    /// Gets the mod file info from the GameBanana API.
-    /// </summary>
-    /// <param name="modId">The Game banana's mod Id</param>
-    /// <param name="modFileId">The Game banana's mod files Id</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>ApiModFileInfo if file exists or null</returns>
-    [Obsolete("Use GetModFilesInfoAsync instead")]
-    public Task<ApiModFileInfo?> GetModFileInfoAsync(GbModId modId, GbModFileId modFileId,
-        CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Checks if the mod file exists on GameBanana.
     /// </summary>

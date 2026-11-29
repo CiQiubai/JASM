@@ -1,23 +1,26 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
+using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Services.GameBanana;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using Newtonsoft.Json;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using static GIMI_ModManager.WinUI.Services.ModHandling.ModUpdateAvailableChecker;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public sealed class ModUpdateAvailableChecker
+public sealed partial class ModUpdateAvailableChecker
 {
+    [Inject]
+    public partial ILogger<ModUpdateAvailableChecker> Logger { get; set; }
+
     private readonly ISkinManagerService _skinManagerService;
     private readonly GameBananaService _gameBananaService;
-    private readonly ILogger _logger;
     private readonly NotificationManager _notificationManager;
     private readonly ModNotificationManager _modNotificationManager;
     private readonly ILocalSettingsService _localSettingsService;
@@ -46,7 +49,7 @@ public sealed class ModUpdateAvailableChecker
         Error
     }
 
-    public ModUpdateAvailableChecker(ISkinManagerService skinManagerService, ILogger logger,
+    public ModUpdateAvailableChecker(ISkinManagerService skinManagerService,
         ModNotificationManager modNotificationManager, GameBananaService gameBananaService,
         ILocalSettingsService localSettingsService, NotificationManager notificationManager)
     {
@@ -55,7 +58,6 @@ public sealed class ModUpdateAvailableChecker
         _gameBananaService = gameBananaService;
         _localSettingsService = localSettingsService;
         _notificationManager = notificationManager;
-        _logger = logger.ForContext<ModUpdateAvailableChecker>();
     }
 
     public Task InitializeAsync()
@@ -89,7 +91,7 @@ public sealed class ModUpdateAvailableChecker
         }
         catch (Exception e)
         {
-            _logger.Error(e, "An error occurred while executing {FuncName}", methodName);
+            Logger.LogError(e, "An error occurred while executing {FuncName}", methodName);
             _notificationManager.ShowNotification(
                 $"An error occurred in the mod update background checker",
                 $"A fatal error occured in the background checker ({methodName} : {e.HResult}). This means that JASM can no longer check for mod updates in the background or manually. Error: {e}",
@@ -129,7 +131,7 @@ public sealed class ModUpdateAvailableChecker
                         .FirstOrDefault(x => x.Id == modId);
                     if (mod is null)
                     {
-                        _logger.Warning("Failed to find mod with id {ModId}", modId);
+                        Logger.LogWarning("Failed to find mod with id {ModId}", modId);
                         continue;
                     }
 
@@ -165,7 +167,7 @@ public sealed class ModUpdateAvailableChecker
             }
             catch (Exception e)
             {
-                _logger.Error(e,
+                Logger.LogError(e,
                     "An error occurred while checking for mod updates. Stopping background mod update checker...");
                 _notificationManager.ShowNotification(
                     "An error occurred while checking for mod updates.",
@@ -178,7 +180,7 @@ public sealed class ModUpdateAvailableChecker
             }
         }
 
-        _logger.Debug("ModUpdateAvailableChecker stopped");
+        Logger.LogDebug("ModUpdateAvailableChecker stopped");
     }
 
     private ModCheckRequest GetNextRequest(CancellationToken stoppingToken)
@@ -220,7 +222,7 @@ public sealed class ModUpdateAvailableChecker
             return;
         }
 
-        _logger.Information("Checking for mod updates...");
+        Logger.LogInformation("Checking for mod updates...");
         OnUpdateCheckerEvent?.Invoke(this, new UpdateCheckerEvent(Status));
 
         var stopWatch = Stopwatch.StartNew();
@@ -228,7 +230,7 @@ public sealed class ModUpdateAvailableChecker
             .ConfigureAwait(false);
         stopWatch.Stop();
 
-        _logger.Debug("Finished checking for mod updates in {Elapsed}", stopWatch.Elapsed);
+        Logger.LogDebug("Finished checking for mod updates in {Elapsed}", stopWatch.Elapsed);
 
         if (modCheckOperation.ModCheckRequest.IsCharacterCheck &&
             modCheckOperation.ModCheckRequest.Characters.Length == 1)
@@ -251,20 +253,20 @@ public sealed class ModUpdateAvailableChecker
 
         if (skinModSettings is null)
         {
-            _logger.Warning("Failed to read mod settings for {ModName}", skinEntry.Mod.FullPath);
+            Logger.LogWarning("Failed to read mod settings for {ModName}", skinEntry.Mod.FullPath);
             return false;
         }
 
         if (skinModSettings.ModUrl is null)
         {
-            _logger.Verbose("Mod {ModName} has no mod url set", skinEntry.Mod.FullPath);
+            Logger.LogTrace("Mod {ModName} has no mod url set", skinEntry.Mod.FullPath);
             return false;
         }
 
         if (skinModSettings.LastChecked is not null && !ignoreLastCheckedTime &&
             skinModSettings.LastChecked > DateTime.Now.Subtract(_minWaitTimePerMod))
         {
-            _logger.Verbose("Skipping update check for {ModName}, last update check was {lastUpdate}",
+            Logger.LogTrace("Skipping update check for {ModName}, last update check was {lastUpdate}",
                 skinEntry.Mod.FullPath, skinModSettings.LastChecked);
             return false;
         }
@@ -288,7 +290,7 @@ public sealed class ModUpdateAvailableChecker
 
         if (runningTasks.Count == 0)
         {
-            _logger.Debug("No mods to check for updates");
+            Logger.LogDebug("No mods to check for updates");
             return false;
         }
 
@@ -305,16 +307,16 @@ public sealed class ModUpdateAvailableChecker
                 if (result.AnyNewMods)
                 {
                     await AddModNotifications(characterSkinEntry, result).ConfigureAwait(false);
-                    _logger.Information("New or updated mods are available for {ModName}", characterSkinEntry.Mod.Name);
+                    Logger.LogInformation("New or updated mods are available for {ModName}", characterSkinEntry.Mod.Name);
                 }
             }
             catch (InvalidGameBananaUrlException e)
             {
-                _logger.Debug(e, "Invalid GameBanana url for {ModName}", characterSkinEntry.Mod.FullPath);
+                Logger.LogDebug(e, "Invalid GameBanana url for {ModName}", characterSkinEntry.Mod.FullPath);
             }
             catch (Exception e)
             {
-                _logger.Error(e, "An error occurred while checking for mod update for {ModName}",
+                Logger.LogError(e, "An error occurred while checking for mod update for {ModName}",
                     characterSkinEntry.Mod.FullPath);
             }
 
@@ -362,10 +364,8 @@ public sealed class ModUpdateAvailableChecker
     {
         var modSettingsResult = characterSkinEntry.Mod.Settings.GetSettingsLegacy();
 
-        if (!modSettingsResult.IsT0)
+        if (modSettingsResult is not ModSettings modSettings)
             throw new InvalidOperationException("Failed to get mod settings");
-
-        var modSettings = modSettingsResult.AsT0;
 
         var modNotification = new ModNotification()
         {
@@ -410,7 +410,7 @@ public sealed class ModUpdateAvailableChecker
         settings.Enabled = false;
         await _localSettingsService.SaveSettingAsync(BackGroundModCheckerSettings.Key, settings).ConfigureAwait(false);
 
-        _logger.Information("Disabled background mod update checker");
+        Logger.LogInformation("Disabled background mod update checker");
         ResetProducer();
         Status = RunningState.Stopped;
         NextRunAt = null;
@@ -425,7 +425,7 @@ public sealed class ModUpdateAvailableChecker
         settings.Enabled = true;
         await _localSettingsService.SaveSettingAsync(BackGroundModCheckerSettings.Key, settings).ConfigureAwait(false);
 
-        _logger.Information("Enabled background mod update checker");
+        Logger.LogInformation("Enabled background mod update checker");
         ResetProducer();
     }
 
@@ -468,12 +468,12 @@ public sealed class ModUpdateAvailableChecker
             {
                 await Task.Delay(_waitTime, _producerWaitingCancellationTokenSource.Token).ConfigureAwait(false);
             }
-            catch (TaskCanceledException e)
+            catch (TaskCanceledException)
             {
             }
         }
 
-        _logger.Debug("AutoCheckerProducer stopped");
+        Logger.LogDebug("AutoCheckerProducer stopped");
     }
 
     private void ResetProducer()
@@ -496,7 +496,8 @@ public sealed class ModUpdateAvailableChecker
 
 public class BackGroundModCheckerSettings
 {
-    [JsonIgnore] public const string Key = "BackGroundModCheckerSettings";
+    [JsonIgnore]
+    public const string Key = "BackGroundModCheckerSettings";
     public bool Enabled { get; set; } = true;
 }
 

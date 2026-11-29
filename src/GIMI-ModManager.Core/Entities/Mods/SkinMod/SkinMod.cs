@@ -60,7 +60,8 @@ public class SkinMod : Mod, ISkinMod
 
         await skinMod.GetModIniPathAsync().ConfigureAwait(false);
 
-        if (!forceGenerateNewId) return skinMod;
+        if (!forceGenerateNewId)
+            return skinMod;
 
         // TODO: Redo cached settings, as the way it's done now is a bit of a mess.
         // settings was lazy loaded before, but now it's not. This leads to unnecessary complexity and code checks.
@@ -78,10 +79,10 @@ public class SkinMod : Mod, ISkinMod
         var modFolderAttributes = File.GetAttributes(_modDirectory.FullName);
         if (!modFolderAttributes.HasFlag(FileAttributes.Directory))
             throw new ArgumentException("Mod must be a folder.", nameof(_modDirectory.FullName));
-        Refresh();
+        RefreshPaths();
     }
 
-    private void Refresh()
+    private void RefreshPaths()
     {
         _modDirectory.Refresh();
         _configFilePath = Path.Combine(FullPath, _configFileName);
@@ -160,9 +161,12 @@ public class SkinMod : Mod, ISkinMod
 
     public static bool operator ==(SkinMod? left, SkinMod? right)
     {
-        if (ReferenceEquals(left, right)) return true;
-        if (ReferenceEquals(left, null)) return false;
-        if (ReferenceEquals(right, null)) return false;
+        if (ReferenceEquals(left, right))
+            return true;
+        if (ReferenceEquals(left, null))
+            return false;
+        if (ReferenceEquals(right, null))
+            return false;
         return left.Id.Equals(right.Id);
     }
 
@@ -173,17 +177,23 @@ public class SkinMod : Mod, ISkinMod
 
     public bool Equals(ISkinMod? x, ISkinMod? y)
     {
-        if (ReferenceEquals(x, y)) return true;
-        if (ReferenceEquals(x, null)) return false;
-        if (ReferenceEquals(y, null)) return false;
+        if (ReferenceEquals(x, y))
+            return true;
+        if (ReferenceEquals(x, null))
+            return false;
+        if (ReferenceEquals(y, null))
+            return false;
         return x.Id.Equals(y.Id);
     }
 
     public override bool Equals(object? obj)
     {
-        if (ReferenceEquals(null, obj)) return false;
-        if (ReferenceEquals(this, obj)) return true;
-        if (obj.GetType() != GetType()) return false;
+        if (ReferenceEquals(null, obj))
+            return false;
+        if (ReferenceEquals(this, obj))
+            return true;
+        if (obj.GetType() != GetType())
+            return false;
         return Equals(this, (SkinMod)obj);
     }
 

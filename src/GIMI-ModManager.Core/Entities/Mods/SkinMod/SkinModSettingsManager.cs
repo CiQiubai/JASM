@@ -1,15 +1,14 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Text.Json;
-using GIMI_ModManager.Core.Contracts.Entities;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Entities.Mods.Exceptions;
 using GIMI_ModManager.Core.Entities.Mods.FileModels;
 using GIMI_ModManager.Core.Entities.Mods.Helpers;
 using GIMI_ModManager.Core.Helpers;
-using Newtonsoft.Json;
-using OneOf;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.Json;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace GIMI_ModManager.Core.Entities.Mods.SkinMod;
@@ -18,10 +17,10 @@ public class SkinModSettingsManager
 {
     private readonly ISkinMod _skinMod;
     private readonly IReadOnlyCollection<string> _supportedImageExtensions = Constants.SupportedImageExtensions;
-    private readonly string configFileName = Constants.ModConfigFileName;
+    private readonly string _configFileName = Constants.ModConfigFileName;
     private const string ImageName = ".JASM_Cover";
 
-    private string _settingsFilePath => Path.Combine(_skinMod.FullPath, configFileName);
+    private string SettingsFilePath => Path.Combine(_skinMod.FullPath, _configFileName);
 
     private ModSettings? _settings;
 
@@ -34,6 +33,9 @@ public class SkinModSettingsManager
         WriteIndented = true
     };
 
+    private static readonly ILogger<SkinModSettingsManager> _logger =
+        AppContext.GetRequiredService<ILogger<SkinModSettingsManager>>();
+
 
     internal SkinModSettingsManager(ISkinMod skinMod)
     {
@@ -45,7 +47,7 @@ public class SkinModSettingsManager
     {
         // Check if the settings file exists
 
-        if (File.Exists(_settingsFilePath))
+        if (File.Exists(SettingsFilePath))
         {
             var modSettings = await ReadSettingsAsync().ConfigureAwait(false);
             var updateSettings = false;
@@ -97,7 +99,7 @@ public class SkinModSettingsManager
         };
         var json = JsonSerializer.Serialize(settings, _serializerOptions);
 
-        await File.WriteAllTextAsync(_settingsFilePath, json).ConfigureAwait(false);
+        await File.WriteAllTextAsync(SettingsFilePath, json).ConfigureAwait(false);
         await ReadSettingsAsync().ConfigureAwait(false);
 
         return newId;
@@ -127,7 +129,7 @@ public class SkinModSettingsManager
 
         try
         {
-            var stream = File.OpenRead(_settingsFilePath);
+            var stream = File.OpenRead(SettingsFilePath);
             await using (stream.ConfigureAwait(false))
             {
                 _settings = await InternalReadSettingsAsync(_skinMod, stream, cancellationToken).ConfigureAwait(false);
@@ -135,11 +137,11 @@ public class SkinModSettingsManager
         }
         catch (FileNotFoundException e)
         {
-            throw new ModSettingsNotFoundException($"Mod Settings file not found. Path: {_settingsFilePath}", e);
+            throw new ModSettingsNotFoundException($"Mod Settings file not found. Path: {SettingsFilePath}", e);
         }
         catch (DirectoryNotFoundException e)
         {
-            throw new ModSettingsNotFoundException($"Mod Settings file not found. Path: {_settingsFilePath}", e);
+            throw new ModSettingsNotFoundException($"Mod Settings file not found. Path: {SettingsFilePath}", e);
         }
 
         return _settings;
@@ -150,7 +152,7 @@ public class SkinModSettingsManager
         var settings = await JsonSerializer.DeserializeAsync<JsonModSettings>(json, _serializerOptions, cancellationToken).ConfigureAwait(false);
 
         if (settings is null)
-            throw new JsonSerializationException("Failed to deserialize settings file. Return value is null");
+            throw new JsonException("Failed to deserialize settings file. Return value is null");
 
         var modSettings = ModSettings.FromJsonSkinSettings(skinMod, settings);
 
@@ -162,7 +164,7 @@ public class SkinModSettingsManager
         var settings = JsonSerializer.Deserialize<JsonModSettings>(json, _serializerOptions);
 
         if (settings is null)
-            throw new JsonSerializationException("Failed to deserialize settings file. Return value is null");
+            throw new JsonException("Failed to deserialize settings file. Return value is null");
 
         var modSettings = ModSettings.FromJsonSkinSettings(skinMod, settings);
 
@@ -172,7 +174,7 @@ public class SkinModSettingsManager
     private Task SaveSettingsAsync(JsonModSettings settings)
     {
         var json = JsonSerializer.Serialize(settings, _serializerOptions);
-        return File.WriteAllTextAsync(_settingsFilePath, json);
+        return File.WriteAllTextAsync(SettingsFilePath, json);
     }
 
 
@@ -205,10 +207,10 @@ public class SkinModSettingsManager
         _settings = modSettings;
     }
 
-    public OneOf<ModSettings, SettingsNotLoaded> GetSettingsLegacy()
+    public LegacyModSettingsResult GetSettingsLegacy()
     {
         if (_settings is null)
-            return new SettingsNotLoaded();
+            return new JasmError.NotFound("Mod settings not loaded");
 
         return _settings;
     }
@@ -284,7 +286,7 @@ public class SkinModSettingsManager
         }
         catch (Exception e)
         {
-            Log.Error(e, "Failed to read mod settings file. Path: {Path}", _settingsFilePath);
+            _logger.LogError(e, "Failed to read mod settings file. Path: {Path}", SettingsFilePath);
         }
 
         return null;
@@ -294,8 +296,4 @@ public class SkinModSettingsManager
 public class SaveSettingsOptions
 {
     public bool DeleteOldImage { get; set; } = true;
-}
-
-public struct SettingsNotLoaded
-{
 }

@@ -1,5 +1,5 @@
-﻿using System.Diagnostics;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 
@@ -8,7 +8,8 @@ public partial class InputField<T> : BaseInputField
 {
     public T DefaultValue { get; private set; }
 
-    [ObservableProperty] public partial T Value { get; set; }
+    [ObservableProperty]
+    public partial T Value { get; set; }
 
     public InputField(T value)
     {

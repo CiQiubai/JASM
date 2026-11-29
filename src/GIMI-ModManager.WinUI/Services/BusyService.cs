@@ -1,5 +1,5 @@
-﻿using System.Collections.Concurrent;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.Concurrent;
 
 namespace GIMI_ModManager.WinUI.Services;
 
@@ -9,7 +9,7 @@ public sealed class BusyService
     public const string MainWindowKey = "MainWindow";
 
 
-    public EventHandler<BusyChangedEventArgs>? BusyChanged;
+    public event EventHandler<BusyChangedEventArgs>? BusyChanged;
 
 
     public bool IsPageBusy<T>(T recipient) where T : ObservableRecipient

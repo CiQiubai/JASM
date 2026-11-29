@@ -1,13 +1,15 @@
-﻿using System.Collections.Concurrent;
+﻿using GIMI_ModManager.Core.Services.GameBanana.Models;
+using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
-using GIMI_ModManager.Core.Services.GameBanana.Models;
-using Serilog;
 
 namespace GIMI_ModManager.Core.Services.GameBanana;
 
 public sealed class ModArchiveRepository
 {
-    private readonly ILogger _logger;
+    private static readonly ILogger<ModArchiveRepository> _logger =
+        AppContext.GetRequiredService<ILogger<ModArchiveRepository>>();
+
     private readonly ArchiveService _archiveService;
 
 
@@ -22,10 +24,9 @@ public sealed class ModArchiveRepository
 
     private int _maxDirectorySizeGb;
 
-    public ModArchiveRepository(ILogger logger, ArchiveService archiveService)
+    public ModArchiveRepository(ArchiveService archiveService)
     {
         _archiveService = archiveService;
-        _logger = logger.ForContext<ModArchiveRepository>();
     }
 
     public Uri ArchiveDirectory => new(_modArchiveDirectory.FullName);
@@ -50,7 +51,7 @@ public sealed class ModArchiveRepository
 
                 if (_modArchives.ContainsKey(archiveHandle.FullName))
                 {
-                    _logger.Debug("Duplicate archive found, deleting: {ArchiveName}", archiveHandle.FullName);
+                    _logger.LogDebug("Duplicate archive found, deleting: {ArchiveName}", archiveHandle.FullName);
 
 
                     deleteTasks.Add(Task.Run(archive.Delete));
@@ -59,9 +60,9 @@ public sealed class ModArchiveRepository
 
                 TrackArchive(archiveHandle);
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                _logger.Information("Invalid archive, deleting: {ArchiveName}", archive.FullName);
+                _logger.LogInformation("Invalid archive, deleting: {ArchiveName}", archive.FullName);
                 deleteTasks.Add(Task.Run(archive.Delete));
             }
         }
@@ -136,7 +137,7 @@ public sealed class ModArchiveRepository
         {
             newFile.Delete();
 
-            _logger.Error(e, "Failed to download mod archive");
+            _logger.LogError(e, "Failed to download mod archive");
             throw;
         }
 
@@ -162,7 +163,8 @@ public sealed class ModArchiveRepository
     }
 
     public async IAsyncEnumerable<ModArchiveHandle> GetModArchivesAsync(
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation]
+        CancellationToken cancellationToken = default)
     {
         var archives = _modArchives.ToArray();
 
@@ -236,7 +238,7 @@ public sealed class ModArchiveRepository
 
         if (currentSize > _maxDirectorySizeGb)
         {
-            _logger.Information(
+            _logger.LogInformation(
                 "Mod archive directory is over the size limit, removing archives. Limit {MaxLimit} | CurrentSize: {CurrentSize}",
                 _maxDirectorySizeGb, currentSize);
         }

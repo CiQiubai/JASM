@@ -1,19 +1,19 @@
-using System.ComponentModel;
 using GIMI_ModManager.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using System.ComponentModel;
 
 namespace GIMI_ModManager.WinUI.Views.CharacterManager;
 
 public sealed partial class EditCharacterPage : Page
 {
-    public EditCharacterViewModel ViewModel { get; }
+    [Inject]
+    public partial EditCharacterViewModel ViewModel { get; }
 
     public EditCharacterPage()
     {
-        ViewModel = App.GetService<EditCharacterViewModel>();
         InitializeComponent();
 
         ViewModel.CharacterStatus.PropertyChanged += CharacterStatus_PropertyChanged;

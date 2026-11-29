@@ -8,14 +8,14 @@ public partial class CharacterGalleryViewModel
     [RelayCommand]
     private void GoBackToGrid()
     {
-        var gridLastStack = _navigationService.GetBackStackItems().LastOrDefault();
+        var gridLastStack = NavigationService.GetBackStackItems().LastOrDefault();
 
         if (gridLastStack is not null && gridLastStack.SourcePageType == typeof(CharactersPage))
         {
-            _navigationService.GoBack();
+            NavigationService.GoBack();
             return;
         }
 
-        _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!, _category);
+        NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!, _category);
     }
 }

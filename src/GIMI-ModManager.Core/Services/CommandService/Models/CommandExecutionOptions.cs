@@ -12,7 +12,8 @@ public class CommandExecutionOptions
     private string? _arguments;
     private string _command = "";
 
-    [JsonIgnore] public bool IsReadOnly { get; internal set; }
+    [JsonIgnore]
+    public bool IsReadOnly { get; internal set; }
 
     private void ThrowIfReadOnly<T>(ref T value, T valueToSet)
     {

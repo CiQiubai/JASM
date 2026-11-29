@@ -1,35 +1,37 @@
-﻿using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using GIMI_ModManager.Core.Contracts.Entities;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public class CharacterSkinService
+public partial class CharacterSkinService
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<CharacterSkinService> Logger { get; set; }
+
     private readonly ModCrawlerService _modCrawlerService;
     private readonly ISkinManagerService _skinManagerService;
     private readonly IGameService _gameService;
 
     public CharacterSkinService(ModCrawlerService modCrawlerService, ISkinManagerService skinManagerService,
-        ILogger logger, IGameService gameService)
+        IGameService gameService)
     {
         _modCrawlerService = modCrawlerService;
         _skinManagerService = skinManagerService;
         _gameService = gameService;
-        _logger = logger.ForContext<CharacterSkinService>();
     }
 
     public async IAsyncEnumerable<ISkinMod> FilterModsToSkinAsync(ICharacterSkin skin,
         IEnumerable<ISkinMod> mods, bool useSettingsCache = false, bool ignoreUndetectableMods = false,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation]
+        CancellationToken cancellationToken = default)
     {
         foreach (var mod in mods)
         {
@@ -39,7 +41,7 @@ public class CharacterSkinService
 
             if (modSettings is null)
             {
-                _logger.Warning("Could not read settings for mod {mod}", mod.Name);
+                Logger.LogWarning("Could not read settings for mod {mod}", mod.Name);
                 Debugger.Break();
 
                 if (ignoreUndetectableMods)
@@ -123,7 +125,8 @@ public class CharacterSkinService
     public async Task<GetAllModsBySkinResult?> GetAllModsBySkinAsync(ICharacter character)
     {
         var modList = _skinManagerService.GetCharacterModListOrDefault(character.InternalName);
-        if (modList is null) return null;
+        if (modList is null)
+            return null;
 
         var mods = modList.Mods.Select(entry => entry.Mod).ToArray();
 
@@ -154,7 +157,7 @@ public class CharacterSkinService
 
         if (modSettings is null)
         {
-            _logger.Warning("Could not read settings for mod {mod}", mod.Name);
+            Logger.LogWarning("Could not read settings for mod {mod}", mod.Name);
             Debugger.Break();
         }
 

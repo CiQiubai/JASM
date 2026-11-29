@@ -1,6 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
@@ -19,37 +17,51 @@ using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using Serilog;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
 public partial class CharacterDetailsViewModel : ObservableObject, INavigationAware
 {
-    private readonly INavigationService _navigationService = App.GetService<INavigationService>();
-    private readonly IGameService _gameService = App.GetService<IGameService>();
-    private readonly ILogger _logger = App.GetService<ILogger>().ForContext<CharacterDetailsViewModel>();
-    private readonly ISkinManagerService _skinManagerService = App.GetService<ISkinManagerService>();
-    private readonly NotificationManager _notificationService = App.GetService<NotificationManager>();
-    private readonly ILocalSettingsService _localSettingsService = App.GetService<ILocalSettingsService>();
-    private readonly ModNotificationManager _modNotificationManager = App.GetService<ModNotificationManager>();
-    private readonly ModDragAndDropService _modDragAndDropService = App.GetService<ModDragAndDropService>();
-    private readonly IWindowManagerService _windowManagerService = App.GetService<IWindowManagerService>();
-    private readonly ModPresetService _presetService = App.GetService<ModPresetService>();
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ILogger<CharacterDetailsViewModel> Logger { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationService { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial ModNotificationManager ModNotificationManager { get; set; }
+    [Inject]
+    public partial ModDragAndDropService ModDragAndDropService { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ModPresetService PresetService { get; set; }
 
     public Func<Task>? GridLoadedAwaiter { get; set; }
 
     private readonly CancellationTokenSource _navigationCancellationTokenSource = new();
-    public CancellationToken CancellationToken;
+    public CancellationToken CancellationToken { get; set; }
 
     private bool IsReturning => CancellationToken.IsCancellationRequested || _isErrorNavigateBack;
     private bool _isErrorNavigateBack;
     private ICharacterModList _modList = null!;
-    [ObservableProperty] public partial bool IsNavigationFinished { get; set; }
+    [ObservableProperty]
+    public partial bool IsNavigationFinished { get; set; }
 
     private readonly BusySetter _busySetter;
 
-    [ObservableProperty] public partial string LoadingItemText { get; set; } = "Character";
+    [ObservableProperty]
+    public partial string LoadingItemText { get; set; } = "Character";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotSoftBusy), nameof(IsWorking))]
@@ -63,7 +75,8 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         get => _isHardBusy;
         set
         {
-            if (value == _isHardBusy) return;
+            if (value == _isHardBusy)
+                return;
             _isHardBusy = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsNotHardBusy));
@@ -85,9 +98,12 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
     }
 
 
-    public ModGridVM ModGridVM { get; private set; } = App.GetService<ModGridVM>();
-    public ModPaneVM ModPaneVM { get; private set; } = App.GetService<ModPaneVM>();
-    public ContextMenuVM ContextMenuVM { get; private set; } = App.GetService<ContextMenuVM>();
+    [Inject]
+    public partial ModGridVM ModGridVM { get; set; }
+    [Inject]
+    public partial ModPaneVM ModPaneVM { get; set; }
+    [Inject]
+    public partial ContextMenuVM ContextMenuVM { get; set; }
 
     public async void OnNavigatedTo(object parameter)
     {
@@ -121,24 +137,28 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
 
         // Yield to UI, render character card, specifically the image
         await Task.Delay(100, CancellationToken);
-        if (IsReturning) return;
+        if (IsReturning)
+            return;
 
 
         // Load mods
         await InitModGridAsync();
         LoadingItemText = "ModPane";
 
-        if (IsReturning) return;
+        if (IsReturning)
+            return;
 
         // Yield to UI, render grid
         await Task.Delay(50, CancellationToken);
         commandTracker.Finish();
-        if (IsReturning) return;
+        if (IsReturning)
+            return;
 
         // Init Mod Pane
         await InitModPaneAsync();
         LoadingItemText = "Toolbar";
-        if (IsReturning) return;
+        if (IsReturning)
+            return;
 
         await InitToolbarAsync();
         LoadingItemText = "Context Menu";
@@ -235,17 +255,19 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         var recentlyAddedModNotifications = args.Mods.SelectMany(x =>
             x.ModNotifications.Where(notification => notification.AttentionType == AttentionType.Added)).ToArray();
 
-        if (recentlyAddedModNotifications.Length == 0) return;
+        if (recentlyAddedModNotifications.Length == 0)
+            return;
 
 
         foreach (var modNotification in recentlyAddedModNotifications)
         {
-            await _modNotificationManager.RemoveModNotificationAsync(modNotification.Id);
+            await ModNotificationManager.RemoveModNotificationAsync(modNotification.Id);
 
             foreach (var newModModel in args.Mods)
             {
                 var notification = newModModel.ModNotifications.FirstOrDefault(x => x.Id == modNotification.Id);
-                if (notification is not null) newModModel.ModNotifications.Remove(notification);
+                if (notification is not null)
+                    newModModel.ModNotifications.Remove(notification);
             }
         }
 
@@ -277,7 +299,7 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
             {
                 await Task.Run(() => _navigationCancellationTokenSource.Token.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(500)));
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 // ignored
             }
@@ -302,7 +324,7 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
                 {
                     _navigationCancellationTokenSource?.Dispose();
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
                     // ignored
                 }
@@ -310,7 +332,7 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error while navigating from CharacterDetailsViewModel");
+            Logger.LogError(e, "Error while navigating from CharacterDetailsViewModel");
             Debugger.Break();
         }
     }
@@ -338,17 +360,17 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         {
             await Task.Delay(500);
             if (exception is not null)
-                _notificationService.ShowNotification("An error occurred while loading the character details page.",
+                NotificationService.ShowNotification("An error occurred while loading the character details page.",
                     exception.Message, null);
             else
-                _notificationService.ShowNotification("An error occurred while loading the character details page.", "",
+                NotificationService.ShowNotification("An error occurred while loading the character details page.", "",
                     null);
             App.MainWindow.DispatcherQueue.TryEnqueue(() =>
             {
-                if (_navigationService.CanGoBack)
-                    _navigationService.GoBack();
+                if (NavigationService.CanGoBack)
+                    NavigationService.GoBack();
                 else
-                    _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
+                    NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
             });
         });
     }
@@ -356,23 +378,23 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
     [RelayCommand]
     private async Task GoToGalleryScreen()
     {
-        var settings = await _localSettingsService.ReadOrCreateSettingAsync<CharacterDetailsSettings>(
+        var settings = await LocalSettingsService.ReadOrCreateSettingAsync<CharacterDetailsSettings>(
             CharacterDetailsSettings.Key, SettingScope.App);
 
         settings.GalleryView = true;
 
-        await _localSettingsService.SaveSettingAsync(CharacterDetailsSettings.Key, settings, SettingScope.App);
+        await LocalSettingsService.SaveSettingAsync(CharacterDetailsSettings.Key, settings, SettingScope.App);
 
-        _navigationService.NavigateTo(typeof(CharacterGalleryViewModel).FullName!, ShownModObject.InternalName);
-        _navigationService.ClearBackStack(1);
+        NavigationService.NavigateTo(typeof(CharacterGalleryViewModel).FullName!, ShownModObject.InternalName);
+        NavigationService.ClearBackStack(1);
     }
 
     private Task<CharacterDetailsSettings> ReadSettingsAsync() =>
-        _localSettingsService.ReadOrCreateSettingAsync<CharacterDetailsSettings>(CharacterDetailsSettings.Key,
+        LocalSettingsService.ReadOrCreateSettingAsync<CharacterDetailsSettings>(CharacterDetailsSettings.Key,
             SettingScope.App);
 
     private Task SaveSettingsAsync(CharacterDetailsSettings settings) =>
-        _localSettingsService.SaveSettingAsync(CharacterDetailsSettings.Key, settings, SettingScope.App);
+        LocalSettingsService.SaveSettingAsync(CharacterDetailsSettings.Key, settings, SettingScope.App);
 
 
     private async Task CommandWrapperAsync(bool startHardBusy, Func<Task> command)
@@ -390,7 +412,7 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         }
         catch (Exception e)
         {
-            _notificationService.ShowNotification("An unknown error occured while executing the command", e.Message,
+            NotificationService.ShowNotification("An unknown error occured while executing the command", e.Message,
                 TimeSpan.FromSeconds(5));
         }
     }
@@ -480,7 +502,7 @@ public partial class BusySetter(CharacterDetailsViewModel viewModel) : Observabl
 
     public readonly struct CommandTracker(BusySetter busySetter, bool isHardBusy) : IDisposable
     {
-        public readonly Guid CommandId = Guid.NewGuid();
+        public Guid CommandId { get; } = Guid.NewGuid();
 
         public void Dispose() => Finish();
 

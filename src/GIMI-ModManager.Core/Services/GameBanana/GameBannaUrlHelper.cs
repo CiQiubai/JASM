@@ -1,5 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.Services.GameBanana.Models;
+﻿using GIMI_ModManager.Core.Services.GameBanana.Models;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.Core.Services.GameBanana;
 

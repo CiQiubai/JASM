@@ -119,9 +119,12 @@ public sealed partial class ModGrid : UserControl
 
     private void NotificationButton_OnPointerEntered(object sender, PointerRoutedEventArgs e)
     {
-        if (sender is not Button button) return;
-        if (button.DataContext is not ModRowVM_ModNotificationVM modNotification) return;
-        if (modNotification.AttentionType != AttentionType.UpdateAvailable) return;
+        if (sender is not Button button)
+            return;
+        if (button.DataContext is not ModRowVM_ModNotificationVM modNotification)
+            return;
+        if (modNotification.AttentionType != AttentionType.UpdateAvailable)
+            return;
 
 
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
@@ -142,7 +145,8 @@ public sealed partial class ModGrid : UserControl
 
         if (e.Column.Tag.ToString() == nameof(ModRowVM.Author))
         {
-            if (!IsValueUpdated(mod.Author, out var newValue)) return;
+            if (!IsValueUpdated(mod.Author, out var newValue))
+                return;
 
             var updateRequest = new UpdateSettingsRequest()
             {
@@ -153,7 +157,8 @@ public sealed partial class ModGrid : UserControl
         }
         else if (e.Column.Tag.ToString() == nameof(ModRowVM.DisplayName))
         {
-            if (!IsValueUpdated(mod.DisplayName, out var newValue)) return;
+            if (!IsValueUpdated(mod.DisplayName, out var newValue))
+                return;
 
             var updateRequest = new UpdateSettingsRequest()
             {
@@ -164,7 +169,8 @@ public sealed partial class ModGrid : UserControl
         }
         else if (e.Column.Tag.ToString() == nameof(ModRowVM.Description))
         {
-            if (!IsValueUpdated(mod.Description, out var newValue)) return;
+            if (!IsValueUpdated(mod.Description, out var newValue))
+                return;
 
             var updateRequest = new UpdateSettingsRequest()
             {
@@ -213,9 +219,12 @@ public sealed partial class ModGrid : UserControl
 
     private void Notification_OnClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button) return;
-        if (button.DataContext is not ModRowVM_ModNotificationVM modNotification) return;
-        if (modNotification.AttentionType != AttentionType.UpdateAvailable) return;
+        if (sender is not Button button)
+            return;
+        if (button.DataContext is not ModRowVM_ModNotificationVM modNotification)
+            return;
+        if (modNotification.AttentionType != AttentionType.UpdateAvailable)
+            return;
 
         if (ViewModel.OpenNewModsWindowCommand.CanExecute(modNotification))
             ViewModel.OpenNewModsWindowCommand.ExecuteAsync(modNotification);

@@ -5,7 +5,8 @@ namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class PresetDetailsPage : Page
 {
-    public PresetDetailsViewModel ViewModel { get; } = App.GetService<PresetDetailsViewModel>();
+    [Inject]
+    public partial PresetDetailsViewModel ViewModel { get; }
 
     public PresetDetailsPage()
     {

@@ -1,14 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
-using System.Runtime.ExceptionServices;
-using System.Threading.Channels;
-using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
-using Windows.Storage.Pickers;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
@@ -19,23 +9,34 @@ using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using Serilog;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
+using System.Threading.Channels;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 
-public sealed partial class ModPaneVM(
-    ISkinManagerService skinManagerService,
-    NotificationManager notificationService,
-    ModSettingsService modSettingsService,
-    ImageHandlerService imageHandlerService)
+public sealed partial class ModPaneVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
-    private readonly ILogger _logger = Log.ForContext<ModPaneVM>();
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
-    private readonly NotificationManager _notificationService = notificationService;
-    private readonly ModSettingsService _modSettingsService = modSettingsService;
-    private readonly ImageHandlerService _imageHandlerService = imageHandlerService;
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ModSettingsService ModSettingsService { get; set; }
+    [Inject]
+    public partial ImageHandlerService ImageHandler { get; set; }
+    [Inject]
+    public partial ILogger<ModPaneVM> Logger { get; set; }
 
     private readonly AsyncLock _loadModLock = new();
     private CancellationToken _cancellationToken = new();
@@ -48,7 +49,8 @@ public sealed partial class ModPaneVM(
     [NotifyPropertyChangedFor(nameof(IsNotReadOnly))]
     public partial bool IsReadOnly { get; set; } = true;
 
-    [ObservableProperty] public partial bool IsEditingModName { get; set; }
+    [ObservableProperty]
+    public partial bool IsEditingModName { get; set; }
 
     public bool IsNotReadOnly => !IsReadOnly;
 
@@ -58,7 +60,8 @@ public sealed partial class ModPaneVM(
     [MemberNotNullWhen(true, nameof(_loadedModId), nameof(_loadedMod))]
     public bool IsModLoaded => _loadedModId != null && ModModel.IsLoaded && _loadedMod != null;
 
-    [ObservableProperty] public partial ModPaneFieldsVm ModModel { get; set; } = new();
+    [ObservableProperty]
+    public partial ModPaneFieldsVm ModModel { get; set; } = new();
 
 
     public bool QueueLoadMod(Guid? modId, bool force = false) => _channel.Writer.TryWrite(new LoadModMessage { ModId = modId, Force = force });
@@ -102,7 +105,7 @@ public sealed partial class ModPaneVM(
             }
             catch (Exception e)
             {
-                _notificationService.ShowNotification("Error loading mod", e.Message, null);
+                NotificationManager.ShowNotification("Error loading mod", e.Message, null);
             }
         }
     }
@@ -114,7 +117,7 @@ public sealed partial class ModPaneVM(
 
         var modPaneData = await Task.Run(async () =>
         {
-            var modEntry = _skinManagerService.GetModEntryById(modId);
+            var modEntry = SkinManagerService.GetModEntryById(modId);
             if (modEntry == null)
                 return null;
 
@@ -138,7 +141,7 @@ public sealed partial class ModPaneVM(
             }
             catch (Exception e)
             {
-                _notificationService.ShowNotification($"Failed to load keyswaps for mod {mod.GetDisplayName()}", e.Message, null);
+                NotificationManager.ShowNotification($"Failed to load keyswaps for mod {mod.GetDisplayName()}", e.Message, null);
             }
 
             return new { modEntry, modSettings, keySwaps };
@@ -210,7 +213,7 @@ public sealed partial class ModPaneVM(
         }
         catch (Exception e)
         {
-            _logger.Warning(e, "Failed to dispose of load mod lock");
+            Logger.LogWarning(e, "Failed to dispose of load mod lock");
         }
     }
 
@@ -223,7 +226,8 @@ public sealed partial class ModPaneVM(
     [RelayCommand(CanExecute = nameof(CanSetModIniFile))]
     private async Task SetModIniFileAsync()
     {
-        if (!IsModLoaded) return;
+        if (!IsModLoaded)
+            return;
         try
         {
             var modFolderPath = _loadedMod.Mod.FullPath;
@@ -232,11 +236,11 @@ public sealed partial class ModPaneVM(
             dataPackage.SetText(modFolderPath);
             Clipboard.SetContent(dataPackage);
 
-            _notificationService.ShowNotification("Mod folder path copied to clipboard", "", TimeSpan.FromSeconds(3));
+            NotificationManager.ShowNotification("Mod folder path copied to clipboard", "", TimeSpan.FromSeconds(3));
         }
         catch (Exception e)
         {
-            _logger.Error(e, "An error occured while trying to copy mod folder path to clipboard when setting .ini");
+            Logger.LogError(e, "An error occured while trying to copy mod folder path to clipboard when setting .ini");
         }
 
 
@@ -250,15 +254,15 @@ public sealed partial class ModPaneVM(
 
         if (file is null)
         {
-            _logger.Debug("User cancelled file picker.");
+            Logger.LogDebug("User cancelled file picker.");
             return;
         }
 
-        var result = await Task.Run(() => _modSettingsService.SetModIniAsync(_loadedMod.Id, file.Path));
+        var result = await Task.Run(() => ModSettingsService.SetModIniAsync(_loadedMod.Id, file.Path));
 
 
         if (result.Notification is not null)
-            _notificationService.ShowNotification(result.Notification);
+            NotificationManager.ShowNotification(result.Notification);
 
         _loadedMod.Mod.ClearCache();
 
@@ -273,15 +277,16 @@ public sealed partial class ModPaneVM(
     {
         await CommandWrapper(async () =>
         {
-            if (!IsModLoaded) return;
+            if (!IsModLoaded)
+                return;
 
             var autoDetect = ModModel.IgnoreMergedIni;
             var result = await Task.Run(() =>
-                _modSettingsService.SetModIniAsync(_loadedModId.Value, string.Empty, autoDetect), _cancellationToken);
+                ModSettingsService.SetModIniAsync(_loadedModId.Value, string.Empty, autoDetect), _cancellationToken);
 
 
             if (result.Notification is not null)
-                _notificationService.ShowNotification(result.Notification);
+                NotificationManager.ShowNotification(result.Notification);
 
             _loadedMod.Mod.ClearCache();
 
@@ -295,7 +300,8 @@ public sealed partial class ModPaneVM(
     [RelayCommand(CanExecute = nameof(CanPickImageUri))]
     private async Task PickImageUriAsync()
     {
-        if (!IsModLoaded) return;
+        if (!IsModLoaded)
+            return;
         var filePicker = new FileOpenPicker();
         filePicker.CommitButtonText = "Set Image";
         filePicker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
@@ -309,7 +315,8 @@ public sealed partial class ModPaneVM(
 
         var file = await filePicker.PickSingleFileAsync();
 
-        if (file == null) return;
+        if (file == null)
+            return;
         var imageUri = new Uri(file.Path);
         ModModel.ImageUri = imageUri;
     }
@@ -321,21 +328,22 @@ public sealed partial class ModPaneVM(
     {
         await CommandWrapper(async () =>
         {
-            if (!IsModLoaded) return;
+            if (!IsModLoaded)
+                return;
 
-            var clipboardHasValidImageResult = await _imageHandlerService.ClipboardContainsImageAsync();
+            var clipboardHasValidImageResult = await ImageHandler.ClipboardContainsImageAsync();
 
             if (!clipboardHasValidImageResult.Result)
             {
-                _notificationService.ShowNotification("Clipboard does not contain a valid image", "", null);
+                NotificationManager.ShowNotification("Clipboard does not contain a valid image", "", null);
                 return;
             }
 
-            var imagePath = await _imageHandlerService.GetImageFromClipboardAsync(clipboardHasValidImageResult.DataPackage);
+            var imagePath = await ImageHandler.GetImageFromClipboardAsync(clipboardHasValidImageResult.DataPackage);
 
             if (imagePath == null)
             {
-                _notificationService.ShowNotification("Could not retrieve image from clipboard", "", null);
+                NotificationManager.ShowNotification("Could not retrieve image from clipboard", "", null);
                 return;
             }
 
@@ -368,7 +376,8 @@ public sealed partial class ModPaneVM(
     [RelayCommand(CanExecute = nameof(CanClearImage))]
     private void ClearImage()
     {
-        if (!IsModLoaded) return;
+        if (!IsModLoaded)
+            return;
         ModModel.ImageUri = ImageHandlerService.StaticPlaceholderImageUri;
     }
 
@@ -379,7 +388,8 @@ public sealed partial class ModPaneVM(
     {
         await CommandWrapper(async () =>
         {
-            if (!CanSaveModSettings()) return;
+            if (!CanSaveModSettings())
+                return;
 
             var existingModSettings = await _loadedMod!.Mod.Settings.ReadSettingsAsync();
 
@@ -401,7 +411,7 @@ public sealed partial class ModPaneVM(
             {
                 if (updateRequest.AnyUpdates)
                 {
-                    result = await _modSettingsService.SaveSettingsAsync(_loadedModId.Value, updateRequest).ConfigureAwait(false);
+                    result = await ModSettingsService.SaveSettingsAsync(_loadedModId!.Value, updateRequest).ConfigureAwait(false);
                 }
 
                 if (!_loadedMod.Mod.Settings.HasMergedIni && !ModModel.KeySwaps.Any()
@@ -438,15 +448,15 @@ public sealed partial class ModPaneVM(
                 catch (Exception e)
                 {
                     savingKeySwapException = e;
-                    _logger.Error(e, "An error occured trying to save keyswaps for mod {ModPath}", _loadedMod.Mod.FullPath);
+                    Logger.LogError(e, "An error occured trying to save keyswaps for mod {ModPath}", _loadedMod.Mod.FullPath);
                 }
             });
 
             if (result?.Notification is not null && savingKeySwapException is null)
-                _notificationService.ShowNotification(result.Notification);
+                NotificationManager.ShowNotification(result.Notification);
 
             if (savingKeySwapException is not null)
-                _notificationService.ShowNotification("Failed to save key swaps", savingKeySwapException.Message, null);
+                NotificationManager.ShowNotification("Failed to save key swaps", savingKeySwapException.Message, null);
 
             _cancellationToken.ThrowIfCancellationRequested();
 
@@ -463,7 +473,8 @@ public sealed partial class ModPaneVM(
     {
         await CommandWrapper(async () =>
         {
-            if (!IsModLoaded) return;
+            if (!IsModLoaded)
+                return;
             await Windows.System.Launcher.LaunchFolderAsync(
                 await StorageFolder.GetFolderFromPathAsync(_loadedMod.Mod.FullPath));
         }).ConfigureAwait(false);
@@ -497,7 +508,7 @@ public sealed partial class ModPaneVM(
     {
         await CommandWrapper(async () =>
         {
-            var image = await _imageHandlerService.DownloadImageAsync(uri, _cancellationToken);
+            var image = await ImageHandler.DownloadImageAsync(uri, _cancellationToken);
             ModModel.ImageUri = new Uri(image.Path);
         }, true, useDefaultExceptionHandler: true).ConfigureAwait(false);
     }
@@ -553,12 +564,13 @@ public sealed partial class ModPaneVM(
         {
             if (useDefaultExceptionHandler)
             {
-                _logger.Error(e, "An error occured while executing command {CommandName}", commandName);
-                _notificationService.ShowNotification($"An error occured running command {commandName}", e.Message, null);
+                Logger.LogError(e, "An error occured while executing command {CommandName}", commandName);
+                NotificationManager.ShowNotification($"An error occured running command {commandName}", e.Message, null);
                 return;
             }
 
-            if (uncaughtErrorHandler is null) throw;
+            if (uncaughtErrorHandler is null)
+                throw;
 
             var ex = ExceptionDispatchInfo.Capture(e);
             uncaughtErrorHandler(ex.SourceException);
@@ -613,16 +625,22 @@ public partial class ModPaneFieldsVm : ObservableObject
     public bool IsLoaded { get; private init; }
     public ModPaneFieldsVm? UnchangedValue { get; private init; }
 
-    [ObservableProperty] public partial bool IsEnabled { get; set; }
-    [ObservableProperty] public partial Uri ImageUri { get; set; } = ImageHandlerService.StaticPlaceholderImageUri;
+    [ObservableProperty]
+    public partial bool IsEnabled { get; set; }
+    [ObservableProperty]
+    public partial Uri ImageUri { get; set; } = ImageHandlerService.StaticPlaceholderImageUri;
     public bool IsImageUriChanged => ImageUri != UnchangedValue?.ImageUri;
-    [ObservableProperty] public partial string ModDisplayName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModDisplayName { get; set; } = string.Empty;
     public bool IsModDisplayNameChanged => ModDisplayName != UnchangedValue?.ModDisplayName;
-    [ObservableProperty] public partial string ModUrl { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModUrl { get; set; } = string.Empty;
     public bool IsModUrlChanged => ModUrl != UnchangedValue?.ModUrl;
-    [ObservableProperty] public partial string? ModIniPath { get; set; } = null;
+    [ObservableProperty]
+    public partial string? ModIniPath { get; set; } = null;
     public bool IsModIniPathChanged => ModIniPath != UnchangedValue?.ModIniPath;
-    [ObservableProperty] public partial bool IgnoreMergedIni { get; set; } = true;
+    [ObservableProperty]
+    public partial bool IgnoreMergedIni { get; set; } = true;
     public bool IsIgnoreMergedIniChanged => IgnoreMergedIni != UnchangedValue?.IgnoreMergedIni;
 
     public ObservableCollection<ModPaneFieldsKeySwapVm> KeySwaps { get; } = new();
@@ -730,11 +748,17 @@ public partial class ModPaneFieldsVm : ObservableObject
 [DebuggerDisplay("Section: {_sectionKey} - {_forwardHotkey} - {_backwardHotkey}")]
 public partial class ModPaneFieldsKeySwapVm : ObservableObject
 {
-    [ObservableProperty] public partial string SectionKey { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SectionKey { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string? Condition { get; set; }
-    [ObservableProperty] public partial string? ForwardHotkey { get; set; }
-    [ObservableProperty] public partial string? BackwardHotkey { get; set; }
-    [ObservableProperty] public partial string? Type { get; set; }
-    [ObservableProperty] public partial string VariationsCount { get; set; } = "Unknown";
+    [ObservableProperty]
+    public partial string? Condition { get; set; }
+    [ObservableProperty]
+    public partial string? ForwardHotkey { get; set; }
+    [ObservableProperty]
+    public partial string? BackwardHotkey { get; set; }
+    [ObservableProperty]
+    public partial string? Type { get; set; }
+    [ObservableProperty]
+    public partial string VariationsCount { get; set; } = "Unknown";
 }

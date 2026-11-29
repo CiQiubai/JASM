@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.WinUI.Animations;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Contracts.ViewModels;
@@ -9,6 +8,7 @@ using GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services;
 
@@ -196,7 +196,7 @@ public class NavigationService : INavigationService
     public void SetListDataItemForNextConnectedAnimation(object item)
     {
         if (item != null!) // Trying to fix an argument null exception
-            Frame.SetListDataItemForNextConnectedAnimation(item);
+            Frame?.SetListDataItemForNextConnectedAnimation(item);
     }
 
     public void ClearBackStack(int amountToClear = -1, bool clearFromMostRecent = true)

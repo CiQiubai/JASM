@@ -11,7 +11,8 @@ public sealed partial class ModSelector : Page, IDisposable
 {
     public event EventHandler? CloseRequested;
 
-    public ModSelectorViewModel ViewModel { get; } = App.GetService<ModSelectorViewModel>();
+    [Inject]
+    public partial ModSelectorViewModel ViewModel { get; }
 
     private CancellationTokenSource _cancellationTokenSource = new();
 
@@ -23,7 +24,7 @@ public sealed partial class ModSelector : Page, IDisposable
 
         Loading += (_, _) =>
         {
-            ViewModel.InitializeAsync(options, DispatcherQueue, _taskCompletionSource,
+            _ = ViewModel.InitializeAsync(options, DispatcherQueue, _taskCompletionSource,
                 cancellationToken: _cancellationTokenSource.Token);
         };
         ViewModel.CloseRequested += (_, _) => { CloseRequested?.Invoke(this, EventArgs.Empty); };
@@ -40,7 +41,8 @@ public sealed partial class ModSelector : Page, IDisposable
     {
         CancellationTokenSource? cts = _cancellationTokenSource;
         _cancellationTokenSource = null!;
-        if (cts is null) return;
+        if (cts is null)
+            return;
         cts.Cancel();
         cts.Dispose();
         if (!_taskCompletionSource.Task.IsCompleted)
@@ -62,7 +64,8 @@ public sealed partial class ModSelector : Page, IDisposable
 
     private void TextBox_OnTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (sender is not TextBox textBox) return;
+        if (sender is not TextBox textBox)
+            return;
 
         ViewModel.SearchTextChanged(textBox.Text);
     }

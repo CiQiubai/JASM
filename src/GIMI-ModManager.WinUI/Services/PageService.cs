@@ -14,6 +14,7 @@ namespace GIMI_ModManager.WinUI.Services;
 public class PageService : IPageService
 {
     private readonly Dictionary<string, Type> _pages = new();
+    private readonly Lock _pagesLock = new();
 
     public PageService()
     {
@@ -40,7 +41,7 @@ public class PageService : IPageService
     public Type GetPageType(string key)
     {
         Type? pageType;
-        lock (_pages)
+        lock (_pagesLock)
         {
             if (!_pages.TryGetValue(key, out pageType))
             {
@@ -55,7 +56,7 @@ public class PageService : IPageService
         where VM : ObservableObject
         where V : Page
     {
-        lock (_pages)
+        lock (_pagesLock)
         {
             var key = typeof(VM).FullName!;
             if (_pages.ContainsKey(key))

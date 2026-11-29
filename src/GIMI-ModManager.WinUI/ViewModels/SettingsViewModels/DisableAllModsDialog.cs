@@ -1,21 +1,26 @@
-﻿using System.Text;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Serilog;
+using System.Text;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
-public class DisableAllModsDialog
+public partial class DisableAllModsDialog
 {
-    private readonly ISkinManagerService _skinManagerService = App.GetService<ISkinManagerService>();
-    private readonly IGameService _gameService = App.GetService<IGameService>();
-    private readonly NotificationManager _notificationManager = App.GetService<NotificationManager>();
-    private readonly IWindowManagerService _windowManagerService = App.GetService<IWindowManagerService>();
-    private readonly ILogger _logger = App.GetService<ILogger>().ForContext<DisableAllModsDialog>();
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ILogger<DisableAllModsDialog> Logger { get; set; }
 
     public async Task ShowDialogAsync()
     {
@@ -28,7 +33,7 @@ public class DisableAllModsDialog
         };
 
 
-        var categories = _gameService.GetCategories();
+        var categories = GameService.GetCategories();
 
         var stackPanel = new StackPanel();
 
@@ -63,7 +68,7 @@ public class DisableAllModsDialog
 
         dialog.Content = stackPanel;
 
-        var result = await _windowManagerService.ShowDialogAsync(dialog);
+        var result = await WindowManagerService.ShowDialogAsync(dialog);
 
 
         if (result != ContentDialogResult.Primary)
@@ -80,13 +85,13 @@ public class DisableAllModsDialog
 
         if (selectedCategories.Count == 0)
         {
-            _notificationManager.ShowNotification("No categories selected", "No categories were selected to disable mods.",
+            NotificationManager.ShowNotification("No categories selected", "No categories were selected to disable mods.",
                 TimeSpan.FromSeconds(5));
             return;
         }
 
 
-        var modLists = _skinManagerService.CharacterModLists.Where(m => selectedCategories.Contains(m.Character.ModCategory)).ToList();
+        var modLists = SkinManagerService.CharacterModLists.Where(m => selectedCategories.Contains(m.Character.ModCategory)).ToList();
 
         var modListDisableTask = new List<Task<List<string>>>();
 
@@ -105,7 +110,7 @@ public class DisableAllModsDialog
                     }
                     catch (Exception e)
                     {
-                        _logger.Error(e, "Error while disabling mod.");
+                        Logger.LogError(e, "Error while disabling mod.");
                         errors.Add($"{modEntry.Mod.FullPath}: {e.Message}");
                     }
                 }
@@ -121,7 +126,7 @@ public class DisableAllModsDialog
 
         if (errors.Length == 0)
         {
-            _notificationManager.ShowNotification("Mods disabled",
+            NotificationManager.ShowNotification("Mods disabled",
                 $"All tracked mods have been disabled for the selected categories: {string.Join(',', selectedCategories.Select(c => c.DisplayNamePlural))}",
                 TimeSpan.FromSeconds(5));
             return;
@@ -137,6 +142,6 @@ public class DisableAllModsDialog
         }
 
 
-        _notificationManager.ShowNotification("Errors while disabling mods", sb.ToString(), TimeSpan.FromSeconds(10));
+        NotificationManager.ShowNotification("Errors while disabling mods", sb.ToString(), TimeSpan.FromSeconds(10));
     }
 }

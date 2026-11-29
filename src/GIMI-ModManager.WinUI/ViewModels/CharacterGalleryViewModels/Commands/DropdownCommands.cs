@@ -1,13 +1,9 @@
-﻿using Windows.System;
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Helpers;
-using Microsoft.UI.Xaml.Controls;
-using GIMI_ModManager.WinUI.Services.Notifications;
-using Windows.Storage;
-using GIMI_ModManager.WinUI.Services;
-using GIMI_ModManager.WinUI.Contracts.Services;
-using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Models.Settings;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml.Controls;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
@@ -36,7 +32,7 @@ public partial class CharacterGalleryViewModel
     /// </summary>
     private async Task<(ContentDialogResult, bool)> PromptDeleteDialog(ModGridItemVm vm)
     {
-        var windowManager = App.GetService<IWindowManagerService>();
+        var windowManager = WindowManagerService;
 
         var doNotAskAgainCheckBox = new CheckBox()
         {
@@ -75,11 +71,12 @@ public partial class CharacterGalleryViewModel
     [RelayCommand(CanExecute = nameof(CanOpenModFolder))]
     private async Task DeleteMod(ModGridItemVm vm)
     {
-        if (_modList is null) { return; }
+        if (_modList is null)
+        { return; }
 
-        var notificationManager = App.GetService<NotificationManager>();
+        var notificationManager = NotificationManager;
         var settings =
-            await _localSettingsService
+            await LocalSettingsService
                 .ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
 
         if (settings.CanDeleteDialogPrompt)
@@ -88,7 +85,7 @@ public partial class CharacterGalleryViewModel
             if (doNotAskAgainChecked)
             {
                 settings.CanDeleteDialogPrompt = false;
-                await _localSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
+                await LocalSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
             }
 
             if (result != ContentDialogResult.Primary)
@@ -104,7 +101,7 @@ public partial class CharacterGalleryViewModel
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to delete mod");
+            Logger.LogError(e, "Failed to delete mod");
             notificationManager.ShowNotification("Failed to delete mod", e.Message, TimeSpan.FromSeconds(10));
             return;
         }

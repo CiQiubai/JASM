@@ -1,17 +1,20 @@
-﻿using System.Text;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System.Text;
 using NotificationManager = GIMI_ModManager.WinUI.Services.Notifications.NotificationManager;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
-internal class ClearEmptyFoldersDialog
+internal partial class ClearEmptyFoldersDialog
 {
-    private readonly ISkinManagerService _skinManagerService = App.GetService<ISkinManagerService>();
-    private readonly NotificationManager _notificationManager = App.GetService<NotificationManager>();
-    private readonly IWindowManagerService _windowManagerService = App.GetService<IWindowManagerService>();
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
 
     public async Task ShowDialogAsync()
@@ -34,11 +37,11 @@ internal class ClearEmptyFoldersDialog
         };
 
 
-        var result = await _windowManagerService.ShowDialogAsync(dialog);
+        var result = await WindowManagerService.ShowDialogAsync(dialog);
 
         if (result == ContentDialogResult.Primary)
         {
-            var deletedFolders = await Task.Run(() => _skinManagerService.CleanCharacterFolders());
+            var deletedFolders = await Task.Run(() => SkinManagerService.CleanCharacterFolders());
             var sb = new StringBuilder();
             sb.AppendLine("Deleted folders:");
             foreach (var folder in deletedFolders)
@@ -48,7 +51,7 @@ internal class ClearEmptyFoldersDialog
 
             var message = sb.ToString();
 
-            _notificationManager.ShowNotification("Empty folders deleted", message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Empty folders deleted", message, TimeSpan.FromSeconds(5));
         }
     }
 }

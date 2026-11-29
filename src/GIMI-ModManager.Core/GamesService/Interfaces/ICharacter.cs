@@ -10,7 +10,6 @@ public interface ICharacter : IRarity, IDateSupport, IModdableObject, IEquatable
     /// <summary>
     /// Unmodified version of the character.
     /// </summary>
-    [Newtonsoft.Json.JsonIgnore]
     [JsonIgnore]
     public ICharacter DefaultCharacter { get; }
 

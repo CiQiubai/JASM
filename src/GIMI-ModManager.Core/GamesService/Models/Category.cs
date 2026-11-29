@@ -25,15 +25,19 @@ public class Category : ICategory
 
     public bool Equals(ICategory? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalName.Equals(other.InternalName);
     }
 
     public bool Equals(INameable? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalName.Equals(other.InternalName);
     }
 

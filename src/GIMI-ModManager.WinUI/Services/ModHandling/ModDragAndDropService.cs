@@ -1,18 +1,20 @@
-﻿using Windows.Storage;
-using Windows.Win32;
-using Windows.Win32.Media.Audio;
-using GIMI_ModManager.Core.Contracts.Entities;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Views;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using Windows.Storage;
+using Windows.Win32;
+using Windows.Win32.Media.Audio;
 using static GIMI_ModManager.WinUI.Services.ModHandling.ModDragAndDropService.DragAndDropFinishedArgs;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public class ModDragAndDropService
+public partial class ModDragAndDropService
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<ModDragAndDropService> Logger { get; set; }
+
     private readonly ModInstallerService _modInstallerService;
     private readonly IWindowManagerService _windowManagerService;
 
@@ -21,13 +23,12 @@ public class ModDragAndDropService
 
     public event EventHandler<DragAndDropFinishedArgs>? DragAndDropFinished;
 
-    public ModDragAndDropService(ILogger logger, Notifications.NotificationManager notificationManager,
+    public ModDragAndDropService(Notifications.NotificationManager notificationManager,
         ModInstallerService modInstallerService, IWindowManagerService windowManagerService)
     {
         _notificationManager = notificationManager;
         _modInstallerService = modInstallerService;
         _windowManagerService = windowManagerService;
-        _logger = logger.ForContext<ModDragAndDropService>();
     }
 
     // Drag and drop directly from 7zip is REALLY STRANGE, I don't know why 7zip 'usually' deletes the files before we can copy them
@@ -38,7 +39,7 @@ public class ModDragAndDropService
     {
         if (storageItems is null || !storageItems.Any())
         {
-            _logger.Warning("Drag and drop files called with null/0 storage items.");
+            Logger.LogWarning("Drag and drop files called with null/0 storage items.");
             return null;
         }
 
@@ -82,7 +83,7 @@ public class ModDragAndDropService
 
         if (storageItem is not StorageFolder sourceFolder)
         {
-            _logger.Information("Unknown storage item type from drop: {StorageItemType}", storageItem.GetType());
+            Logger.LogInformation("Unknown storage item type from drop: {StorageItemType}", storageItem?.GetType());
             return null;
         }
 
@@ -91,9 +92,8 @@ public class ModDragAndDropService
         destDirectoryInfo = new DirectoryInfo(Path.Combine(destDirectoryInfo.FullName, storageItem.Name));
 
 
-        _logger.Debug("Source destination folder for drag and drop: {Source}", sourceFolder.Path);
-        _logger.Debug("Copying folder {FolderName} to {DestinationFolder}", sourceFolder.Path,
-            destDirectoryInfo.FullName);
+        Logger.LogDebug("Source destination folder for drag and drop: {Source}", sourceFolder.Path);
+        Logger.LogDebug("Copying folder {FolderName} to {DestinationFolder}", sourceFolder.Path, destDirectoryInfo.FullName);
 
 
         var sourceFolderPath = sourceFolder.Path;
@@ -101,7 +101,7 @@ public class ModDragAndDropService
 
         if (sourceFolderPath is null)
         {
-            _logger.Warning("Source folder path is null, skipping.");
+            Logger.LogWarning("Source folder path is null, skipping.");
             return null;
         }
 
@@ -167,10 +167,10 @@ public class ModDragAndDropService
         // Copy files
         foreach (var file in sourceDir.GetFiles())
         {
-            _logger.Debug("Copying file {FileName} to {DestinationFolder}", file.FullName, destinationFolder.Path);
+            Logger.LogDebug("Copying file {FileName} to {DestinationFolder}", file.FullName, destinationFolder.Path);
             if (!File.Exists(file.FullName))
             {
-                _logger.Warning("File {FileName} does not exist.", file.FullName);
+                Logger.LogWarning("File {FileName} does not exist.", file.FullName);
                 continue;
             }
 
@@ -180,11 +180,11 @@ public class ModDragAndDropService
 
         foreach (var subFolder in sourceDir.GetDirectories())
         {
-            _logger.Debug("Copying subfolder {SubFolderName} to {DestinationFolder}", subFolder.FullName,
+            Logger.LogDebug("Copying subfolder {SubFolderName} to {DestinationFolder}", subFolder.FullName,
                 destinationFolder.Path);
             if (!Directory.Exists(subFolder.FullName))
             {
-                _logger.Warning("Subfolder {SubFolderName} does not exist.", subFolder.FullName);
+                Logger.LogWarning("Subfolder {SubFolderName} does not exist.", subFolder.FullName);
                 continue;
             }
 

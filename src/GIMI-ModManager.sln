@@ -19,6 +19,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JASM.AutoUpdater", "JASM.Au
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JASM.Benchmark", "Tools\JASM.Benchmark\JASM.Benchmark.csproj", "{5C8021B3-A96D-492C-81FE-3E04FE80D239}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JASM.SourceGenerators", "JASM.SourceGenerators\JASM.SourceGenerators.csproj", "{EDD93A09-F124-4614-9676-68C2826291C1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -137,6 +139,22 @@ Global
 		{5C8021B3-A96D-492C-81FE-3E04FE80D239}.Release|x64.Build.0 = Release|Any CPU
 		{5C8021B3-A96D-492C-81FE-3E04FE80D239}.Release|x86.ActiveCfg = Release|Any CPU
 		{5C8021B3-A96D-492C-81FE-3E04FE80D239}.Release|x86.Build.0 = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|arm64.ActiveCfg = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|arm64.Build.0 = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|x64.Build.0 = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Debug|x86.Build.0 = Debug|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|arm64.ActiveCfg = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|arm64.Build.0 = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|x64.ActiveCfg = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|x64.Build.0 = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|x86.ActiveCfg = Release|Any CPU
+		{EDD93A09-F124-4614-9676-68C2826291C1}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-using System.Reflection;
-using CommunityToolkit.WinUI;
+﻿using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.WinUI.Contracts.Services;
@@ -8,15 +6,16 @@ using GIMI_ModManager.WinUI.Models.Settings;
 using GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
-using Serilog;
+using System.Diagnostics;
+using System.Reflection;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement;
 
-public class LifeCycleService(
-    ILogger logger,
+public partial class LifeCycleService(
     NotificationManager notificationManager,
     ILocalSettingsService localSettingsService,
     ModNotificationManager modNotificationManager,
@@ -25,7 +24,9 @@ public class LifeCycleService(
     ModUpdateAvailableChecker modUpdateAvailableChecker,
     CommandService commandService)
 {
-    private readonly ILogger _logger = logger.ForContext<LifeCycleService>();
+    [Inject]
+    public partial ILogger<LifeCycleService> Logger { get; set; }
+
     private readonly NotificationManager _notificationManager = notificationManager;
     private readonly ILocalSettingsService _localSettingsService = localSettingsService;
     private ModNotificationManager _modNotificationManager = modNotificationManager;
@@ -48,7 +49,7 @@ public class LifeCycleService(
         await StartShutdownAsync(false);
         if (postShutdownLogic is not null)
             await postShutdownLogic();
-        _logger.Debug("Restarting app with args: {Args}", args);
+        Logger.LogDebug("Restarting app with args: {Args}", args);
         var error = AppInstance.Restart(args);
 
 
@@ -64,11 +65,11 @@ public class LifeCycleService(
 
         if (!useLegacyRestartOnError)
         {
-            _logger.Error("Error restarting app: {Error}", error);
+            Logger.LogError("Error restarting app: {Error}", error);
             return;
         }
 
-        _logger.Warning("Error restarting app: {Error}. Falling back to legacy restart method", error);
+        Logger.LogWarning("Error restarting app: {Error}. Falling back to legacy restart method", error);
         await Task.Delay(1);
         await LegacyRestartAsync(args).ConfigureAwait(false);
     }
@@ -88,12 +89,12 @@ public class LifeCycleService(
         {
             exePath = Environment.ProcessPath;
             exePath = Path.ChangeExtension(exePath, ".exe");
-            _logger.Debug("Restarting from process path: {ExePath}", exePath);
+            Logger.LogDebug("Restarting from process path: {ExePath}", exePath);
         }
 
         if (exePath.IsNullOrEmpty() || !File.Exists(exePath))
         {
-            _logger.Error("Unable to find exe path at {ExePath}. Shutting down...", exePath);
+            Logger.LogError("Unable to find exe path at {ExePath}. Shutting down...", exePath);
             Application.Current.Exit();
             return;
         }
@@ -109,7 +110,7 @@ public class LifeCycleService(
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error restarting app");
+            Logger.LogError(e, "Error restarting app");
             _notificationManager.ShowNotification("Error restarting app", "Please restart manually",
                 TimeSpan.FromSeconds(4));
             await Task.Delay(TimeSpan.FromSeconds(3));
@@ -137,14 +138,16 @@ public class LifeCycleService(
             var currentProcess = Process.GetCurrentProcess();
             var processes = Process.GetProcessesByName(currentProcess.ProcessName);
 
-            if (processes.Length <= 1) return null;
+            if (processes.Length <= 1)
+                return null;
 
             var currentProcessId = currentProcess.Id;
             var currentProcessName = currentProcess.ProcessName;
 
             foreach (var process in processes)
             {
-                if (process.Id == currentProcessId) continue;
+                if (process.Id == currentProcessId)
+                    continue;
 
                 var processName = process.ProcessName;
 
@@ -155,7 +158,7 @@ public class LifeCycleService(
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error checking for other instances of the app");
+            Logger.LogError(e, "Error checking for other instances of the app");
             return null;
         }
 
@@ -172,14 +175,14 @@ public class LifeCycleService(
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error during shutdown cleanup");
+            Logger.LogError(e, "Error during shutdown cleanup");
         }
         finally
         {
             App.ShutdownComplete = true;
             if (shutdown)
             {
-                _logger.Debug("Shutting down application...");
+                Logger.LogDebug("Shutting down application...");
 
                 App.MainWindow.DispatcherQueue.TryEnqueue(() =>
                 {
@@ -192,17 +195,17 @@ public class LifeCycleService(
 
     private async Task ShutdownCleanupAsync()
     {
-        _logger.Debug("JASM starting shutdown cleanup...");
+        Logger.LogDebug("JASM starting shutdown cleanup...");
 
         if (App.OverrideShutdown)
         {
-            _logger.Information("Shutdown override enabled, skipping shutdown...");
-            _logger.Information("Shutdown override will be disabled in at most 1 second.");
+            Logger.LogInformation("Shutdown override enabled, skipping shutdown...");
+            Logger.LogInformation("Shutdown override will be disabled in at most 1 second.");
             await Task.Run(async () =>
             {
                 await Task.Delay(500);
                 App.OverrideShutdown = false;
-                _logger.Information("Shutdown override disabled.");
+                Logger.LogInformation("Shutdown override disabled.");
             });
             await StartShutdownAsync();
         }
@@ -216,7 +219,7 @@ public class LifeCycleService(
             _modUpdateAvailableChecker.CancelAndStop();
             _updateChecker.CancelAndStop();
             _notificationManager.CancelAndStop();
-            commandService.Cleanup();
+            _commandService.Cleanup();
         });
 
         await notificationCleanupTask;
@@ -242,7 +245,7 @@ public class LifeCycleService(
             if (tmpDir.Exists)
             {
                 tmpDir.Refresh();
-                _logger.Debug("Deleting temporary directory: {Path}", tmpDir.FullName);
+                Logger.LogDebug("Deleting temporary directory: {Path}", tmpDir.FullName);
                 try
                 {
                     tmpDir.EnumerateFiles("*", SearchOption.AllDirectories)
@@ -253,7 +256,7 @@ public class LifeCycleService(
                 }
                 catch (Exception e)
                 {
-                    _logger.Warning(e, "Failed to delete temporary directory: {Path}", tmpDir.FullName);
+                    Logger.LogWarning(e, "Failed to delete temporary directory: {Path}", tmpDir.FullName);
                 }
             }
         });
@@ -262,7 +265,7 @@ public class LifeCycleService(
         await tmpDirCleanupTask.ConfigureAwait(false);
 
 
-        _logger.Debug("JASM shutdown cleanup complete.");
+        Logger.LogDebug("JASM shutdown cleanup complete.");
     }
 
     private async Task SaveWindowSettingsAsync()
@@ -306,7 +309,7 @@ public class LifeCycleService(
             yPosition = App.MainWindow.AppWindow.Position.Y;
         }
 
-        _logger.Debug($"Saving Window size: {width}x{height} | IsFullscreen: {isFullScreen}");
+        Logger.LogDebug($"Saving Window size: {width}x{height} | IsFullscreen: {isFullScreen}");
 
         var newWindowSettings = new ScreenSizeSettings(width, height)
         {

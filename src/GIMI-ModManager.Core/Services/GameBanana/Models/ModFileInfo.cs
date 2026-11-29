@@ -1,5 +1,5 @@
-﻿using System.Text.Json.Serialization;
-using GIMI_ModManager.Core.Services.GameBanana.ApiModels;
+﻿using GIMI_ModManager.Core.Services.GameBanana.ApiModels;
+using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.Core.Services.GameBanana.Models;
 
@@ -40,6 +40,7 @@ public class ModFileInfo
     public string FileName { get; init; }
     public string Description { get; init; }
     public DateTime DateAdded { get; init; }
-    [JsonIgnore] public TimeSpan Age => DateTime.Now - DateAdded;
+    [JsonIgnore]
+    public TimeSpan Age => DateTime.Now - DateAdded;
     public string Md5Checksum { get; init; }
 }

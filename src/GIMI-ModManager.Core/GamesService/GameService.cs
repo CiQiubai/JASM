@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using System.Text.Json;
-using FuzzySharp;
+﻿using FuzzySharp;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService.Exceptions;
 using GIMI_ModManager.Core.GamesService.Interfaces;
@@ -9,9 +6,11 @@ using GIMI_ModManager.Core.GamesService.JsonModels;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.GamesService.Requests;
 using GIMI_ModManager.Core.Helpers;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using JsonElement = GIMI_ModManager.Core.GamesService.JsonModels.JsonElement;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
@@ -19,7 +18,12 @@ namespace GIMI_ModManager.Core.GamesService;
 
 public class GameService : IGameService
 {
-    private readonly ILogger _logger;
+    private static readonly ILoggerFactory _loggerFactory =
+        AppContext.GetRequiredService<ILoggerFactory>();
+
+    private static readonly ILogger<GameService> _logger =
+        AppContext.GetRequiredService<ILogger<GameService>>();
+
     private readonly ILanguageLocalizer _localizer;
 
     private InitializationOptions _options = null!;
@@ -61,9 +65,8 @@ public class GameService : IGameService
         WriteIndented = true
     };
 
-    public GameService(ILogger logger, ILanguageLocalizer localizer)
+    public GameService(ILanguageLocalizer localizer)
     {
-        _logger = logger;
         _localizer = localizer;
         _localizer.LanguageChanged += LanguageChangedHandler;
     }
@@ -97,7 +100,8 @@ public class GameService : IGameService
         var settingsDirectory = new DirectoryInfo(options.LocalSettingsDirectory);
         settingsDirectory.Create();
 
-        _gameSettingsManager = new GameSettingsManager(_logger, settingsDirectory);
+        _gameSettingsManager =
+            new GameSettingsManager(settingsDirectory);
 
         await InitializeGameInfoAsync().ConfigureAwait(false);
 
@@ -128,7 +132,7 @@ public class GameService : IGameService
 
     public static async Task<GameInfo?> GetGameInfoAsync(SupportedGames game)
     {
-        var gameAssetDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Games", game.ToString());
+        var gameAssetDir = Path.Combine(System.AppContext.BaseDirectory, "Assets", "Games", game.ToString());
 
         var gameFilePath = Path.Combine(gameAssetDir, "game.json");
 
@@ -148,7 +152,7 @@ public class GameService : IGameService
     {
         if (_initialized)
         {
-            _logger.Warning("GameService is already initialized");
+            _logger.LogWarning("GameService is already initialized");
             return GetAllModdableObjects(GetOnly.Both).Select(x => x.InternalName).ToList();
         }
 
@@ -184,7 +188,7 @@ public class GameService : IGameService
             }
             catch (Exception)
             {
-                _logger.Warning("Error while reading {JsonFile} during PreInitializedReadModObjectsAsync",
+                _logger.LogWarning("Error while reading {JsonFile} during PreInitializedReadModObjectsAsync",
                     jsonFilePath);
             }
         }
@@ -420,13 +424,10 @@ public class GameService : IGameService
         return character;
     }
 
-    private readonly JsonSerializerSettings _jsonCharacterExportSettings = new()
+    private static readonly JsonSerializerOptions _jsonCharacterExportOptions = new()
     {
-        Formatting = Formatting.Indented,
-        TypeNameHandling = TypeNameHandling.Auto,
-        NullValueHandling = NullValueHandling.Ignore,
-        TypeNameAssemblyFormatHandling = TypeNameAssemblyFormatHandling.Simple,
-        Converters = new List<JsonConverter> { new StringEnumConverter() }
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
     public async Task<(string json, ICharacter character)> CreateJsonCharacterExportAsync(CreateCharacterRequest characterRequest)
@@ -500,7 +501,7 @@ public class GameService : IGameService
         if (isValidImage)
             character.ImageUri = character.ImageUri = characterRequest.Image;
 
-        var json = JsonConvert.SerializeObject(jsonCharacter, _jsonCharacterExportSettings);
+        var json = JsonSerializer.Serialize(jsonCharacter, _jsonCharacterExportOptions);
 
         return (json, character);
     }
@@ -521,7 +522,7 @@ public class GameService : IGameService
 
         if (!characterRequest.AnyValuesSet)
         {
-            _logger.Warning("No values were set for editing character {InternalName}", internalName);
+            _logger.LogWarning("No values were set for editing character {InternalName}", internalName);
             return customCharacter;
         }
 
@@ -552,7 +553,7 @@ public class GameService : IGameService
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to edit custom character {InternalName}", internalName);
+            _logger.LogError(e, "Failed to edit custom character {InternalName}", internalName);
             revertsIfError.ForEach(revert => revert());
             throw;
         }
@@ -566,7 +567,7 @@ public class GameService : IGameService
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to update image for custom character {InternalName}", internalName);
+                _logger.LogError(e, "Failed to update image for custom character {InternalName}", internalName);
             }
         }
 
@@ -589,7 +590,7 @@ public class GameService : IGameService
         var result = _characters.Remove(character);
 
         if (!result)
-            _logger.Warning("Failed to remove character {InternalName} from internal GameService list", internalName);
+            _logger.LogWarning("Failed to remove character {InternalName} from internal GameService list", internalName);
 
         return character;
     }
@@ -613,6 +614,9 @@ public class GameService : IGameService
     public IModdableObject? GetModdableObjectByIdentifier(InternalName? internalName,
         GetOnly getOnlyStatus = GetOnly.Enabled)
     {
+        if (internalName is null)
+            return null;
+
         return GetAllModdableObjects(getOnlyStatus).FirstOrDefault(x => x.InternalNameEquals(internalName));
     }
 
@@ -642,7 +646,8 @@ public class GameService : IGameService
             if (character.Keys.Any(key => key.Equals(searchQuery, StringComparison.CurrentCultureIgnoreCase)))
                 result += 100;
 
-            if (result < minScore) continue;
+            if (result < minScore)
+                continue;
 
             searchResult.Add(character, result);
         }
@@ -672,7 +677,8 @@ public class GameService : IGameService
         {
             var result = GetBaseSearchResult(searchQuery, moddableObject);
 
-            if (result < minScore) continue;
+            if (result < minScore)
+                continue;
 
             searchResult.Add(moddableObject, result);
         }
@@ -699,9 +705,11 @@ public class GameService : IGameService
             sameStartChars = 0;
             foreach (var @char in searchQuery)
             {
-                if (name.ElementAtOrDefault(sameStartChars) == default(char)) continue;
+                if (name.ElementAtOrDefault(sameStartChars) == default(char))
+                    continue;
 
-                if (name[sameStartChars] != @char) continue;
+                if (name[sameStartChars] != @char)
+                    continue;
 
                 sameStartChars++;
                 if (sameStartChars > bestResultOfNames)
@@ -723,11 +731,9 @@ public class GameService : IGameService
 
     public List<IRegion> GetRegions() => Regions.AllRegions.ToList();
 
-    [Obsolete($"Use {nameof(GetAllModdableObjectsAsCategory)} instead")]
     public List<ICharacter> GetCharacters(bool includeDisabled = false) =>
         includeDisabled ? _characters.GetOfType(GetOnly.Both).ToList() : _characters.WhereEnabled().ToList();
 
-    [Obsolete($"Use {nameof(GetAllModdableObjectsAsCategory)} instead")]
     public List<ICharacter> GetDisabledCharacters() => _characters.WhereDisabled().ToList();
 
     public List<ICategory> GetCategories() => new(_categories);
@@ -798,7 +804,8 @@ public class GameService : IGameService
 
             _characters.Add(character);
 
-            if (!_options.CharacterSkinsAsCharacters) continue;
+            if (!_options.CharacterSkinsAsCharacters)
+                continue;
 
             foreach (var skin in character.ClearAndReturnSkins())
             {
@@ -821,7 +828,8 @@ public class GameService : IGameService
             var characterOverride = customSettings.CharacterOverrides.FirstOrDefault(x =>
                 x.Key.Equals(character.InternalName.Id, StringComparison.OrdinalIgnoreCase)).Value;
 
-            if (characterOverride is null) continue;
+            if (characterOverride is null)
+                continue;
 
             await MapCustomOverrides(character, characterOverride).ConfigureAwait(false);
 
@@ -851,7 +859,7 @@ public class GameService : IGameService
         if (LanguageOverrideAvailable())
             await MapDisplayNames(npcFileName, _npcs.ToEnumerable()).ConfigureAwait(false);
 
-        if (_npcs.Any())
+        if (_npcs.Count != 0)
             _categories.Add(Category.CreateForNpc());
     }
 
@@ -867,20 +875,20 @@ public class GameService : IGameService
         if (LanguageOverrideAvailable())
             await MapDisplayNames(objectFileName, objects).ConfigureAwait(false);
 
-        if (objects.Any())
+        if (objects.Length != 0)
         {
             _categories.Add(Category.CreateForObjects());
             foreach (var moddableObject in objects)
                 _gameObjects.Add(new GameObject(moddableObject));
         }
         else
-            _logger.Debug("No gameObjects found in {ObjectFileName}", objectFileName);
+            _logger.LogDebug("No gameObjects found in {ObjectFileName}", objectFileName);
     }
 
     //private async Task InitializeGlidersAsync()
     private async Task InitializeWeaponsAsync()
     {
-        if (!Classes.AllClasses.Any())
+        if (Classes.AllClasses.Count == 0)
             throw new InvalidOperationException("Classes must be initialized before weapons");
 
         const string weaponFileName = "weapons.json";
@@ -897,7 +905,7 @@ public class GameService : IGameService
         if (LanguageOverrideAvailable())
             await MapDisplayNames(weaponFileName, _weapons.ToEnumerable()).ConfigureAwait(false);
 
-        if (_weapons.Any())
+        if (_weapons.Count != 0)
             _categories.Add(Category.CreateForWeapons());
     }
     //private async Task InitializeCustomAsync()
@@ -955,7 +963,7 @@ public class GameService : IGameService
                 getGlidersCharacter().InternalName.Equals(internalName) ||
                 getWeaponsCharacter().InternalName.Equals(internalName))
             {
-                _logger.Error("Internal name {InternalName} is reserved for predefined multi mods. However, a custom character was found using it.",
+                _logger.LogError("Internal name {InternalName} is reserved for predefined multi mods. However, a custom character was found using it.",
                     internalName);
                 continue;
             }
@@ -964,7 +972,7 @@ public class GameService : IGameService
 
             if (otherModConflict is not null)
             {
-                _logger.Warning(
+                _logger.LogWarning(
                     "Internal name {InternalName} is used by another moddable object type. However, a custom character was found using it. JASM will prioritize custom character",
                     internalName);
                 _duplicateInternalNames.Add(otherModConflict);
@@ -996,7 +1004,7 @@ public class GameService : IGameService
                 _duplicateInternalNames.Add(existingCharacter);
                 _characters.Remove(existingCharacter);
 
-                _logger.Warning(
+                _logger.LogWarning(
                     "Custom character found with internal name {InternalName}. However a predefined character also exists. JASM will prioritize custom character",
                     internalName);
             }
@@ -1007,7 +1015,7 @@ public class GameService : IGameService
                 .SetRegion(Regions.AllRegions)
                 .SetElement(Elements.AllElements)
                 .SetClass(Classes.AllClasses)
-                .CreateCharacter(imageFolder: _gameSettingsManager.CustomCharacterImageFolder.FullName);
+                .CreateCharacter(imageFolder: _gameSettingsManager._customCharacterImageFolder.FullName);
 
 
             _characters.Add(character);
@@ -1020,7 +1028,7 @@ public class GameService : IGameService
         catch (Exception e)
         {
             Debugger.Break();
-            _logger.Error(e, "Failed to cleanup unused images");
+            _logger.LogError(e, "Failed to cleanup unused images");
         }
     }
 
@@ -1036,7 +1044,7 @@ public class GameService : IGameService
             return false;
 
 
-        return _languageOverrideDirectory.Exists && _languageOverrideDirectory.GetFiles().Any();
+        return _languageOverrideDirectory.Exists && _languageOverrideDirectory.GetFiles().Length != 0;
     }
 
 
@@ -1076,8 +1084,8 @@ public class GameService : IGameService
             Regions = new List<IRegion>(),
             Keys = new[] { "others", "unknown" },
             ImageUri = new Uri(Path.Combine(_assetsDirectory.FullName, "Images", "Characters", "Others.png")),
-            Element = Elements.AllElements.First(),
-            Class = Classes.AllClasses.First(),
+            Element = Elements.AllElements[0],
+            Class = Classes.AllClasses[0],
             IsMultiMod = true
         };
         AddDefaultSkin(character);
@@ -1099,8 +1107,8 @@ public class GameService : IGameService
             Keys = new[] { "gliders", "glider", "wings" },
             ImageUri = new Uri(Path.Combine(_assetsDirectory.FullName, "Images", "Characters",
                 "Gliders.webp")),
-            Element = Elements.AllElements.First(),
-            Class = Classes.AllClasses.First(),
+            Element = Elements.AllElements[0],
+            Class = Classes.AllClasses[0],
             IsMultiMod = true
         };
         AddDefaultSkin(character);
@@ -1122,8 +1130,8 @@ public class GameService : IGameService
             Keys = new[] { "weapon", "claymore", "sword", "polearm", "catalyst", "bow" },
             ImageUri = new Uri(Path.Combine(_assetsDirectory.FullName, "Images", "Characters",
                 "Weapons.webp")),
-            Element = Elements.AllElements.First(),
-            Class = Classes.AllClasses.First(),
+            Element = Elements.AllElements[0],
+            Class = Classes.AllClasses[0],
             IsMultiMod = true
         };
 
@@ -1152,8 +1160,7 @@ public class GameService : IGameService
 
         if (!File.Exists(filePath))
         {
-            _logger.Debug("File {FileName} not found at path: {FilePath}, no translation available", fileName,
-                filePath);
+            _logger.LogDebug("File {FileName} not found at path: {FilePath}, no translation available", fileName, filePath);
             return;
         }
 
@@ -1169,7 +1176,7 @@ public class GameService : IGameService
             var jsonOverride = json.FirstOrDefault(x => nameable.InternalNameEquals(x.InternalName));
             if (jsonOverride is null)
             {
-                _logger.Debug("Nameable {NameableName} not found in {FilePath}", nameable.InternalName, filePath);
+                _logger.LogDebug("Nameable {NameableName} not found in {FilePath}", nameable.InternalName, filePath);
                 continue;
             }
 
@@ -1180,14 +1187,15 @@ public class GameService : IGameService
 
 
             if (nameable is IImageSupport imageSupportedValue && !jsonOverride.Image.IsNullOrEmpty())
-                _logger.Warning("Image override is not implemented");
+                _logger.LogWarning("Image override is not implemented");
 
             if (nameable is ICategory category && !jsonOverride.DisplayNamePlural.IsNullOrEmpty())
             {
                 category.DisplayNamePlural = jsonOverride.DisplayNamePlural;
             }
 
-            if (nameable is not ICharacter character) continue;
+            if (nameable is not ICharacter character)
+                continue;
 
             character.Skins.ForEach(skin =>
             {
@@ -1198,16 +1206,18 @@ public class GameService : IGameService
 
                 if (skinOverride is null)
                 {
-                    _logger.Debug("Skin {SkinName} not found in {FilePath}", skin.InternalName, filePath);
+                    _logger.LogDebug("Skin {SkinName} not found in {FilePath}", skin.InternalName, filePath);
                     return;
                 }
 
-                if (skinOverride.DisplayName.IsNullOrEmpty()) return;
+                if (skinOverride.DisplayName.IsNullOrEmpty())
+                    return;
 
                 skin.DisplayName = skinOverride.DisplayName;
 
-                if (skinOverride.Image.IsNullOrEmpty()) return;
-                _logger.Warning("Image override is not implemented for character skins");
+                if (skinOverride.Image.IsNullOrEmpty())
+                    return;
+                _logger.LogWarning("Image override is not implemented for character skins");
             });
 
             if (jsonOverride.RemoveExistingKeys is not null && jsonOverride.Keys is not null &&
@@ -1220,7 +1230,8 @@ public class GameService : IGameService
 
                 foreach (var jsonOverrideKey in jsonOverride.Keys)
                 {
-                    if (character.Keys.Contains(jsonOverrideKey)) continue;
+                    if (character.Keys.Contains(jsonOverrideKey))
+                        continue;
                     character.Keys.Add(jsonOverrideKey);
                 }
             }
@@ -1261,7 +1272,7 @@ public class GameService : IGameService
         if (!_initialized)
             return;
 
-        _logger.Debug("Language changed to {Language}", _localizer.CurrentLanguage.LanguageCode);
+        _logger.LogDebug("Language changed to {Language}", _localizer.CurrentLanguage.LanguageCode);
 
         _languageOverrideDirectory =
             new DirectoryInfo(Path.Combine(_assetsDirectory.FullName, "Languages",
@@ -1308,7 +1319,7 @@ public class GameService : IGameService
             .Select(y => y.Key)
             .ToList();
 
-        if (duplicates.Any())
+        if (duplicates.Count != 0)
             throw new InvalidOperationException(
                 $"Duplicate internal names found: {string.Join(", ", duplicates)}");
     }
@@ -1318,6 +1329,9 @@ public class Regions
 {
     private readonly List<Region> _regions;
     public IReadOnlyCollection<IRegion> AllRegions => _regions;
+
+    private static readonly ILogger<Regions> _logger =
+        AppContext.GetRequiredService<ILogger<Regions>>();
 
     private Regions(List<Region> regions)
     {
@@ -1346,13 +1360,13 @@ public class Regions
             var regionToOverride = _regions.FirstOrDefault(x => x.InternalName == region.InternalName);
             if (regionToOverride == null)
             {
-                Log.Debug("Region {RegionName} not found in regions list", region.InternalName);
+                _logger.LogDebug("Region {RegionName} not found in regions list", region.InternalName);
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(region.DisplayName))
             {
-                Log.Warning("Region {RegionName} has invalid display name", region.InternalName);
+                _logger.LogWarning("Region {RegionName} has invalid display name", region.InternalName);
                 continue;
             }
 
@@ -1363,11 +1377,11 @@ public class Regions
 
 internal class Classes : BaseMapper<Class>
 {
-    public IReadOnlyList<IGameClass> AllClasses => Values;
+    public IReadOnlyList<IGameClass> AllClasses => _values;
 
     public Classes(string name) : base(name)
     {
-        Values.Add(new Class()
+        _values.Add(new Class()
         {
             DisplayName = "None",
             InternalName = new InternalName("None")
@@ -1377,11 +1391,11 @@ internal class Classes : BaseMapper<Class>
 
 internal class Elements : BaseMapper<Element>
 {
-    public IReadOnlyList<IGameElement> AllElements => Values;
+    public IReadOnlyList<IGameElement> AllElements => _values;
 
     public Elements(string name) : base(name)
     {
-        Values.Add(new Element()
+        _values.Add(new Element()
         {
             DisplayName = "None",
             InternalName = new InternalName("None")
@@ -1392,11 +1406,14 @@ internal class Elements : BaseMapper<Element>
 internal abstract class BaseMapper<T> where T : class, INameable, new()
 {
     public string Name { get; }
-    protected readonly List<T> Values;
+    protected readonly List<T> _values;
+
+    private static readonly ILogger<BaseMapper<T>> _logger =
+        AppContext.GetRequiredService<ILogger<BaseMapper<T>>>();
 
     protected BaseMapper(string name)
     {
-        Values = new List<T>();
+        _values = new List<T>();
         Name = name;
     }
 
@@ -1426,12 +1443,12 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
                     : null;
 
                 if (imageUri is null)
-                    Log.Warning("Image {Image} for {Name} {ElementName} is invalid", element.Image, Name,
+                    _logger.LogWarning("Image {Image} for {Name} {ElementName} is invalid", element.Image, Name,
                         newValue.DisplayName);
 
                 if (!File.Exists(imageUri?.LocalPath ?? string.Empty))
                 {
-                    Log.Debug("Image {Image} for {Name} {ElementName} does not exist", element.Image, Name,
+                    _logger.LogDebug("Image {Image} for {Name} {ElementName} does not exist", element.Image, Name,
                         newValue.DisplayName);
                     return;
                 }
@@ -1439,7 +1456,7 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
                 imageSupport.ImageUri = imageUri;
             }
 
-            Values.Add(newValue);
+            _values.Add(newValue);
         }
     }
 
@@ -1447,16 +1464,16 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
     {
         foreach (var value in overrideValues)
         {
-            var regionToOverride = Values.FirstOrDefault(x => x.InternalName == value.InternalName);
+            var regionToOverride = _values.FirstOrDefault(x => x.InternalName == value.InternalName);
             if (regionToOverride == null)
             {
-                Log.Debug("Region {Name} not found in regions list", Name);
+                _logger.LogDebug("Region {Name} not found in regions list", Name);
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(value.DisplayName))
             {
-                Log.Warning("Region {Name} has invalid display name", Name);
+                _logger.LogWarning("Region {Name} has invalid display name", Name);
                 continue;
             }
 

@@ -36,11 +36,13 @@ public static class IniConfigHelpers
 
     public static string? GetIniValue(string line)
     {
-        if (IsComment(line)) return null;
+        if (IsComment(line))
+            return null;
 
         var split = line.Split('=');
 
-        if (split.Length <= 2) return split.Length != 2 ? null : split[1].Trim();
+        if (split.Length <= 2)
+            return split.Length != 2 ? null : split[1].Trim();
 
 
         split[1] = string.Join("", split.Skip(1));
@@ -49,7 +51,8 @@ public static class IniConfigHelpers
 
     public static string? GetIniKey(string line)
     {
-        if (IsComment(line)) return null;
+        if (IsComment(line))
+            return null;
 
         var split = line.Split('=');
         return split.Length != 2 ? split.FirstOrDefault()?.Trim() : split[0].Trim();

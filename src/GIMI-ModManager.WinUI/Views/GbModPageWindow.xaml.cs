@@ -11,10 +11,12 @@ namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class GbModPageWindow : WindowEx
 {
-    public readonly ModPageVM ViewModel;
-    private readonly IThemeSelectorService _themeSelectorService = App.GetService<IThemeSelectorService>();
+    public ModPageVM ViewModel { get; }
 
-    public bool WebViewIsAvailable = false;
+    [Inject]
+    public partial IThemeSelectorService ThemeSelectorService { get; }
+
+    public bool WebViewIsAvailable { get; set; } = false;
 
 
     private CancellationTokenSource? _cts;
@@ -28,12 +30,13 @@ public sealed partial class GbModPageWindow : WindowEx
 
         if (Content is FrameworkElement rootElement)
         {
-            rootElement.RequestedTheme = _themeSelectorService.Theme;
+            rootElement.RequestedTheme = ThemeSelectorService.Theme;
         }
 
         Closed += (_, _) =>
         {
-            if (_cts is null) return;
+            if (_cts is null)
+                return;
             var cts = _cts;
             _cts = null;
             cts?.Cancel();
@@ -49,7 +52,7 @@ public sealed partial class GbModPageWindow : WindowEx
         {
             CoreWebView2Environment.GetAvailableBrowserVersionString();
         }
-        catch (Exception e)
+        catch (Exception)
         {
             return;
         }
@@ -76,7 +79,7 @@ public sealed partial class GbModPageWindow : WindowEx
                 //await ModPageBrowser.CoreWebView2.ExecuteScriptAsync(script);
             };
             ModPageBrowser.CoreWebView2.NavigationStarting += (_, _) => ModPageLoadingRing.IsActive = true;
-            var theme = _themeSelectorService.Theme;
+            var theme = ThemeSelectorService.Theme;
             var webTheme = CoreWebView2PreferredColorScheme.Auto;
             switch (theme)
             {

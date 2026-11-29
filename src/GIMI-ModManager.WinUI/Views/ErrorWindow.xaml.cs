@@ -34,12 +34,17 @@ public partial class ErrorWindowViewModel : ObservableRecipient
             StripUsername(exception?.InnerException?.ToString() ?? "No inner stack trace available");
     }
 
-    [ObservableProperty] public partial string ExceptionMessage { get; set; }
-    [ObservableProperty] public partial string ExceptionStackTrace { get; set; }
+    [ObservableProperty]
+    public partial string ExceptionMessage { get; set; }
+    [ObservableProperty]
+    public partial string ExceptionStackTrace { get; set; }
 
-    [ObservableProperty] public partial Visibility HasInnerException { get; set; }
-    [ObservableProperty] public partial string InnerExceptionMessage { get; set; }
-    [ObservableProperty] public partial string InnerExceptionStackTrace { get; set; }
+    [ObservableProperty]
+    public partial Visibility HasInnerException { get; set; }
+    [ObservableProperty]
+    public partial string InnerExceptionMessage { get; set; }
+    [ObservableProperty]
+    public partial string InnerExceptionStackTrace { get; set; }
 
 
     private string StripUsername(string @string)

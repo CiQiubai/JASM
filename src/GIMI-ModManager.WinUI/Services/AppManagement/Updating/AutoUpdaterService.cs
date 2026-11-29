@@ -1,13 +1,15 @@
-﻿using System.Diagnostics;
-using ErrorOr;
+﻿using GIMI_ModManager.Core.Contracts.Results;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
-using Serilog;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 
-public class AutoUpdaterService
+public partial class AutoUpdaterService
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<AutoUpdaterService> Logger { get; set; }
+
     private readonly UpdateChecker _updateChecker;
 
     public const string AutoUpdaterFolder = "JASM - Auto Updater";
@@ -27,9 +29,8 @@ public class AutoUpdaterService
     public bool AutoUpdaterExists =>
         _currentAutoUpdaterFolder.Exists && ContainsAutoUpdaterExe(_currentAutoUpdaterFolder);
 
-    public AutoUpdaterService(ILogger logger, UpdateChecker updateChecker)
+    public AutoUpdaterService(UpdateChecker updateChecker)
     {
-        _logger = logger;
         _updateChecker = updateChecker;
     }
 
@@ -46,12 +47,12 @@ public class AutoUpdaterService
 
             if (!isValidOldAutoUpdater)
             {
-                _logger.Information("No auto updater found, auto updating is disabled.");
+                Logger.LogInformation("No auto updater found, auto updating is disabled.");
                 return;
             }
 
 
-            _logger.Debug("No new auto updater found, using current one.");
+            Logger.LogDebug("No new auto updater found, using current one.");
             return;
         }
 
@@ -61,19 +62,19 @@ public class AutoUpdaterService
             App.OverrideShutdown = true;
             if (_oldAutoUpdaterFolder.Exists)
             {
-                _logger.Information("Updating Auto Updater...");
+                Logger.LogInformation("Updating Auto Updater...");
                 _oldAutoUpdaterFolder.Delete(true);
             }
             else
-                _logger.Debug("No old auto updater found, using new one.");
+                Logger.LogDebug("No old auto updater found, using new one.");
 
 
             _newAutoUpdaterFolder.MoveTo(_oldAutoUpdaterFolder.FullName);
-            _logger.Information("Auto Updater updated successfully.");
+            Logger.LogInformation("Auto Updater updated successfully.");
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to update Auto Updater.");
+            Logger.LogError(e, "Failed to update Auto Updater.");
         }
         finally
         {
@@ -82,20 +83,19 @@ public class AutoUpdaterService
     }
 
 
-    public Error[]? StartSelfUpdateProcess()
+    public StartSelfUpdateResult StartSelfUpdateProcess()
     {
         if (HasStartedSelfUpdateProcess)
         {
-            _logger.Warning("Self update process already started.");
-            return new[] { Error.Conflict(description: "Self update process already started.") };
+            Logger.LogWarning("Self update process already started.");
+            return new JasmError[] { new JasmError.Conflict("Self update process already started.") };
         }
 
         HasStartedSelfUpdateProcess = true;
-        _logger.Information("Starting self update process...");
+        Logger.LogInformation("Starting self update process...");
         try
         {
-            var errors = _startSelfUpdateProcess();
-            return errors;
+            return _startSelfUpdateProcess();
         }
         finally
         {
@@ -103,30 +103,28 @@ public class AutoUpdaterService
         }
     }
 
-    private Error[]? _startSelfUpdateProcess()
+    private StartSelfUpdateResult _startSelfUpdateProcess()
     {
         if (!_currentAutoUpdaterFolder.Exists)
         {
-            _logger.Error("Current auto updater folder does not exist. Could not find the update folder: {Folder}",
+            Logger.LogError("Current auto updater folder does not exist. Could not find the update folder: {Folder}",
                 _currentAutoUpdaterFolder.FullName);
-            return new[]
+            return new JasmError[]
             {
-                Error.NotFound(
-                    description:
+                new JasmError.NotFound(
                     $"Current auto updater folder does not exist. Could not find the update folder: {_currentAutoUpdaterFolder.FullName}")
             };
         }
 
         if (!ContainsAutoUpdaterExe(_currentAutoUpdaterFolder))
         {
-            _logger.Error(
+            Logger.LogError(
                 "Current auto updater folder does not contain the auto updater exe. Could not find {Exe} in {Folder}",
                 AutoUpdaterExe, _currentAutoUpdaterFolder.FullName);
 
-            return new[]
+            return new JasmError[]
             {
-                Error.NotFound(
-                    description:
+                new JasmError.NotFound(
                     $"Current auto updater folder does not contain the auto updater exe. Could not find {AutoUpdaterExe} in {_currentAutoUpdaterFolder.FullName}")
             };
         }
@@ -135,13 +133,13 @@ public class AutoUpdaterService
 
         if (isAutoUpdaterRunning)
         {
-            _logger.Error("Auto updater is already running.");
-            return new[] { Error.Conflict(description: "Auto updater is already running.") };
+            Logger.LogError("Auto updater is already running.");
+            return new JasmError[] { new JasmError.Conflict("Auto updater is already running.") };
         }
 
         try
         {
-            _logger.Information("Starting Auto Updater...");
+            Logger.LogInformation("Starting Auto Updater...");
             var process = Process.Start(new ProcessStartInfo
             {
                 FileName = Path.Combine(_currentAutoUpdaterFolder.FullName, AutoUpdaterExe),
@@ -152,23 +150,23 @@ public class AutoUpdaterService
 
             if (process is null || process.HasExited)
             {
-                _logger.Error("Failed to start Auto Updater.");
-                return new[] { Error.Unexpected(description: "Failed to start Auto Updater.") };
+                Logger.LogError("Failed to start Auto Updater.");
+                return new JasmError[] { new JasmError.Unexpected("Failed to start Auto Updater.") };
             }
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to start Auto Updater.");
-            return new[]
+            Logger.LogError(e, "Failed to start Auto Updater.");
+            return new JasmError[]
             {
-                Error.Unexpected(description: $"An error occurred while starting the Auto Updater. Reason: {e.Message}")
+                new JasmError.Unexpected($"An error occurred while starting the Auto Updater. Reason: {e.Message}", e)
             };
         }
 
-        _logger.Information("Self update process started successfully. Exiting...");
+        Logger.LogInformation("Self update process started successfully. Exiting...");
 
         Application.Current.Exit();
-        return null;
+        return new Success();
     }
 
     private static bool ContainsAutoUpdaterExe(DirectoryInfo directoryInfo)

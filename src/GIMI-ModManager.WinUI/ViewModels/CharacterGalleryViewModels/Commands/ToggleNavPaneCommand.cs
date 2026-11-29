@@ -6,7 +6,8 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
 public partial class CharacterGalleryViewModel
 {
-    [ObservableProperty] public partial bool IsNavPaneVisible { get; set; }
+    [ObservableProperty]
+    public partial bool IsNavPaneVisible { get; set; }
 
     private bool CanToggleNavPane()
     {
@@ -16,12 +17,12 @@ public partial class CharacterGalleryViewModel
     [RelayCommand(CanExecute = nameof(CanToggleNavPane))]
     private async Task ToggleNavPane()
     {
-        var settings = await _localSettingsService
+        var settings = await LocalSettingsService
             .ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
 
         settings.IsNavPaneOpen = !IsNavPaneVisible;
 
-        await _localSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
+        await LocalSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
 
         IsNavPaneVisible = settings.IsNavPaneOpen;
     }

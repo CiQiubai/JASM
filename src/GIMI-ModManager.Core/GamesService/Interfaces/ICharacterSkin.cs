@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.Core.GamesService.Interfaces;
 

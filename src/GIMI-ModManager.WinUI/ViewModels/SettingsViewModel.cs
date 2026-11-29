@@ -1,12 +1,7 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Globalization;
-using System.Reflection;
-using Windows.Storage.Pickers;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ErrorOr;
 using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
@@ -26,57 +21,81 @@ using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Validators.PreConfigured;
 using GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 using GIMI_ModManager.WinUI.ViewModels.SubVms;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
-using Serilog;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
+using Windows.Storage.Pickers;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 {
-    private readonly IThemeSelectorService _themeSelectorService;
-    private readonly ILogger _logger;
-    private readonly ILocalSettingsService _localSettingsService;
-    private readonly INavigationViewService _navigationViewService;
-    private readonly IWindowManagerService _windowManagerService;
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly IGameService _gameService;
-    private readonly ILanguageLocalizer _localizer;
-    private readonly AutoUpdaterService _autoUpdaterService;
-    private readonly SelectedGameService _selectedGameService;
-    private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker;
-    private readonly LifeCycleService _lifeCycleService;
-    private readonly INavigationService _navigationService;
-    private readonly ModArchiveRepository _modArchiveRepository;
+    [Inject]
+    public partial IThemeSelectorService ThemeSelectorService { get; set; }
+    [Inject]
+    public partial ILogger<SettingsViewModel> Logger { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial INavigationViewService NavigationViewService { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+    [Inject]
+    public partial AutoUpdaterService AutoUpdaterService { get; set; }
+    [Inject]
+    public partial SelectedGameService SelectedGameService { get; set; }
+    [Inject]
+    public partial ModUpdateAvailableChecker ModUpdateAvailableChecker { get; set; }
+    [Inject]
+    public partial LifeCycleService LifeCycleService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial ModArchiveRepository ModArchiveRepository { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial UpdateChecker UpdateChecker { get; set; }
+    [Inject]
+    public partial ElevatorService ElevatorService { get; set; }
 
-
-    private readonly NotificationManager _notificationManager;
-    private readonly UpdateChecker _updateChecker;
-    public ElevatorService ElevatorService { get; }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ResetGenshinExePathCommand))]
+    [Inject]
     public partial GenshinProcessManager GenshinProcessManager { get; set; }
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(Reset3DmigotoPathCommand))]
+    [Inject]
     public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
 
 
-    [ObservableProperty] public partial ElementTheme ElementTheme { get; set; }
+    [ObservableProperty]
+    public partial ElementTheme ElementTheme { get; set; }
 
-    [ObservableProperty] public partial string VersionDescription { get; set; }
+    [ObservableProperty]
+    public partial string VersionDescription { get; set; }
 
-    [ObservableProperty] public partial string LatestVersion { get; set; } = string.Empty;
-    [ObservableProperty] public partial bool ShowNewVersionAvailable { get; set; } = false;
+    [ObservableProperty]
+    public partial string LatestVersion { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial bool ShowNewVersionAvailable { get; set; } = false;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(IgnoreNewVersionCommand))]
     public partial bool CanIgnoreUpdate { get; set; } = false;
 
-    [ObservableProperty] public partial ObservableCollection<string> Languages { get; set; } = new();
-    [ObservableProperty] public partial string SelectedLanguage { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial ObservableCollection<string> Languages { get; set; } = new();
+    [ObservableProperty]
+    public partial string SelectedLanguage { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial ObservableCollection<string> Games { get; set; } = new()
@@ -87,85 +106,68 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         SupportedGames.ZZZ.ToString()
     };
 
-    [ObservableProperty] public partial string SelectedGame { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SelectedGame { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string ModCheckerStatus { get; set; } = ModUpdateAvailableChecker.RunningState.Waiting.ToString();
+    [ObservableProperty]
+    public partial string ModCheckerStatus { get; set; } = global::GIMI_ModManager.WinUI.Services.ModHandling.ModUpdateAvailableChecker.RunningState.Waiting.ToString();
 
-    [ObservableProperty] public partial bool IsModUpdateCheckerEnabled { get; set; } = false;
+    [ObservableProperty]
+    public partial bool IsModUpdateCheckerEnabled { get; set; } = false;
 
-    [ObservableProperty] public partial DateTime? NextModCheckTime { get; set; } = null;
+    [ObservableProperty]
+    public partial DateTime? NextModCheckTime { get; set; } = null;
 
-    [ObservableProperty] public partial bool CharacterAsSkinsCheckbox { get; set; } = false;
+    [ObservableProperty]
+    public partial bool CharacterAsSkinsCheckbox { get; set; } = false;
 
-    [ObservableProperty] public partial int MaxCacheLimit { get; set; }
+    [ObservableProperty]
+    public partial int MaxCacheLimit { get; set; }
 
-    [ObservableProperty] public partial Uri ArchiveCacheFolderPath { get; set; }
+    [ObservableProperty]
+    public partial Uri ArchiveCacheFolderPath { get; set; }
 
-    [ObservableProperty] public partial bool PersistWindowSize { get; set; } = false;
+    [ObservableProperty]
+    public partial bool PersistWindowSize { get; set; } = false;
 
-    [ObservableProperty] public partial bool PersistWindowPosition { get; set; } = false;
+    [ObservableProperty]
+    public partial bool PersistWindowPosition { get; set; } = false;
 
     private Dictionary<string, string> _nameToLangCode = new();
 
-    public PathPicker PathToGIMIFolderPicker { get; }
-    public PathPicker PathToModsFolderPicker { get; }
+    public PathPicker PathToGIMIFolderPicker { get; private set; } = null!;
+    public PathPicker PathToModsFolderPicker { get; private set; } = null!;
 
-    [ObservableProperty] public partial bool LegacyCharacterDetails { get; set; }
+    [ObservableProperty]
+    public partial bool LegacyCharacterDetails { get; set; }
 
 
     private static bool _showElevatorStartDialog = true;
 
     private ModManagerOptions? _modManagerOptions = null!;
 
-    [ObservableProperty] public partial string ModCacheSizeGB { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModCacheSizeGB { get; set; } = string.Empty;
 
-    public SettingsViewModel(
-        IThemeSelectorService themeSelectorService, ILocalSettingsService localSettingsService,
-        ElevatorService elevatorService, ILogger logger, NotificationManager notificationManager,
-        INavigationViewService navigationViewService, IWindowManagerService windowManagerService,
-        ISkinManagerService skinManagerService, UpdateChecker updateChecker,
-        GenshinProcessManager genshinProcessManager, ThreeDMigtoProcessManager threeDMigtoProcessManager,
-        IGameService gameService, AutoUpdaterService autoUpdaterService, ILanguageLocalizer localizer,
-        SelectedGameService selectedGameService, ModUpdateAvailableChecker modUpdateAvailableChecker,
-        LifeCycleService lifeCycleService, INavigationService navigationService,
-        ModArchiveRepository modArchiveRepository)
+    partial void OnInjected()
     {
-        _themeSelectorService = themeSelectorService;
-        _localSettingsService = localSettingsService;
-        ElevatorService = elevatorService;
-        _notificationManager = notificationManager;
-        _navigationViewService = navigationViewService;
-        _windowManagerService = windowManagerService;
-        _skinManagerService = skinManagerService;
-        _updateChecker = updateChecker;
-        _gameService = gameService;
-        _autoUpdaterService = autoUpdaterService;
-        _localizer = localizer;
-        _selectedGameService = selectedGameService;
-        _modUpdateAvailableChecker = modUpdateAvailableChecker;
-        _lifeCycleService = lifeCycleService;
-        _navigationService = navigationService;
-        _modArchiveRepository = modArchiveRepository;
-        GenshinProcessManager = genshinProcessManager;
-        ThreeDMigtoProcessManager = threeDMigtoProcessManager;
-        _logger = logger.ForContext<SettingsViewModel>();
-        ElementTheme = _themeSelectorService.Theme;
+        ElementTheme = ThemeSelectorService.Theme;
         VersionDescription = GetVersionDescription();
 
-        _updateChecker.NewVersionAvailable += UpdateCheckerOnNewVersionAvailable;
+        UpdateChecker.NewVersionAvailable += UpdateCheckerOnNewVersionAvailable;
 
-        if (_updateChecker.LatestRetrievedVersion is not null &&
-            _updateChecker.LatestRetrievedVersion != _updateChecker.CurrentVersion)
+        if (UpdateChecker.LatestRetrievedVersion is not null &&
+            UpdateChecker.LatestRetrievedVersion != UpdateChecker.CurrentVersion)
         {
-            LatestVersion = VersionFormatter(_updateChecker.LatestRetrievedVersion);
+            LatestVersion = VersionFormatter(UpdateChecker.LatestRetrievedVersion);
             ShowNewVersionAvailable = true;
-            if (_updateChecker.LatestRetrievedVersion != _updateChecker.IgnoredVersion)
+            if (UpdateChecker.LatestRetrievedVersion != UpdateChecker.IgnoredVersion)
                 CanIgnoreUpdate = true;
         }
 
-        ArchiveCacheFolderPath = _modArchiveRepository.ArchiveDirectory;
+        ArchiveCacheFolderPath = ModArchiveRepository.ArchiveDirectory;
 
-        _modManagerOptions = localSettingsService.ReadSetting<ModManagerOptions>(ModManagerOptions.Section);
+        _modManagerOptions = LocalSettingsService.ReadSetting<ModManagerOptions>(ModManagerOptions.Section);
         PathToGIMIFolderPicker = new PathPicker();
         PathToModsFolderPicker = new PathPicker(ModsFolderValidator.Validators);
 
@@ -193,7 +195,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         };
         ElevatorService.CheckStatus();
 
-        MaxCacheLimit = localSettingsService.ReadSetting<ModArchiveSettings>(ModArchiveSettings.Key)
+        MaxCacheLimit = LocalSettingsService.ReadSetting<ModArchiveSettings>(ModArchiveSettings.Key)
             ?.MaxLocalArchiveCacheSizeGb ?? new ModArchiveSettings().MaxLocalArchiveCacheSizeGb;
         SetCacheString(MaxCacheLimit);
 
@@ -201,28 +203,29 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         cultures = cultures.Append(new CultureInfo("zh-cn")).ToArray();
 
 
-        var supportedCultures = _localizer.AvailableLanguages.Select(l => l.LanguageCode).ToArray();
+        var supportedCultures = Localizer.AvailableLanguages.Select(l => l.LanguageCode).ToArray();
 
         foreach (var culture in cultures)
         {
-            if (!supportedCultures.Contains(culture.Name.ToLower())) continue;
+            if (!supportedCultures.Contains(culture.Name.ToLower()))
+                continue;
 
             Languages.Add(culture.NativeName);
             _nameToLangCode.Add(culture.NativeName, culture.Name.ToLower());
 
-            if (_localizer.CurrentLanguage.Equals(culture))
+            if (Localizer.CurrentLanguage.Equals(culture))
                 SelectedLanguage = culture.NativeName;
         }
 
-        ModCheckerStatus = _localizer.GetLocalizedStringOrDefault(_modUpdateAvailableChecker.Status.ToString(),
-            _modUpdateAvailableChecker.Status.ToString());
-        NextModCheckTime = _modUpdateAvailableChecker.NextRunAt;
-        _modUpdateAvailableChecker.OnUpdateCheckerEvent += (sender, args) =>
+        ModCheckerStatus = Localizer.GetLocalizedStringOrDefault(ModUpdateAvailableChecker.Status.ToString(),
+            ModUpdateAvailableChecker.Status.ToString());
+        NextModCheckTime = ModUpdateAvailableChecker.NextRunAt;
+        ModUpdateAvailableChecker.OnUpdateCheckerEvent += (sender, args) =>
         {
             App.MainWindow.DispatcherQueue.TryEnqueue(() =>
             {
-                ModCheckerStatus = _localizer.GetLocalizedStringOrDefault(_modUpdateAvailableChecker.Status.ToString(),
-                    _modUpdateAvailableChecker.Status.ToString());
+                ModCheckerStatus = Localizer.GetLocalizedStringOrDefault(ModUpdateAvailableChecker.Status.ToString(),
+                    ModUpdateAvailableChecker.Status.ToString());
                 NextModCheckTime = args.NextRunAt;
             });
         };
@@ -234,7 +237,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     {
         if (ElementTheme != param)
         {
-            var result = await _windowManagerService.ShowDialogAsync(new ContentDialog()
+            var result = await WindowManagerService.ShowDialogAsync(new ContentDialog()
             {
                 Title = "Restart required",
                 Content = new TextBlock()
@@ -250,11 +253,12 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                 DefaultButton = ContentDialogButton.Primary
             });
 
-            if (result != ContentDialogResult.Primary) return;
+            if (result != ContentDialogResult.Primary)
+                return;
 
             ElementTheme = param;
-            await _themeSelectorService.SetThemeAsync(param);
-            _notificationManager.ShowNotification("Restarting...", "The application will restart now.",
+            await ThemeSelectorService.SetThemeAsync(param);
+            NotificationManager.ShowNotification("Restarting...", "The application will restart now.",
                 null);
             await RestartAppAsync();
         }
@@ -263,10 +267,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task WindowSizePositionToggle(string? type)
     {
-        if (type != "size" && type != "position") return;
+        if (type != "size" && type != "position")
+            return;
 
         var windowSettings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ScreenSizeSettings>(ScreenSizeSettings.Key);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ScreenSizeSettings>(ScreenSizeSettings.Key);
 
         if (type == "size")
         {
@@ -279,7 +284,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             windowSettings.PersistWindowPosition = PersistWindowPosition;
         }
 
-        await _localSettingsService.SaveSettingAsync(ScreenSizeSettings.Key, windowSettings).ConfigureAwait(false);
+        await LocalSettingsService.SaveSettingAsync(ScreenSizeSettings.Key, windowSettings).ConfigureAwait(false);
     }
 
     private static string GetVersionDescription()
@@ -316,16 +321,16 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         if (result == ContentDialogResult.Primary)
         {
-            var modManagerOptions = await _localSettingsService.ReadSettingAsync<ModManagerOptions>(
+            var modManagerOptions = await LocalSettingsService.ReadSettingAsync<ModManagerOptions>(
                 ModManagerOptions.Section) ?? new ModManagerOptions();
 
             modManagerOptions.GimiRootFolderPath = PathToGIMIFolderPicker.Path;
             modManagerOptions.ModsFolderPath = PathToModsFolderPicker.Path;
 
-            await _localSettingsService.SaveSettingAsync(ModManagerOptions.Section,
+            await LocalSettingsService.SaveSettingAsync(ModManagerOptions.Section,
                 modManagerOptions);
-            _logger.Information("Saved startup settings: {@ModManagerOptions}", modManagerOptions);
-            _notificationManager.ShowNotification("Settings saved. Restarting App...", "", TimeSpan.FromSeconds(2));
+            Logger.LogInformation("Saved startup settings: {@ModManagerOptions}", modManagerOptions);
+            NotificationManager.ShowNotification("Settings saved. Restarting App...", "", TimeSpan.FromSeconds(2));
 
 
             await RestartAppAsync();
@@ -351,7 +356,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task ReorganizeModsAsync()
     {
-        var result = await _windowManagerService.ShowDialogAsync(new ContentDialog()
+        var result = await WindowManagerService.ShowDialogAsync(new ContentDialog()
         {
             Title = "Reorganize Mods?",
             Content = new TextBlock()
@@ -371,31 +376,31 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         if (result == ContentDialogResult.Primary)
         {
-            _navigationViewService.IsEnabled = false;
+            NavigationViewService.IsEnabled = false;
 
             try
             {
                 var movedModsCount = await Task.Run(() =>
-                    _skinManagerService.ReorganizeModsAsync()); // Mods folder
+                    SkinManagerService.ReorganizeModsAsync()); // Mods folder
 
                 movedModsCount += await Task.Run(() =>
-                    _skinManagerService.ReorganizeModsAsync(
-                        _gameService.GetCharacterByIdentifier(_gameService.OtherCharacterInternalName)!
+                    SkinManagerService.ReorganizeModsAsync(
+                        GameService.GetCharacterByIdentifier(GameService.OtherCharacterInternalName)!
                             .InternalName)); // Others folder
 
-                await _skinManagerService.RefreshModsAsync();
+                await SkinManagerService.RefreshModsAsync();
 
                 if (movedModsCount == -1)
-                    _notificationManager.ShowNotification("Mods reorganization failed.",
+                    NotificationManager.ShowNotification("Mods reorganization failed.",
                         "See logs for more details.", TimeSpan.FromSeconds(5));
 
                 else
-                    _notificationManager.ShowNotification("Mods reorganized.",
+                    NotificationManager.ShowNotification("Mods reorganized.",
                         $"Moved {movedModsCount} mods to character folders", TimeSpan.FromSeconds(5));
             }
             finally
             {
-                _navigationViewService.IsEnabled = true;
+                NavigationViewService.IsEnabled = true;
             }
         }
     }
@@ -403,11 +408,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     private async Task RestartAppAsync(int delay = 2)
     {
-        _navigationViewService.IsEnabled = false;
+        NavigationViewService.IsEnabled = false;
 
         await Task.Delay(TimeSpan.FromSeconds(delay));
 
-        await _lifeCycleService.RestartAsync(notifyOnError: true);
+        await LifeCycleService.RestartAsync(notifyOnError: true);
     }
 
     private bool CanStartElevator()
@@ -421,7 +426,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         var text = new TextBlock
         {
             TextWrapping = TextWrapping.WrapWholeWords,
-            Text = _localizer.GetLocalizedStringOrDefault("/Settings/StartElevatorDialogText") ??
+            Text = Localizer.GetLocalizedStringOrDefault("/Settings/StartElevatorDialogText") ??
                    "Press Start to launch the Elevator. The Elevator is an elevated (admin) process that is used for communication with the Genshin game process.\n\n" +
                    "While the Elevator is active, you can press F10 within this App to refresh active mods in Genshin.\n\n" +
                    "Enabling and disabling mods will also automatically refresh active mods in Genshin " +
@@ -436,7 +441,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         var doNotShowAgainCheckBox = new CheckBox
         {
-            Content = _localizer.GetLocalizedStringOrDefault("/Settings/StartElevatorDialogDontShowContent") ??
+            Content = Localizer.GetLocalizedStringOrDefault("/Settings/StartElevatorDialogDontShowContent") ??
                       "Don't Show this Again",
             IsChecked = false
         };
@@ -453,7 +458,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         var dialog = new ContentDialog
         {
-            Title = _localizer.GetLocalizedStringOrDefault("/Settings/StartElevatorDialogTitle") ??
+            Title = Localizer.GetLocalizedStringOrDefault("/Settings/StartElevatorDialogTitle") ??
                     "Start Elevator Process?",
             Content = stackPanel,
             DefaultButton = ContentDialogButton.Primary,
@@ -479,7 +484,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             }
             catch (Win32Exception e)
             {
-                _notificationManager.ShowNotification("Unable to start Elevator", e.Message, TimeSpan.FromSeconds(10));
+                NotificationManager.ShowNotification("Unable to start Elevator", e.Message, TimeSpan.FromSeconds(10));
                 _showElevatorStartDialog = true;
             }
     }
@@ -506,13 +511,13 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         await ThreeDMigtoProcessManager.ResetProcessOptions();
     }
 
-    private void UpdateCheckerOnNewVersionAvailable(object? sender, UpdateChecker.NewVersionEventArgs e)
+    private void UpdateCheckerOnNewVersionAvailable(object? sender, global::GIMI_ModManager.WinUI.Services.AppManagement.Updating.UpdateChecker.NewVersionEventArgs e)
     {
         App.MainWindow.DispatcherQueue.TryEnqueue(() =>
         {
             if (e.Version == new Version())
             {
-                CanIgnoreUpdate = _updateChecker.LatestRetrievedVersion != _updateChecker.IgnoredVersion;
+                CanIgnoreUpdate = UpdateChecker.LatestRetrievedVersion != UpdateChecker.IgnoredVersion;
                 return;
             }
 
@@ -528,13 +533,17 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand(CanExecute = nameof(CanIgnoreUpdate))]
     private async Task IgnoreNewVersion()
     {
-        await _updateChecker.IgnoreCurrentVersionAsync();
+        await UpdateChecker.IgnoreCurrentVersionAsync();
     }
 
-    [ObservableProperty] public partial bool ExportingMods { get; set; } = false;
-    [ObservableProperty] public partial int ExportProgress { get; set; } = 0;
-    [ObservableProperty] public partial string ExportProgressText { get; set; } = string.Empty;
-    [ObservableProperty] public partial string? CurrentModName { get; set; }
+    [ObservableProperty]
+    public partial bool ExportingMods { get; set; } = false;
+    [ObservableProperty]
+    public partial int ExportProgress { get; set; } = 0;
+    [ObservableProperty]
+    public partial string ExportProgressText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string? CurrentModName { get; set; }
 
     [RelayCommand]
     private async Task ExportMods(ContentDialog contentDialog)
@@ -551,9 +560,9 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         dialog.ContentTemplate = contentDialog.ContentTemplate;
 
-        var model = new ExportModsDialogModel(_gameService.GetAllModdableObjects());
+        var model = new ExportModsDialogModel(GameService.GetAllModdableObjects());
         dialog.DataContext = model;
-        var result = await _windowManagerService.ShowDialogAsync(dialog);
+        var result = await WindowManagerService.ShowDialogAsync(dialog);
 
         if (result != ContentDialogResult.Primary)
             return;
@@ -567,36 +576,36 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             return;
 
         ExportingMods = true;
-        _navigationViewService.IsEnabled = false;
+        NavigationViewService.IsEnabled = false;
 
         var charactersToExport =
             model.CharacterModsToBackup.Where(modList => modList.IsChecked).Select(ch => ch.Character);
         var modsList = new List<ICharacterModList>();
         foreach (var character in charactersToExport)
-            modsList.Add(_skinManagerService.GetCharacterModList(character.InternalName));
+            modsList.Add(SkinManagerService.GetCharacterModList(character.InternalName));
 
         try
         {
-            _skinManagerService.ModExportProgress += HandleProgressEvent;
+            SkinManagerService.ModExportProgress += HandleProgressEvent;
             await Task.Run(() =>
             {
-                _skinManagerService.ExportMods(modsList, folder.Path,
+                SkinManagerService.ExportMods(modsList, folder.Path,
                     removeLocalJasmSettings: model.RemoveJasmSettings, zip: false,
                     keepCharacterFolderStructure: model.KeepFolderStructure, setModStatus: model.SetModStatus);
             });
-            _notificationManager.ShowNotification("Mods exported", $"Mods exported to {folder.Path}",
+            NotificationManager.ShowNotification("Mods exported", $"Mods exported to {folder.Path}",
                 TimeSpan.FromSeconds(5));
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error exporting mods");
-            _notificationManager.ShowNotification("Error exporting mods", e.Message, TimeSpan.FromSeconds(10));
+            Logger.LogError(e, "Error exporting mods");
+            NotificationManager.ShowNotification("Error exporting mods", e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
-            _skinManagerService.ModExportProgress -= HandleProgressEvent;
+            SkinManagerService.ModExportProgress -= HandleProgressEvent;
             ExportingMods = false;
-            _navigationViewService.IsEnabled = true;
+            NavigationViewService.IsEnabled = true;
         }
     }
 
@@ -616,7 +625,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     {
         if (_nameToLangCode.TryGetValue(selectedLanguageName, out var langCode))
         {
-            if (langCode == _localizer.CurrentLanguage.LanguageCode)
+            if (langCode == Localizer.CurrentLanguage.LanguageCode)
                 return;
 
             var restartDialog = new ContentDialog()
@@ -624,7 +633,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                 Title = "Restart Required",
                 Content = new TextBlock()
                 {
-                    Text = _localizer.GetLocalizedStringOrDefault("/Settings/ChangeLanguageDialogText",
+                    Text = Localizer.GetLocalizedStringOrDefault("/Settings/ChangeLanguageDialogText",
                         defaultValue:
                         "Changing the language requires a restart of the application.\n" +
                         "This is required to ensure that the application is configured correctly for the selected language.\n\n" +
@@ -637,21 +646,21 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                 DefaultButton = ContentDialogButton.Primary
             };
 
-            var result = await _windowManagerService.ShowDialogAsync(restartDialog);
+            var result = await WindowManagerService.ShowDialogAsync(restartDialog);
 
-            var currentLanguage = _localizer.CurrentLanguage.LanguageName;
+            var currentLanguage = Localizer.CurrentLanguage.LanguageName;
             if (result != ContentDialogResult.Primary)
             {
                 SelectedLanguage = currentLanguage;
                 return;
             }
 
-            await _localizer.SetLanguageAsync(langCode);
+            await Localizer.SetLanguageAsync(langCode);
 
-            var appSettings = await _localSettingsService.ReadOrCreateSettingAsync<AppSettings>(AppSettings.Key);
+            var appSettings = await LocalSettingsService.ReadOrCreateSettingAsync<AppSettings>(AppSettings.Key);
             appSettings.Language = langCode;
-            await _localSettingsService.SaveSettingAsync(AppSettings.Key, appSettings);
-            currentLanguage = _localizer.CurrentLanguage.LanguageName;
+            await LocalSettingsService.SaveSettingAsync(AppSettings.Key, appSettings);
+            currentLanguage = Localizer.CurrentLanguage.LanguageName;
             SelectedLanguage = currentLanguage;
 
             await RestartAppAsync();
@@ -661,21 +670,22 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private void UpdateJasm()
     {
-        var errors = Array.Empty<Error>();
+        StartSelfUpdateResult result;
         try
         {
-            errors = _autoUpdaterService.StartSelfUpdateProcess();
+            result = AutoUpdaterService.StartSelfUpdateProcess();
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error starting update process");
-            _notificationManager.ShowNotification("Error starting update process", e.Message, TimeSpan.FromSeconds(10));
+            Logger.LogError(e, "Error starting update process");
+            NotificationManager.ShowNotification("Error starting update process", e.Message, TimeSpan.FromSeconds(10));
+            return;
         }
 
-        if (errors is not null && errors.Any())
+        if (result is JasmError[] errors && errors.Length > 0)
         {
-            var errorMessages = errors.Select(e => e.Description).ToArray();
-            _notificationManager.ShowNotification("Could not start update process", string.Join('\n', errorMessages),
+            var errorMessages = errors.Select(e => e.Message).ToArray();
+            NotificationManager.ShowNotification("Could not start update process", string.Join('\n', errorMessages),
                 TimeSpan.FromSeconds(10));
         }
     }
@@ -684,7 +694,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task SelectGameAsync(string? game)
     {
-        var jasmSelectedGame = await _selectedGameService.GetSelectedGameAsync();
+        var jasmSelectedGame = await SelectedGameService.GetSelectedGameAsync();
 
         if (game.IsNullOrEmpty() || game == jasmSelectedGame)
             return;
@@ -706,7 +716,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             DefaultButton = ContentDialogButton.Primary
         };
 
-        var result = await _windowManagerService.ShowDialogAsync(switchGameDialog);
+        var result = await WindowManagerService.ShowDialogAsync(switchGameDialog);
 
         if (result != ContentDialogResult.Primary)
         {
@@ -714,7 +724,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             return;
         }
 
-        await _selectedGameService.SetSelectedGame(game);
+        await SelectedGameService.SetSelectedGame(game);
         await RestartAppAsync(0).ConfigureAwait(false);
     }
 
@@ -722,7 +732,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     private async Task ToggleCharacterSkinsAsCharacters()
     {
         var modManagerOptions =
-            await _localSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
 
         var result = await new CharacterSkinsDialog().ShowDialogAsync(modManagerOptions.CharacterSkinsAsCharacters);
 
@@ -735,7 +745,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         modManagerOptions.CharacterSkinsAsCharacters = !modManagerOptions.CharacterSkinsAsCharacters;
 
-        await _localSettingsService.SaveSettingAsync(ModManagerOptions.Section, modManagerOptions);
+        await LocalSettingsService.SaveSettingAsync(ModManagerOptions.Section, modManagerOptions);
 
         CharacterAsSkinsCheckbox = modManagerOptions.CharacterSkinsAsCharacters;
 
@@ -745,7 +755,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private Task NavigateToCommandsSettings()
     {
-        _navigationService.NavigateTo(typeof(CommandsSettingsViewModel).FullName!,
+        NavigationService.NavigateTo(typeof(CommandsSettingsViewModel).FullName!,
             transitionInfo: new SlideNavigationTransitionInfo() { Effect = SlideNavigationTransitionEffect.FromRight });
         return Task.CompletedTask;
     }
@@ -754,20 +764,20 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     private async Task ToggleModUpdateChecker()
     {
         var modUpdateCheckerSettings =
-            await _localSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
+            await LocalSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
                 BackGroundModCheckerSettings.Key);
 
         await Task.Run(async () =>
         {
             if (modUpdateCheckerSettings.Enabled)
-                await _modUpdateAvailableChecker.DisableAutoCheckerAsync();
+                await ModUpdateAvailableChecker.DisableAutoCheckerAsync();
             else
-                await _modUpdateAvailableChecker.EnableAutoCheckerAsync();
+                await ModUpdateAvailableChecker.EnableAutoCheckerAsync();
 
             await Task.Delay(1000).ConfigureAwait(false);
         });
 
-        modUpdateCheckerSettings = await _localSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
+        modUpdateCheckerSettings = await LocalSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
             BackGroundModCheckerSettings.Key);
 
         IsModUpdateCheckerEnabled = modUpdateCheckerSettings.Enabled;
@@ -775,13 +785,13 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     public async void OnNavigatedTo(object parameter)
     {
-        SelectedGame = await _selectedGameService.GetSelectedGameAsync();
+        SelectedGame = await SelectedGameService.GetSelectedGameAsync();
         var modUpdateCheckerOptions =
-            await _localSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
+            await LocalSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
                 BackGroundModCheckerSettings.Key);
 
         IsModUpdateCheckerEnabled = modUpdateCheckerOptions.Enabled;
-        var gameInfo = await GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(SelectedGame));
+        var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(SelectedGame));
 
         if (gameInfo is not null)
         {
@@ -789,18 +799,19 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         }
 
         var windowSettings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ScreenSizeSettings>(ScreenSizeSettings.Key);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ScreenSizeSettings>(ScreenSizeSettings.Key);
 
-        var characterDetailsSettings = await _localSettingsService.ReadCharacterDetailsSettingsAsync(SettingScope.App);
+        var characterDetailsSettings = await LocalSettingsService.ReadCharacterDetailsSettingsAsync(SettingScope.App);
 
         PersistWindowSize = windowSettings.PersistWindowSize;
         PersistWindowPosition = windowSettings.PersistWindowPosition;
         await GenshinProcessManager.TryInitialize();
         await ThreeDMigtoProcessManager.TryInitialize();
-        ModCacheSizeGB = _modArchiveRepository.GetTotalCacheSizeInGB().ToString("F");
+        ModCacheSizeGB = ModArchiveRepository.GetTotalCacheSizeInGB().ToString("F");
     }
 
-    [ObservableProperty] public partial string MaxCacheSizeString { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string MaxCacheSizeString { get; set; } = string.Empty;
 
     private void SetCacheString(int value)
     {
@@ -811,11 +822,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     private async Task SetCacheLimit(int maxValue)
     {
         var modArchiveSettings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ModArchiveSettings>(ModArchiveSettings.Key);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ModArchiveSettings>(ModArchiveSettings.Key);
 
         modArchiveSettings.MaxLocalArchiveCacheSizeGb = maxValue;
 
-        await _localSettingsService.SaveSettingAsync(ModArchiveSettings.Key, modArchiveSettings);
+        await LocalSettingsService.SaveSettingAsync(ModArchiveSettings.Key, modArchiveSettings);
 
         MaxCacheLimit = maxValue;
         SetCacheString(maxValue);
@@ -844,10 +855,13 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
 public partial class ExportModsDialogModel : ObservableObject
 {
-    [ObservableProperty] public partial bool ZipMods { get; set; } = false;
-    [ObservableProperty] public partial bool KeepFolderStructure { get; set; } = true;
+    [ObservableProperty]
+    public partial bool ZipMods { get; set; } = false;
+    [ObservableProperty]
+    public partial bool KeepFolderStructure { get; set; } = true;
 
-    [ObservableProperty] public partial bool RemoveJasmSettings { get; set; } = false;
+    [ObservableProperty]
+    public partial bool RemoveJasmSettings { get; set; } = false;
 
     public ObservableCollection<CharacterCheckboxModel> CharacterModsToBackup { get; set; } = new();
 
@@ -858,19 +872,23 @@ public partial class ExportModsDialogModel : ObservableObject
         SetModStatus.DisableAllMods
     };
 
-    [ObservableProperty] public partial SetModStatus SetModStatus { get; set; } = SetModStatus.KeepCurrent;
+    [ObservableProperty]
+    public partial SetModStatus SetModStatus { get; set; } = SetModStatus.KeepCurrent;
 
     public ExportModsDialogModel(IEnumerable<IModdableObject> characters)
     {
         SetModStatus = SetModStatus.KeepCurrent;
-        foreach (var character in characters) CharacterModsToBackup.Add(new CharacterCheckboxModel(character));
+        foreach (var character in characters)
+            CharacterModsToBackup.Add(new CharacterCheckboxModel(character));
     }
 }
 
 public partial class CharacterCheckboxModel : ObservableObject
 {
-    [ObservableProperty] public partial bool IsChecked { get; set; } = true;
-    [ObservableProperty] public partial IModdableObject Character { get; set; }
+    [ObservableProperty]
+    public partial bool IsChecked { get; set; } = true;
+    [ObservableProperty]
+    public partial IModdableObject Character { get; set; }
 
     public CharacterCheckboxModel(IModdableObject character)
     {

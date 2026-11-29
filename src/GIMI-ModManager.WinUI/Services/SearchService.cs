@@ -1,5 +1,5 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.Services;
 
@@ -7,7 +7,8 @@ public partial class SearchService<T> : ObservableObject
 {
     private List<T> _items;
 
-    [ObservableProperty] public partial ObservableCollection<T> SearchResults { get; set; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<T> SearchResults { get; set; } = new();
 
     private List<Func<T, string, bool>> _queryFuncs = new();
 
@@ -49,7 +50,8 @@ public partial class SearchService<T> : ObservableObject
 
     public ICollection<T> Search(string query)
     {
-        if (!_queryFuncs.Any()) throw new InvalidOperationException("No query functions were added.");
+        if (!_queryFuncs.Any())
+            throw new InvalidOperationException("No query functions were added.");
         ResetSuggestions();
 
         if (string.IsNullOrWhiteSpace(query))

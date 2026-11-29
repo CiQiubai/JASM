@@ -6,13 +6,19 @@ namespace GIMI_ModManager.WinUI.Models;
 
 public partial class SkinModKeySwapModel : ObservableObject, IEquatable<SkinModKeySwapModel>
 {
-    [ObservableProperty] public partial string SectionKey { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SectionKey { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string? Condition { get; set; }
-    [ObservableProperty] public partial string? ForwardHotkey { get; set; }
-    [ObservableProperty] public partial string? BackwardHotkey { get; set; }
-    [ObservableProperty] public partial string? Type { get; set; }
-    [ObservableProperty] public partial string VariationsCount { get; set; } = "Unknown";
+    [ObservableProperty]
+    public partial string? Condition { get; set; }
+    [ObservableProperty]
+    public partial string? ForwardHotkey { get; set; }
+    [ObservableProperty]
+    public partial string? BackwardHotkey { get; set; }
+    [ObservableProperty]
+    public partial string? Type { get; set; }
+    [ObservableProperty]
+    public partial string VariationsCount { get; set; } = "Unknown";
 
     public static SkinModKeySwapModel FromKeySwapSettings(KeySwapSection skinSwapSetting)
     {
@@ -32,8 +38,10 @@ public partial class SkinModKeySwapModel : ObservableObject, IEquatable<SkinModK
 
     public bool Equals(SkinModKeySwapModel? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return Condition == other.Condition &&
                (ForwardHotkey == other.ForwardHotkey ||
                 ForwardHotkey.IsNullOrEmpty() && other.ForwardHotkey.IsNullOrEmpty())
@@ -60,8 +68,10 @@ public partial class SkinModKeySwapModel : ObservableObject, IEquatable<SkinModK
     {
         public bool Equals(SkinModKeySwapModel? x, SkinModKeySwapModel? y)
         {
-            if (ReferenceEquals(x, y)) return true;
-            if (x is null || y is null) return false;
+            if (ReferenceEquals(x, y))
+                return true;
+            if (x is null || y is null)
+                return false;
             return x.Equals(y);
         }
 

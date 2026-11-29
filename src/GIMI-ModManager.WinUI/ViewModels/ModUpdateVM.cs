@@ -1,8 +1,8 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
+using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Entities.Mods.Exceptions;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
@@ -11,19 +11,26 @@ using GIMI_ModManager.Core.Services.GameBanana.Models;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.ViewModels.ModPageViewModels;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using Serilog;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class ModUpdateVM : ObservableRecipient
 {
-    private readonly GameBananaCoreService _gameBananaCoreService = App.GetService<GameBananaCoreService>();
-    private readonly ISkinManagerService _skinManagerService = App.GetService<ISkinManagerService>();
-    private readonly ModNotificationManager _modNotificationManager = App.GetService<ModNotificationManager>();
-    private readonly NotificationManager _notificationManager = App.GetService<NotificationManager>();
-    private readonly ModInstallerService _modInstallerService = App.GetService<ModInstallerService>();
-    private readonly ArchiveService _archiveService = App.GetService<ArchiveService>();
+    [Inject]
+    public partial GameBananaCoreService GameBananaCoreService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial ModNotificationManager ModNotificationManager { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ModInstallerService ModInstallerService { get; set; }
+    [Inject]
+    public partial ArchiveService ArchiveService { get; set; }
 
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly Guid _notificationId;
@@ -35,17 +42,23 @@ public partial class ModUpdateVM : ObservableRecipient
 
     private ModPageInfo? _modPageInfo;
 
-    [ObservableProperty] public partial string Initializing { get; set; } = "true";
+    [ObservableProperty]
+    public partial string Initializing { get; set; } = "true";
 
-    [ObservableProperty] public partial string ModName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial Uri ModPage { get; set; } = new("https://gamebanana.com/");
+    [ObservableProperty]
+    public partial Uri ModPage { get; set; } = new("https://gamebanana.com/");
 
-    [ObservableProperty] public partial Uri? ModPath { get; set; } = null;
+    [ObservableProperty]
+    public partial Uri? ModPath { get; set; } = null;
 
-    [ObservableProperty] public partial DateTime LastUpdateCheck { get; set; } = DateTime.Now;
+    [ObservableProperty]
+    public partial DateTime LastUpdateCheck { get; set; } = DateTime.Now;
 
-    [ObservableProperty] public partial bool IsOpenDownloadButtonEnabled { get; set; } = false;
+    [ObservableProperty]
+    public partial bool IsOpenDownloadButtonEnabled { get; set; } = false;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
@@ -56,8 +69,9 @@ public partial class ModUpdateVM : ObservableRecipient
     public bool IsNotBusy => !IsBusy;
 
 
-    public readonly ObservableCollection<ModFileInfoVm> ModFileInfos = new();
-    private readonly ILogger _logger = App.GetService<ILogger>().ForContext<ModUpdateVM>();
+    public ObservableCollection<ModFileInfoVm> ModFileInfos { get; } = new();
+    [Inject]
+    public partial ILogger<ModUpdateVM> Logger { get; set; }
 
     public ModUpdateVM(Guid notificationId, WindowEx window, CancellationToken ctsToken)
     {
@@ -75,7 +89,7 @@ public partial class ModUpdateVM : ObservableRecipient
             await InternalInitialize();
             Initializing = "false";
         }
-        catch (OperationCanceledException e)
+        catch (OperationCanceledException)
         {
             _window.Close();
         }
@@ -90,7 +104,7 @@ public partial class ModUpdateVM : ObservableRecipient
     {
         IsBusy = true;
         _notification =
-            await _modNotificationManager.GetNotificationById(_notificationId);
+            await ModNotificationManager.GetNotificationById(_notificationId);
 
         if (_notification?.ModsRetrievedResult is null)
         {
@@ -98,7 +112,7 @@ public partial class ModUpdateVM : ObservableRecipient
             return;
         }
 
-        var characterSkinEntry = _skinManagerService.GetModEntryById(_notification.ModId);
+        var characterSkinEntry = SkinManagerService.GetModEntryById(_notification.ModId);
 
         if (characterSkinEntry is null)
         {
@@ -109,7 +123,7 @@ public partial class ModUpdateVM : ObservableRecipient
         _characterModList = characterSkinEntry.ModList;
         var mod = characterSkinEntry.Mod;
 
-        var modSettings = mod.Settings.GetSettingsLegacy().TryPickT0(out var settings, out _) ? settings : null;
+        var modSettings = mod.Settings.GetSettingsLegacy() is ModSettings settings ? settings : null;
 
         if (modSettings is null)
         {
@@ -117,7 +131,7 @@ public partial class ModUpdateVM : ObservableRecipient
             return;
         }
 
-        if (!await _gameBananaCoreService.HealthCheckAsync(_ct))
+        if (!await GameBananaCoreService.HealthCheckAsync(_ct))
         {
             await LogErrorAndClose(
                 new InvalidOperationException("Failed to get mod page info, GameBanana Api is not available"),
@@ -127,7 +141,7 @@ public partial class ModUpdateVM : ObservableRecipient
 
         using (var _ = IgnorePollyLimiterScope.Ignore())
         {
-            _modPageInfo = await _gameBananaCoreService.GetModProfileAsync(new GbModId(_notification.ModsRetrievedResult.ModId), _ct);
+            _modPageInfo = await GameBananaCoreService.GetModProfileAsync(new GbModId(_notification.ModsRetrievedResult.ModId), _ct);
         }
 
         if (_modPageInfo is null)
@@ -162,10 +176,10 @@ public partial class ModUpdateVM : ObservableRecipient
 
     private async Task LogErrorAndClose(Exception e, bool removeNotification = true)
     {
-        _logger.Error(e, "Failed to get mod update info");
+        Logger.LogError(e, "Failed to get mod update info");
         App.MainWindow.DispatcherQueue.TryEnqueue(() =>
         {
-            App.GetService<NotificationManager>().ShowNotification("Failed to get mod update info",
+            NotificationManager.ShowNotification("Failed to get mod update info",
                 e.Message, TimeSpan.FromSeconds(10));
         });
         _window.Close();
@@ -173,25 +187,25 @@ public partial class ModUpdateVM : ObservableRecipient
         if (!removeNotification)
             return;
 
-        var notification = await _modNotificationManager.GetNotificationById(_notificationId);
+        var notification = await ModNotificationManager.GetNotificationById(_notificationId);
         if (notification is null)
         {
             return;
         }
 
-        await _modNotificationManager.RemoveModNotificationAsync(notification.Id);
+        await ModNotificationManager.RemoveModNotificationAsync(notification.Id);
     }
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private async Task IgnoreAndCloseAsync()
     {
-        var notification = await _modNotificationManager.GetNotificationById(_notificationId);
+        var notification = await ModNotificationManager.GetNotificationById(_notificationId);
         if (notification is null)
         {
             return;
         }
 
-        await _modNotificationManager.RemoveModNotificationAsync(notification.Id);
+        await ModNotificationManager.RemoveModNotificationAsync(notification.Id);
         _window.Close();
     }
 
@@ -200,7 +214,7 @@ public partial class ModUpdateVM : ObservableRecipient
     {
         ArgumentNullException.ThrowIfNull(fileInfoVm);
 
-        var existingArchive = await _gameBananaCoreService.GetLocalModArchiveByMd5HashAsync(fileInfoVm.Md5Hash, _ct);
+        var existingArchive = await GameBananaCoreService.GetLocalModArchiveByMd5HashAsync(fileInfoVm.Md5Hash, _ct);
 
         _dispatcherQueue.TryEnqueue(() =>
         {
@@ -242,7 +256,7 @@ public partial class ModUpdateVM : ObservableRecipient
             var identifier = new GbModFileIdentifier(new GbModId(fileInfoVm.ModId), new GbModFileId(fileInfoVm.FileId));
 
             var archivePath =
-                await Task.Run(() => _gameBananaCoreService.DownloadModAsync(identifier, fileInfoVm.Progress, _ct),
+                await Task.Run(() => GameBananaCoreService.DownloadModAsync(identifier, fileInfoVm.Progress, _ct),
                     _ct);
 
             fileInfoVm.ArchiveFile = new FileInfo(archivePath);
@@ -254,9 +268,9 @@ public partial class ModUpdateVM : ObservableRecipient
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to download mod file");
+            Logger.LogError(e, "Failed to download mod file");
 
-            _notificationManager.ShowNotification("Failed to download mod file",
+            NotificationManager.ShowNotification("Failed to download mod file",
                 e.Message, TimeSpan.FromSeconds(10));
 
             Reset();
@@ -302,7 +316,7 @@ public partial class ModUpdateVM : ObservableRecipient
         {
             var result = await Task.Run(async () =>
             {
-                var modFolder = _archiveService.ExtractArchive(fileInfoVm.ArchiveFile!.FullName,
+                var modFolder = ArchiveService.ExtractArchive(fileInfoVm.ArchiveFile!.FullName,
                     App.GetUniqueTmpFolder().FullName);
 
                 var archiveNameSections = Path.GetFileName(modFolder.Name).Split(ModArchiveRepository.Separator);
@@ -320,7 +334,7 @@ public partial class ModUpdateVM : ObservableRecipient
 
                 var modUrl = _modPageInfo?.ModPageUrl;
 
-                using var task = await _modInstallerService.StartModInstallationAsync(zipRoot, _characterModList,
+                using var task = await ModInstallerService.StartModInstallationAsync(zipRoot, _characterModList,
                     setup: options =>
                     {
                         options.ModUrl = modUrl;
@@ -355,9 +369,9 @@ public partial class ModUpdateVM : ObservableRecipient
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to install mod file");
+            Logger.LogError(e, "Failed to install mod file");
 
-            _notificationManager.ShowNotification("Failed to install mod file",
+            NotificationManager.ShowNotification("Failed to install mod file",
                 e.InnerException?.Message ?? e.Message, TimeSpan.FromSeconds(10));
 
             fileInfoVm.Status = ModFileInfoVm.InstallStatus.Downloaded;

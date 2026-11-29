@@ -13,21 +13,27 @@ namespace GIMI_ModManager.WinUI.ViewModels.SubVms;
 
 public partial class SimpleSelectProcessDialogVM : ObservableObject
 {
-    private GenshinProcessManager GenshinProcessManager { get; } = App.GetService<GenshinProcessManager>();
-    private ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; } = App.GetService<ThreeDMigtoProcessManager>();
+    [Inject]
+    public partial GenshinProcessManager GenshinProcessManager { get; set; }
+    [Inject]
+    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
 
-    private readonly IWindowManagerService _windowManagerService = App.GetService<IWindowManagerService>();
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
-    private readonly CommandService _commandService = App.GetService<CommandService>();
+    [Inject]
+    public partial CommandService CommandService { get; set; }
 
-    private readonly IGameService _gameService = App.GetService<IGameService>();
+    [Inject]
+    public partial IGameService GameService { get; set; }
 
 
     public PathPicker PathPicker { get; }
     public ContentDialog Dialog { get; set; } = null!;
     public StartType Type { get; set; }
 
-    [ObservableProperty] public partial string PlaceHolderText { get; set; } = "";
+    [ObservableProperty]
+    public partial string PlaceHolderText { get; set; } = "";
 
     public SimpleSelectProcessDialogVM()
     {
@@ -96,7 +102,7 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
         };
 
         var createCommandView = new CreateCommandView(options: options);
-        await _windowManagerService
+        await WindowManagerService
             .ShowFullScreenDialogAsync(createCommandView, App.MainWindow.Content.XamlRoot, App.MainWindow)
             .ConfigureAwait(false);
 
@@ -117,7 +123,7 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
     private CommandDefinition CreateGameCommand()
     {
         var processPath = PathPicker.Path!;
-        var gameOptions = _gameService.GameInfo;
+        var gameOptions = GameService.GameInfo;
 
         var execOptions = new CommandExecutionOptions()
         {
@@ -143,7 +149,7 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
     private CommandDefinition CreateModelImporterCommand()
     {
         var processPath = PathPicker.Path!;
-        var gameOptions = _gameService.GameInfo;
+        var gameOptions = GameService.GameInfo;
 
         var execOptions = new CommandExecutionOptions()
         {

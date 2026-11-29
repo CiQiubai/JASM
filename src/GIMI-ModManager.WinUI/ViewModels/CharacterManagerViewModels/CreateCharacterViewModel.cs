@@ -1,8 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
-using Windows.System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
@@ -13,44 +9,48 @@ using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Serilog;
+using System.Collections.ObjectModel;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.System;
 using static GIMI_ModManager.WinUI.Helpers.Extensions;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 
 public partial class CreateCharacterViewModel : ObservableObject
 {
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly IGameService _gameService;
-    private readonly NotificationManager _notificationManager;
-    private readonly ImageHandlerService _imageHandlerService;
-    private readonly INavigationService _navigationService;
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ImageHandlerService ImageHandlerService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial ILogger<CreateCharacterViewModel> Logger { get; set; }
 
-    private readonly List<IModdableObject> _allModObjects;
+    private List<IModdableObject> _allModObjects = new();
 
     public bool IsFinished { get; private set; }
 
     public CreateCharacterForm Form { get; } = new();
-    [ObservableProperty] public partial string NewKeyNameInput { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string NewKeyNameInput { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial ElementItemVM SelectedElement { get; set; }
+    [ObservableProperty]
+    public partial ElementItemVM SelectedElement { get; set; }
     public ObservableCollection<ElementItemVM> Elements { get; } = new();
 
-    public CreateCharacterViewModel(ISkinManagerService skinManagerService, IGameService gameService, NotificationManager notificationManager,
-        ImageHandlerService imageHandlerService, ILogger logger, INavigationService navigationService)
+    partial void OnInjected()
     {
-        _skinManagerService = skinManagerService;
-        _gameService = gameService;
-        _notificationManager = notificationManager;
-        _imageHandlerService = imageHandlerService;
-        _navigationService = navigationService;
-        _logger = logger.ForContext<CreateCharacterViewModel>();
-
-        _allModObjects = _gameService.GetAllModdableObjects(GetOnly.Both);
-        var elements = _gameService.GetElements();
+        _allModObjects = GameService.GetAllModdableObjects(GetOnly.Both);
+        var elements = GameService.GetElements();
 
         Form.Initialize(_allModObjects, elements);
 
@@ -82,7 +82,7 @@ public partial class CreateCharacterViewModel : ObservableObject
         return;
     }
 
-    private bool CanOpenCustomCharacterJsonFile => File.Exists(_gameService.GameServiceSettingsFilePath);
+    private bool CanOpenCustomCharacterJsonFile => File.Exists(GameService.GameServiceSettingsFilePath);
 
     [RelayCommand(CanExecute = nameof(CanOpenCustomCharacterJsonFile))]
     private async Task OpenCustomCharacterJsonFile()
@@ -90,7 +90,7 @@ public partial class CreateCharacterViewModel : ObservableObject
         if (!CanOpenCustomCharacterJsonFile)
             return;
 
-        var settingsFile = await StorageFile.GetFileFromPathAsync(_gameService.GameServiceSettingsFilePath);
+        var settingsFile = await StorageFile.GetFileFromPathAsync(GameService.GameServiceSettingsFilePath);
 
         await Launcher.LaunchFileAsync(settingsFile);
     }
@@ -101,36 +101,37 @@ public partial class CreateCharacterViewModel : ObservableObject
     private async Task SaveCharacterAsync()
     {
         Form.ValidateAllFields();
-        if (!Form.IsValid) return;
+        if (!Form.IsValid)
+            return;
 
         var createCharacterRequest = NewCharacterRequest();
 
         ICharacter character;
         try
         {
-            character = await Task.Run(() => _gameService.CreateCharacterAsync(createCharacterRequest));
+            character = await Task.Run(() => GameService.CreateCharacterAsync(createCharacterRequest));
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to create character");
-            _notificationManager.ShowNotification("Failed to create character", e.Message, null);
+            Logger.LogError(e, "Failed to create character");
+            NotificationManager.ShowNotification("Failed to create character", e.Message, null);
             return;
         }
 
         try
         {
-            await Task.Run(() => _skinManagerService.EnableModListAsync(character));
+            await Task.Run(() => SkinManagerService.EnableModListAsync(character));
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to enable mod list for character");
-            _notificationManager.ShowNotification("Character created, but failed to enable mod list for character", e.Message, null);
+            Logger.LogError(e, "Failed to enable mod list for character");
+            NotificationManager.ShowNotification("Character created, but failed to enable mod list for character", e.Message, null);
             return;
         }
 
         IsFinished = true;
-        _navigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, character.InternalName);
-        _notificationManager.ShowNotification("Character created", $"Character '{character.DisplayName}' was created successfully", null);
+        NavigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, character.InternalName);
+        NotificationManager.ShowNotification("Character created", $"Character '{character.DisplayName}' was created successfully", null);
     }
 
     #region ImageCommands
@@ -140,16 +141,16 @@ public partial class CreateCharacterViewModel : ObservableObject
     {
         try
         {
-            var image = await _imageHandlerService.GetImageFromClipboardAsync();
+            var image = await ImageHandlerService.GetImageFromClipboardAsync();
             if (image is not null)
                 Form.Image.Value = image;
             else
-                _notificationManager.ShowNotification("Failed to paste image", "No image found in clipboard", null);
+                NotificationManager.ShowNotification("Failed to paste image", "No image found in clipboard", null);
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Failed to paste image");
-            _notificationManager.ShowNotification("Failed to paste image", ex.Message, null);
+            Logger.LogError(ex, "Failed to paste image");
+            NotificationManager.ShowNotification("Failed to paste image", ex.Message, null);
         }
     }
 
@@ -159,7 +160,7 @@ public partial class CreateCharacterViewModel : ObservableObject
     [RelayCommand]
     private async Task SelectImageAsync()
     {
-        var image = await _imageHandlerService.PickImageAsync(copyToTmpFolder: false);
+        var image = await ImageHandlerService.PickImageAsync(copyToTmpFolder: false);
         if (image is not null && Uri.TryCreate(image.Path, UriKind.Absolute, out var imagePath))
             Form.Image.Value = imagePath;
     }
@@ -196,7 +197,8 @@ public partial class CreateCharacterViewModel : ObservableObject
     private async Task ExportCharacterAsync()
     {
         Form.ValidateAllFields();
-        if (!Form.IsValid) return;
+        if (!Form.IsValid)
+            return;
 
 
         var createCharacterRequest = NewCharacterRequest();
@@ -205,14 +207,14 @@ public partial class CreateCharacterViewModel : ObservableObject
         ICharacter character;
         try
         {
-            var exportResult = await Task.Run(() => _gameService.CreateJsonCharacterExportAsync(createCharacterRequest));
+            var exportResult = await Task.Run(() => GameService.CreateJsonCharacterExportAsync(createCharacterRequest));
             json = exportResult.json;
             character = exportResult.character;
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to create json export");
-            _notificationManager.ShowNotification("Failed to create json export", e.Message, null);
+            Logger.LogError(e, "Failed to create json export");
+            NotificationManager.ShowNotification("Failed to create json export", e.Message, null);
             return;
         }
 
@@ -265,7 +267,7 @@ public partial class CreateCharacterViewModel : ObservableObject
         package.SetText(json);
         Clipboard.SetContent(package);
 
-        _notificationManager.ShowNotification("Character json copied to clipboard", "", null);
+        NotificationManager.ShowNotification("Character json copied to clipboard", "", null);
 
         if (createCharacterRequest.Image is null || !File.Exists(createCharacterRequest.Image.LocalPath))
             return;

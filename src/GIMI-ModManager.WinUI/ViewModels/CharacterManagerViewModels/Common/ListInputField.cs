@@ -1,6 +1,6 @@
-﻿using System.Collections.ObjectModel;
+﻿using GIMI_ModManager.WinUI.Helpers;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
-using GIMI_ModManager.WinUI.Helpers;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 

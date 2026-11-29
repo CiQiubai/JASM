@@ -1,48 +1,43 @@
 ﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
-using GIMI_ModManager.Core.Services;
-using Serilog;
-using Serilog.Events;
+using Microsoft.Extensions.Logging;
 
 namespace JASM.Benchmark;
 
-public static class Mocks
+public class MockLoggerFactory : ILoggerFactory
 {
-    public static ILogger Logger { get; } = new MockLogger();
-    public static ILanguageLocalizer Localizer { get; } = new MockLocalizer();
-
-    public static IGameService GetGameService()
+    public void AddProvider(ILoggerProvider provider)
     {
-        var gameService = new GameService(Logger, Localizer);
-
-        gameService.InitializeAsync(new InitializationOptions
-        {
-            AssetsDirectory = Helpers.GetGamesFolder("Genshin").FullName,
-            LocalSettingsDirectory = Helpers.GetTmpFolder().FullName
-        }).GetAwaiter().GetResult();
-
-        return gameService;
     }
 
-    public static ISkinManagerService GetSkinManagerService(IGameService? gameService)
-    {
-        gameService ??= GetGameService();
-        var crawlerService = new ModCrawlerService(Logger, gameService);
+    public ILogger CreateLogger(string categoryName) => new MockLogger();
 
-        return new SkinManagerService(gameService, Logger, crawlerService);
+    public void Dispose()
+    {
     }
 }
 
 public class MockLogger : ILogger
 {
-    public void Write(LogEvent logEvent)
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => false;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter)
     {
     }
 }
 
+public class MockLogger<T> : MockLogger, ILogger<T>;
+
 public class MockLocalizer : ILanguageLocalizer
 {
-    public event EventHandler? LanguageChanged;
+    public event EventHandler? LanguageChanged
+    {
+        add { }
+        remove { }
+    }
 
     public Task InitializeAsync()
     {

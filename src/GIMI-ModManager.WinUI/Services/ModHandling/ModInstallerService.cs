@@ -1,5 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using CommunityToolkit.WinUI;
+﻿using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
@@ -12,18 +11,17 @@ using GIMI_ModManager.WinUI.Models.Settings;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.ViewModels;
 using GIMI_ModManager.WinUI.Views;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media;
-using Serilog;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public class ModInstallerService(
-    IWindowManagerService windowManagerService,
-    ILocalSettingsService localSettingsService)
+public class ModInstallerService(IWindowManagerService windowManagerService, ILocalSettingsService localSettingsService)
 {
-    private readonly ILocalSettingsService _localSettingsService = localSettingsService;
-    private readonly IWindowManagerService _windowManagerService = windowManagerService;
+    private ILocalSettingsService LocalSettingsService { get; } = localSettingsService;
+    private IWindowManagerService WindowManagerService { get; } = windowManagerService;
 
     public async Task<InstallMonitor> StartModInstallationAsync(DirectoryInfo modFolder, ICharacterModList modList,
         ICharacterSkin? inGameSkin = null, Action<InstallOptions>? setup = null)
@@ -57,7 +55,7 @@ public class ModInstallerService(
         modTitle ??= modFolder.Name;
 
         var modInstallerSettings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key);
 
         var modInstallPage = new ModInstallerPage(modList, modFolder, inGameSkin, options);
         var modInstallWindow = new WindowEx()
@@ -71,7 +69,7 @@ public class ModInstallerService(
             MinWidth = 1024,
             IsAlwaysOnTop = modInstallerSettings.ModInstallerWindowOnTop
         };
-        _windowManagerService.CreateWindow(modInstallWindow, modList);
+        WindowManagerService.CreateWindow(modInstallWindow, modList);
 
         return new InstallMonitor(modInstallPage, modInstallWindow);
     }
@@ -132,12 +130,19 @@ public sealed class InstallMonitor : IDisposable
     }
 }
 
-public sealed class ModInstallation : IDisposable
+public sealed partial class ModInstallation : IDisposable
 {
-    private readonly ModCrawlerService _modCrawlerService = App.GetService<ModCrawlerService>();
-    private readonly ISkinManagerService _skinManagerService = App.GetService<ISkinManagerService>();
-    private readonly ICharacterModList _destinationModList;
-    private readonly DirectoryInfo _originalModFolder;
+    [Inject]
+    private partial ILogger<ModInstallation> Logger { get; }
+
+    [Inject]
+    private partial ModCrawlerService ModCrawlerService { get; }
+
+    [Inject]
+    private partial ISkinManagerService SkinManagerService { get; }
+
+    private ICharacterModList DestinationModList { get; }
+    private DirectoryInfo OriginalModFolder { get; }
     private readonly List<FileStream> _lockedFiles = new();
 
     private FileInfo? _jasmConfigFile;
@@ -150,15 +155,15 @@ public sealed class ModInstallation : IDisposable
 
     private ModInstallation(DirectoryInfo originalModFolder, ICharacterModList destinationModList)
     {
-        _originalModFolder = originalModFolder;
-        _destinationModList = destinationModList;
+        OriginalModFolder = originalModFolder;
+        DestinationModList = destinationModList;
         SetRootModFolder(originalModFolder);
         LockFiles();
     }
 
     private void LockFiles()
     {
-        foreach (var fileInfo in _originalModFolder.GetFiles("*", SearchOption.AllDirectories))
+        foreach (var fileInfo in OriginalModFolder.GetFiles("*", SearchOption.AllDirectories))
         {
             var fileStream = fileInfo.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
             _lockedFiles.Add(fileStream);
@@ -181,12 +186,13 @@ public sealed class ModInstallation : IDisposable
             throw new DirectoryNotFoundException($"The folder {newRootFolder.FullName} does not exist");
 
         ModFolder = new DirectoryInfo(newRootFolder.FullName);
-        _jasmConfigFile = _modCrawlerService.GetFirstJasmConfigFileAsync(ModFolder, false);
+        _jasmConfigFile = ModCrawlerService.GetFirstJasmConfigFileAsync(ModFolder, false);
     }
 
     public void SetShaderFixesFolder(DirectoryInfo shaderFixesFolder)
     {
         // TODO: Enable later
+#pragma warning disable CS0162 // Unreachable code detected
         return;
 
         if (shaderFixesFolder.FullName == ModFolder.FullName)
@@ -198,12 +204,13 @@ public sealed class ModInstallation : IDisposable
         _shaderFixesFiles.Clear();
         _shaderFixesFiles.AddRange(shaderFixesFolder.GetFiles("*.txt", SearchOption.TopDirectoryOnly));
         _shaderFixesFolder = shaderFixesFolder;
+#pragma warning restore CS0162 // Unreachable code detected
     }
 
 
     public DirectoryInfo? AutoSetModRootFolder()
     {
-        var jasmConfigFile = _modCrawlerService.GetFirstJasmConfigFileAsync(_originalModFolder);
+        var jasmConfigFile = ModCrawlerService.GetFirstJasmConfigFileAsync(OriginalModFolder);
         DirectoryInfo? modRootFolder = null;
         if (jasmConfigFile is not null)
         {
@@ -211,12 +218,12 @@ public sealed class ModInstallation : IDisposable
         }
         else
         {
-            var mergedIniFile = _modCrawlerService.GetMergedIniFile(_originalModFolder);
+            var mergedIniFile = ModCrawlerService.GetMergedIniFile(OriginalModFolder);
             if (mergedIniFile is not null)
                 modRootFolder = new DirectoryInfo(mergedIniFile.DirectoryName!);
         }
 
-        modRootFolder ??= _originalModFolder.EnumerateDirectories().FirstOrDefault();
+        modRootFolder ??= OriginalModFolder.EnumerateDirectories().FirstOrDefault();
 
 
         if (modRootFolder is null)
@@ -228,7 +235,7 @@ public sealed class ModInstallation : IDisposable
 
     public DirectoryInfo? AutoSetShaderFixesFolder()
     {
-        var shaderFixesFolder = _modCrawlerService.GetShaderFixesFolder(_originalModFolder);
+        var shaderFixesFolder = ModCrawlerService.GetShaderFixesFolder(OriginalModFolder);
         if (shaderFixesFolder is null)
             return null;
 
@@ -257,7 +264,7 @@ public sealed class ModInstallation : IDisposable
 
     public ISkinMod? AnyDuplicateName()
     {
-        var skinEntries = _destinationModList.Mods;
+        var skinEntries = DestinationModList.Mods;
 
 
         foreach (var skinEntry in skinEntries)
@@ -294,7 +301,7 @@ public sealed class ModInstallation : IDisposable
         if (!dupeModNewFolderName.IsNullOrEmpty() &&
             !ModFolderHelpers.FolderNameEquals(dupeMod.Name, dupeModNewFolderName))
         {
-            _destinationModList.RenameMod(dupeMod, dupeModNewFolderName);
+            DestinationModList.RenameMod(dupeMod, dupeModNewFolderName);
         }
 
         // Set new custom name for dupe mod
@@ -308,7 +315,7 @@ public sealed class ModInstallation : IDisposable
                 .ConfigureAwait(false);
         }
 
-        _skinManagerService.AddMod(skinMod, _destinationModList, newModRenamed);
+        SkinManagerService.AddMod(skinMod, DestinationModList, newModRenamed);
         return skinMod;
     }
 
@@ -319,13 +326,13 @@ public sealed class ModInstallation : IDisposable
         var skinMod = await CreateSkinModWithOptionsAsync(options).ConfigureAwait(false);
         try
         {
-            _destinationModList.DeleteModBySkinEntryId(dupeMod.Id);
+            DestinationModList.DeleteModBySkinEntryId(dupeMod.Id);
         }
         catch (DirectoryNotFoundException)
         {
         }
 
-        return _skinManagerService.AddMod(skinMod, _destinationModList);
+        return SkinManagerService.AddMod(skinMod, DestinationModList);
     }
 
     public async Task<ISkinMod> AddModAsync(AddModOptions? options = null)
@@ -336,7 +343,7 @@ public sealed class ModInstallation : IDisposable
         ReleaseLockedFiles();
         var skinMod = await CreateSkinModWithOptionsAsync(options);
 
-        return _skinManagerService.AddMod(skinMod, _destinationModList);
+        return SkinManagerService.AddMod(skinMod, DestinationModList);
     }
 
     private async Task<ISkinMod> CreateSkinModWithOptionsAsync(AddModOptions? options = null)
@@ -383,7 +390,8 @@ public sealed class ModInstallation : IDisposable
         if (_jasmConfigFile is not null)
         {
             _jasmConfigFile.Refresh();
-            if (!_jasmConfigFile.Exists) return;
+            if (!_jasmConfigFile.Exists)
+                return;
 
             var jasmFs = _jasmConfigFile.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
             _lockedFiles.Add(jasmFs);
@@ -398,7 +406,7 @@ public sealed class ModInstallation : IDisposable
             _lockedFiles.Remove(fileStream);
         }
 
-        Log.Debug("Released locked files, {time}", DateTime.Now);
+        Logger.LogDebug("Released locked files, {time}", DateTime.Now);
     }
 
     public void Dispose()

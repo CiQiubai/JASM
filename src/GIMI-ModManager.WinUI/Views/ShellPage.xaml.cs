@@ -1,4 +1,3 @@
-using Windows.System;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.WinUI.Contracts.Services;
@@ -12,6 +11,7 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.Views;
 
@@ -19,18 +19,28 @@ public sealed partial class ShellPage : Page
 {
     public ShellViewModel ViewModel { get; }
 
-    private readonly INavigationService _navigationService = App.GetService<INavigationService>();
-    private readonly INavigationViewService _navigationViewService = App.GetService<INavigationViewService>();
-    private readonly IGameService _gameService = App.GetService<IGameService>();
-    private readonly SelectedGameService _selectedGameService = App.GetService<SelectedGameService>();
+    [Inject]
+    public partial INavigationService NavigationService { get; }
+
+    [Inject]
+    public partial INavigationViewService NavigationViewService { get; }
+
+    [Inject]
+    public partial IGameService GameService { get; }
+
+    [Inject]
+    public partial SelectedGameService SelectedGameService { get; }
+
+    [Inject]
+    public partial LifeCycleService LifeCycleService { get; }
 
     public ShellPage(ShellViewModel viewModel)
     {
         ViewModel = viewModel;
         InitializeComponent();
 
-        _navigationService.Frame = NavigationFrame;
-        _navigationViewService.Initialize(NavigationViewControl);
+        NavigationService.Frame = NavigationFrame;
+        NavigationViewService.Initialize(NavigationViewControl);
 
         NavigationViewControl.IsPaneOpen = false;
 
@@ -67,7 +77,7 @@ public sealed partial class ShellPage : Page
             Bindings.Update();
         };
 
-        _gameService.Initialized += GameServiceOnInitialized;
+        GameService.Initialized += GameServiceOnInitialized;
 
 #if RELEASE
         // Hide debug menu in release mode
@@ -80,7 +90,7 @@ public sealed partial class ShellPage : Page
     {
         App.MainWindow.DispatcherQueue.TryEnqueue(() =>
         {
-            var categories = _gameService.GetCategories();
+            var categories = GameService.GetCategories();
             var index = 0;
             foreach (var category in categories)
             {
@@ -98,7 +108,7 @@ public sealed partial class ShellPage : Page
                     case ModCategory.Character:
                         categoryViewItem.Icon = new FontIcon() { Glyph = "\uE716" };
 
-                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                     case ModCategory.NPC:
                         categoryViewItem.Icon = new BitmapIcon()
@@ -107,12 +117,12 @@ public sealed partial class ShellPage : Page
                             ShowAsMonochrome = true
                         };
 
-                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                     case ModCategory.Object:
                         categoryViewItem.Icon = new FontIcon() { Glyph = "\uE8FC" };
 
-                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                     case ModCategory.Weapons:
                         categoryViewItem.Icon = new BitmapIcon()
@@ -121,7 +131,7 @@ public sealed partial class ShellPage : Page
                             ShowAsMonochrome = false
                         };
 
-                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
 
 
@@ -130,7 +140,7 @@ public sealed partial class ShellPage : Page
                     case ModCategory.Custom:
                     default:
                         categoryViewItem.Icon = new FontIcon() { Glyph = "\uF142" };
-                        _navigationViewService.MenuItems!.Insert(index, categoryViewItem);
+                        NavigationViewService.MenuItems!.Insert(index, categoryViewItem);
                         break;
                 }
 
@@ -164,7 +174,7 @@ public sealed partial class ShellPage : Page
 
         App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
         {
-            var notSelectedGame = await _selectedGameService.GetNotSelectedGameAsync();
+            var notSelectedGame = await SelectedGameService.GetNotSelectedGameAsync();
 
             foreach (var game in notSelectedGame.Reverse())
             {
@@ -173,7 +183,7 @@ public sealed partial class ShellPage : Page
                     Orientation = Orientation.Horizontal
                 };
 
-                var gameInfo = await GameService.GetGameInfoAsync(game);
+                var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(game);
 
                 if (gameInfo is null)
                     return;
@@ -227,17 +237,16 @@ public sealed partial class ShellPage : Page
         // Check if mouse 4 or 5 is clicked
         var mouseButton = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
 
-        if (mouseButton is not (PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed)) return;
-
-        var navigationService = App.GetService<INavigationService>();
+        if (mouseButton is not (PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed))
+            return;
 
         switch (mouseButton)
         {
-            case PointerUpdateKind.XButton1Pressed when navigationService.CanGoBack:
-                navigationService.GoBack();
+            case PointerUpdateKind.XButton1Pressed when NavigationService.CanGoBack:
+                NavigationService.GoBack();
                 break;
-            case PointerUpdateKind.XButton2Pressed when navigationService.CanGoForward:
-                navigationService.GoForward();
+            case PointerUpdateKind.XButton2Pressed when NavigationService.CanGoForward:
+                NavigationService.GoForward();
                 break;
         }
     }
@@ -275,23 +284,22 @@ public sealed partial class ShellPage : Page
         };
     }
 
-    private static KeyboardAccelerator BuildKeyboardAccelerator(VirtualKey key, VirtualKeyModifiers? modifiers = null)
+    private KeyboardAccelerator BuildKeyboardAccelerator(VirtualKey key, VirtualKeyModifiers? modifiers = null)
     {
         var keyboardAccelerator = new KeyboardAccelerator() { Key = key };
 
-        if (modifiers.HasValue) keyboardAccelerator.Modifiers = modifiers.Value;
+        if (modifiers.HasValue)
+            keyboardAccelerator.Modifiers = modifiers.Value;
 
         keyboardAccelerator.Invoked += OnKeyboardAcceleratorInvoked;
 
         return keyboardAccelerator;
     }
 
-    private static void OnKeyboardAcceleratorInvoked(KeyboardAccelerator sender,
+    private void OnKeyboardAcceleratorInvoked(KeyboardAccelerator sender,
         KeyboardAcceleratorInvokedEventArgs args)
     {
-        var navigationService = App.GetService<INavigationService>();
-
-        var result = navigationService.GoBack();
+        var result = NavigationService.GoBack();
 
         args.Handled = result;
     }
@@ -338,7 +346,7 @@ public sealed partial class ShellPage : Page
 
     private void Perform_XD()
     {
-        App.GetService<INavigationService>().NavigateTo(typeof(EasterEggVM).FullName!);
+        NavigationService.NavigateTo(typeof(EasterEggVM).FullName!);
     }
 
     private async void SwitchGameButtonOnDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
@@ -350,9 +358,9 @@ public sealed partial class ShellPage : Page
 
         if (sender is FrameworkElement { Tag: string gameName })
         {
-            await App.GetService<LifeCycleService>()
+            await LifeCycleService
                 .RestartAsync(notifyOnError: true,
-                    postShutdownLogic: () => _selectedGameService.SetSelectedGame(gameName))
+                    postShutdownLogic: () => SelectedGameService.SetSelectedGame(gameName))
                     .ConfigureAwait(false);
         }
     }

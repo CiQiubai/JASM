@@ -86,8 +86,56 @@ csharp_new_line_between_query_expression_clauses = true
 csharp_using_directive_placement = outside_namespace
 # dotnet_diagnostic.IDE0005.severity  = error # Gives error for used using in eleveator project
 
+# Attribute placement: attributes always go on their own line
 # ReSharper properties
 resharper_enforce_line_ending_style = true
+resharper_place_type_attribute_on_same_line = false
+resharper_place_method_attribute_on_same_line = false
+resharper_place_property_attribute_on_same_line = false
+resharper_place_accessorholder_attribute_on_same_line = false
+resharper_place_accessor_attribute_on_same_line = false
+resharper_place_field_attribute_on_same_line = false
+resharper_place_parameter_attribute_on_same_line = false
+resharper_place_type_parameter_attribute_on_same_line = false
+resharper_place_enum_member_attribute_on_same_line = false
+
+#### C# Naming Rules ####
+# Rules are evaluated in declaration order and the LAST matching rule wins.
+
+# Fields: _camelCase
+dotnet_naming_rule.field_should_be_underscore_camel_case.severity = warning
+dotnet_naming_rule.field_should_be_underscore_camel_case.symbols = field_symbols
+dotnet_naming_rule.field_should_be_underscore_camel_case.style = underscore_camel_case_style
+
+dotnet_naming_symbols.field_symbols.applicable_kinds = field
+dotnet_naming_symbols.field_symbols.applicable_accessibilities = *
+
+# Constants: PascalCase (declared after the field rule so it takes precedence)
+dotnet_naming_rule.constant_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.constant_should_be_pascal_case.symbols = constant_symbols
+dotnet_naming_rule.constant_should_be_pascal_case.style = pascal_case_style
+
+dotnet_naming_symbols.constant_symbols.applicable_kinds = field
+dotnet_naming_symbols.constant_symbols.applicable_accessibilities = *
+dotnet_naming_symbols.constant_symbols.required_modifiers = const
+
+# Properties: PascalCase
+dotnet_naming_rule.property_should_be_pascal_case.severity = warning
+dotnet_naming_rule.property_should_be_pascal_case.symbols = property_symbols
+dotnet_naming_rule.property_should_be_pascal_case.style = pascal_case_style
+
+dotnet_naming_symbols.property_symbols.applicable_kinds = property
+dotnet_naming_symbols.property_symbols.applicable_accessibilities = *
+
+dotnet_naming_style.pascal_case_style.capitalization = pascal_case
+
+dotnet_naming_style.underscore_camel_case_style.required_prefix = _
+dotnet_naming_style.underscore_camel_case_style.capitalization = camel_case
+
+# DependencyProperty registration fields are a framework requirement: they must stay
+# `public static readonly DependencyProperty <Name>Property`. The field naming rule does not apply.
+[{GIMI-ModManager.WinUI/Views/Controls/*.cs,GIMI-ModManager.WinUI/Views/CharacterDetailsPages/*.cs,GIMI-ModManager.WinUI/Views/CharacterManager/InputWrapper.xaml.cs,GIMI-ModManager.WinUI/Behaviors/NavigationViewHeaderBehavior.cs,GIMI-ModManager.WinUI/Helpers/NavigationHelper.cs}]
+dotnet_diagnostic.IDE1006.severity = none
 
 # ReSharper inspection severities
 resharper_arrange_redundant_parentheses_highlighting = hint

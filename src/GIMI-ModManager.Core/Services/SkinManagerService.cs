@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Entities.Mods.SkinMod;
@@ -12,17 +13,17 @@ using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.Helpers;
-using OneOf;
-using OneOf.Types;
-using Serilog;
+using Microsoft.Extensions.Logging;
 using static GIMI_ModManager.Core.Contracts.Services.RefreshResult;
 
 namespace GIMI_ModManager.Core.Services;
 
 public sealed class SkinManagerService : ISkinManagerService
 {
+    private static readonly ILogger<SkinManagerService> _logger =
+        AppContext.GetRequiredService<ILogger<SkinManagerService>>();
+
     private readonly IGameService _gameService;
-    private readonly ILogger _logger;
     private readonly ModCrawlerService _modCrawlerService;
 
     private DirectoryInfo _unloadedModsFolder = null!;
@@ -47,14 +48,13 @@ public sealed class SkinManagerService : ISkinManagerService
     }
 
 
-    private readonly object _modListLock = new();
+    private readonly Lock _modListLock = new();
     public bool IsInitialized { get; private set; }
 
-    public SkinManagerService(IGameService gameService, ILogger logger, ModCrawlerService modCrawlerService)
+    public SkinManagerService(IGameService gameService, ModCrawlerService modCrawlerService)
     {
         _gameService = gameService;
         _modCrawlerService = modCrawlerService;
-        _logger = logger.ForContext<SkinManagerService>();
     }
 
     public string UnloadedModsFolderPath => _unloadedModsFolder.FullName;
@@ -88,12 +88,12 @@ public sealed class SkinManagerService : ISkinManagerService
         {
             var modObjectFolder = new DirectoryInfo(GetCharacterModFolderPath(modObject));
 
-            var characterModList = new CharacterModList(modObject, modObjectFolder.FullName, logger: _logger);
+            var characterModList = new CharacterModList(modObject, modObjectFolder.FullName);
             AddNewModList(characterModList);
 
             if (!modObjectFolder.Exists)
             {
-                _logger.Verbose("ModdableObject folder for '{Character}' does not exist", modObject.DisplayName);
+                _logger.LogTrace("ModdableObject folder for '{Character}' does not exist", modObject.DisplayName);
                 return;
             }
 
@@ -111,7 +111,7 @@ public sealed class SkinManagerService : ISkinManagerService
                         // If this fails, the mod will be skipped, very unlikely that a duplicate ID will be generated
                         if (!modsFound.TryAdd(mod.Id, mod))
                         {
-                            _logger.Error("Failed to generate new ID for mod '{ModName}', JASM will not track this mod", mod.FullPath);
+                            _logger.LogError("Failed to generate new ID for mod '{ModName}', JASM will not track this mod", mod.FullPath);
                             continue;
                         }
                     }
@@ -121,7 +121,7 @@ public sealed class SkinManagerService : ISkinManagerService
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to initialize mod '{ModFolder}'", modFolder.FullName);
+                    _logger.LogError(e, "Failed to initialize mod '{ModFolder}'", modFolder.FullName);
                 }
             }
         }).ConfigureAwait(false);
@@ -142,9 +142,9 @@ public sealed class SkinManagerService : ISkinManagerService
                 throw new FileNotFoundException("Could not find JASM config file", Constants.ModConfigFileName, e);
 
 
-            _logger.Error(e, "Failed to initialize mod due to invalid config file'{ModFolder}'",
+            _logger.LogError(e, "Failed to initialize mod due to invalid config file'{ModFolder}'",
                 modFolder.FullName);
-            _logger.Information("Renaming invalid config file '{ConfigFile}' to {ConfigFile}.invalid",
+            _logger.LogInformation("Renaming invalid config file '{ConfigFile}' to {ConfigFile}.invalid",
                 invalidJasmConfigFile.FullName, invalidJasmConfigFile.FullName);
             invalidJasmConfigFile.MoveTo(Path.Combine(modFolder.FullName,
                 invalidJasmConfigFile.Name + ".invalid"));
@@ -164,14 +164,15 @@ public sealed class SkinManagerService : ISkinManagerService
         {
             ct.ThrowIfCancellationRequested();
             if (refreshForCharacter is not null &&
-                !characterModList.Character.InternalNameEquals(refreshForCharacter)) continue;
+                !characterModList.Character.InternalNameEquals(refreshForCharacter))
+                continue;
 
             var modsDirectory = new DirectoryInfo(characterModList.AbsModsFolderPath);
             modsDirectory.Refresh();
 
             if (!modsDirectory.Exists)
             {
-                _logger.Debug("RefreshModsAsync() Character mod folder for '{Character}' does not exist",
+                _logger.LogDebug("RefreshModsAsync() Character mod folder for '{Character}' does not exist",
                     characterModList.Character.DisplayName);
 
                 if (characterModList.IsCharacterFolderCreated())
@@ -203,7 +204,7 @@ public sealed class SkinManagerService : ISkinManagerService
                         while (Directory.Exists(Path.Combine(characterModList.AbsModsFolderPath, newName)))
                             newName = DuplicateModAffixHelper.AppendNumberAffix(newName);
 
-                        _logger.Warning(
+                        _logger.LogWarning(
                             "Mod '{ModName}' has both enabled and disabled folders, renaming folder",
                             modDirectory.Name);
 
@@ -236,28 +237,31 @@ public sealed class SkinManagerService : ISkinManagerService
                     }
                 }
 
-                if (mod is not null) continue;
+                if (mod is not null)
+                    continue;
 
                 try
                 {
-                    var newMod = await SkinMod.CreateModAsync(modDirectory.FullName).ConfigureAwait(false);
+                    var newMod = await SkinMod.CreateModAsync(modDirectory.FullName)
+                        .ConfigureAwait(false);
 
                     if (GetModById(newMod.Id) is not null)
                     {
-                        _logger.Debug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
+                        _logger.LogDebug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
                             newMod.Name);
-                        newMod = await SkinMod.CreateModAsync(modDirectory.FullName, true).ConfigureAwait(false);
+                        newMod = await SkinMod.CreateModAsync(modDirectory.FullName, true)
+                            .ConfigureAwait(false);
                     }
 
 
                     characterModList.TrackMod(newMod);
                     newModsFound.Add(newMod);
-                    _logger.Debug("Found new mod '{ModName}' in '{CharacterFolder}'", newMod.Name,
+                    _logger.LogDebug("Found new mod '{ModName}' in '{CharacterFolder}'", newMod.Name,
                         characterModList.Character.DisplayName);
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to create mod from folder '{ModFolder}'", modDirectory.FullName);
+                    _logger.LogError(e, "Failed to create mod from folder '{ModFolder}'", modDirectory.FullName);
                     errors.Add(
                         $"Failed to track new mod folder: '{modDirectory.FullName}' | For character {characterModList.Character.DisplayName}");
                 }
@@ -267,7 +271,7 @@ public sealed class SkinManagerService : ISkinManagerService
             {
                 characterModList.UnTrackMod(x.Mod);
                 modsUntracked.Add(x.Mod.FullPath);
-                _logger.Debug("Mod '{ModName}' in '{CharacterFolder}' is no longer tracked", x.Mod.Name,
+                _logger.LogDebug("Mod '{ModName}' in '{CharacterFolder}' is no longer tracked", x.Mod.Name,
                     characterModList.Character.DisplayName);
             });
             continue;
@@ -278,15 +282,19 @@ public sealed class SkinManagerService : ISkinManagerService
                 {
                     await mod.GetModIniPathAsync().ConfigureAwait(false);
                 }
+#if DEBUG
+                catch (Exception)
+                {
+                    throw;
+                }
+#else
                 catch (Exception e)
                 {
-#if DEBUG
-                    throw;
-#endif
-                    _logger.Error(e, "Failed getting mod .ini path when refreshing mods");
+                    _logger.LogError(e, "Failed getting mod .ini path when refreshing mods");
                     errorList.Add(
                         $"Failed to get ini path for mod: '{mod.GetDisplayName()}' | Mod file path: {mod.FullPath}");
                 }
+#endif
             }
         }
 
@@ -294,7 +302,7 @@ public sealed class SkinManagerService : ISkinManagerService
     }
 
 
-    public async Task<OneOf<Success, Error<string>[]>> TransferMods(ICharacterModList source,
+    public async Task<TransferModsResult> TransferMods(ICharacterModList source,
         ICharacterModList destination,
         IEnumerable<Guid> modsEntryIds)
     {
@@ -311,13 +319,13 @@ public sealed class SkinManagerService : ISkinManagerService
                     $"Mod {mod.Name} already exists in destination character mod list {destination.Character.DisplayName}");
         }
 
-        _logger.Information("Transferring {ModsCount} mods from '{SourceCharacter}' to '{DestinationCharacter}'",
+        _logger.LogInformation("Transferring {ModsCount} mods from '{SourceCharacter}' to '{DestinationCharacter}'",
             mods.Count, source.Character.InternalName, destination.Character.InternalName);
 
         using var sourceDisabled = source.DisableWatcher();
         using var destinationDisabled = destination.DisableWatcher();
 
-        var errors = new List<Error<string>>();
+        var errors = new List<JasmError>();
         foreach (var mod in mods)
         {
             source.UnTrackMod(mod);
@@ -332,13 +340,13 @@ public sealed class SkinManagerService : ISkinManagerService
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to clear skin override for mod '{ModName}'", mod.Name);
-                errors.Add(new Error<string>(
-                    $"Failed to clear skin override for mod '{mod.Name}'. Reason: {e.Message}"));
+                _logger.LogError(e, "Failed to clear skin override for mod '{ModName}'", mod.Name);
+                errors.Add(new JasmError.Unexpected(
+                    $"Failed to clear skin override for mod '{mod.Name}'. Reason: {e.Message}", e));
             }
         }
 
-        return errors.Any() ? errors.ToArray() : new Success();
+        return errors.Count != 0 ? errors.ToArray() : new Success();
     }
 
     public event EventHandler<ExportProgress>? ModExportProgress;
@@ -360,7 +368,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
     public Task EnableModListAsync(IModdableObject moddableObject)
     {
-        var modList = new CharacterModList(moddableObject, GetCharacterModFolderPath(moddableObject), logger: _logger);
+        var modList = new CharacterModList(moddableObject, GetCharacterModFolderPath(moddableObject));
 
         AddNewModList(modList);
 
@@ -379,7 +387,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
         if (deleteFolder && modFolder.Exists)
         {
-            _logger.Information("Deleting mod folder '{ModFolder}'", modFolder.FullName);
+            _logger.LogInformation("Deleting mod folder '{ModFolder}'", modFolder.FullName);
             modFolder.Delete(true);
         }
 
@@ -432,7 +440,8 @@ public sealed class SkinManagerService : ISkinManagerService
         var modsToExport = new List<CharacterSkinEntry>();
 
 
-        foreach (var characterModList in characterModLists) modsToExport.AddRange(characterModList.Mods);
+        foreach (var characterModList in characterModLists)
+            modsToExport.AddRange(characterModList.Mods);
 
         double modsProgress = 0;
         double divider = modsToExport.Count + (removeLocalJasmSettings ? 1 : 0) +
@@ -450,7 +459,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
                 if (CheckForDuplicates(exportFolder, mod)) // Handle duplicate mod names
                 {
-                    _logger.Information(
+                    _logger.LogInformation(
                         "Mod '{ModName}' already exists in export folder, appending GUID to folder name",
                         characterSkinEntry.Mod.Name);
                     var oldName = mod.Name;
@@ -458,12 +467,12 @@ public sealed class SkinManagerService : ISkinManagerService
                     mod.Rename(mod.Name + "__" + Guid.NewGuid().ToString("N"));
                     exportedMods.Add(mod.CopyTo(exportFolder.FullName));
                     mod.Rename(oldName);
-                    _logger.Information("Copied mod '{ModName}' to export folder", mod.Name);
+                    _logger.LogInformation("Copied mod '{ModName}' to export folder", mod.Name);
                     continue;
                 }
 
                 exportedMods.Add(characterSkinEntry.Mod.CopyTo(exportFolder.FullName));
-                _logger.Information("Copied mod '{ModName}' to export folder", mod.Name);
+                _logger.LogInformation("Copied mod '{ModName}' to export folder", mod.Name);
             }
 
             ModExportProgress?.Invoke(this,
@@ -486,7 +495,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
             foreach (var characterModList in characterModLists)
             {
-                if (!characterModList.Mods.Any())
+                if (characterModList.Mods.Count == 0)
                 {
                     emptyFoldersCount++;
                     continue; // Skip empty character folders
@@ -513,7 +522,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
                 if (CheckForDuplicates(destinationFolder, mod)) // Handle duplicate mod names
                 {
-                    _logger.Information(
+                    _logger.LogInformation(
                         "Mod '{ModName}' already exists in export folder, appending GUID to folder name",
                         characterSkinEntry.Mod.Name);
 
@@ -522,7 +531,7 @@ public sealed class SkinManagerService : ISkinManagerService
                     mod.Rename(mod.Name + "__" + Guid.NewGuid().ToString("N"));
                     exportedMods.Add(mod.CopyTo(destinationFolder.FullName));
                     mod.Rename(oldName);
-                    _logger.Information("Copied mod '{ModName}' to export character folder '{CharacterFolder}'",
+                    _logger.LogInformation("Copied mod '{ModName}' to export character folder '{CharacterFolder}'",
                         mod.Name,
                         characterSkinEntry.ModList.Character.InternalName);
 
@@ -530,7 +539,7 @@ public sealed class SkinManagerService : ISkinManagerService
                 }
 
                 exportedMods.Add(characterSkinEntry.Mod.CopyTo(destinationFolder.FullName));
-                _logger.Information("Copied mod '{ModName}' to export character folder '{CharacterFolder}'", mod.Name,
+                _logger.LogInformation("Copied mod '{ModName}' to export character folder '{CharacterFolder}'", mod.Name,
                     characterSkinEntry.ModList.Character.InternalName);
             }
 
@@ -606,7 +615,7 @@ public sealed class SkinManagerService : ISkinManagerService
             foreach (var file in exportedMods.Select(mod => new DirectoryInfo(mod.FullPath))
                          .SelectMany(folder => folder.EnumerateFileSystemInfos(".JASM_*", SearchOption.AllDirectories)))
             {
-                _logger.Debug("Deleting local jasm file '{JasmFile}' in modFolder", file.FullName);
+                _logger.LogDebug("Deleting local jasm file '{JasmFile}' in modFolder", file.FullName);
                 file.Delete();
             }
     }
@@ -629,11 +638,11 @@ public sealed class SkinManagerService : ISkinManagerService
     {
         if (IsInitialized)
         {
-            _logger.Error("ModManagerService is already initialized");
+            _logger.LogError("ModManagerService is already initialized");
             return;
         }
 
-        _logger.Debug(
+        _logger.LogDebug(
             "Initializing ModManagerService, activeModsFolderPath: {ActiveModsFolderPath}, unloadedModsFolderPath: {UnloadedModsFolderPath}",
             activeModsFolderPath, unloadedModsFolderPath);
         if (unloadedModsFolderPath is not null)
@@ -690,16 +699,17 @@ public sealed class SkinManagerService : ISkinManagerService
     public async Task<int> ReorganizeModsAsync(InternalName? characterFolderToReorganize = null,
         bool disableMods = false)
     {
-        if (_activeModsFolder is null) throw new InvalidOperationException("ModManagerService is not initialized");
+        if (_activeModsFolder is null)
+            throw new InvalidOperationException("ModManagerService is not initialized");
 
         var characterFolder = characterFolderToReorganize is null
             ? null
             : _gameService.GetModdableObjectByIdentifier(characterFolderToReorganize);
 
         if (characterFolderToReorganize is null)
-            _logger.Information("Reorganizing mods");
+            _logger.LogInformation("Reorganizing mods");
         else
-            _logger.Information("Reorganizing mods for '{Character}'", characterFolder?.InternalName);
+            _logger.LogInformation("Reorganizing mods for '{Character}'", characterFolder?.InternalName);
 
         _activeModsFolder.Refresh();
         var characters = _gameService.GetAllModdableObjects();
@@ -709,7 +719,7 @@ public sealed class SkinManagerService : ISkinManagerService
         var othersCharacter = _gameService.GetModdableObjectByIdentifier(new InternalName("Others"));
         if (othersCharacter is null)
         {
-            _logger.Error("Failed to get 'Others' character");
+            _logger.LogError("Failed to get 'Others' character");
             return -1;
         }
 
@@ -734,14 +744,14 @@ public sealed class SkinManagerService : ISkinManagerService
                 var existingModList = GetCharacterModListOrDefault(character.InternalName);
                 if (existingModList is null)
                 {
-                    _logger.Information(
+                    _logger.LogInformation(
                         "Character folder '{CharacterFolder}' does not have a mod list, disabled? Ignoring and continuing",
                         folder.FullName);
                     continue;
                 }
 
                 if (folder.EnumerateFileSystemInfos().Any())
-                    _logger.Warning($"""
+                    _logger.LogWarning($"""
                                      During mod reorganization, a moddableObject (Navia, Ayaka... etc) folder was found in root mods folder.
                                      But should be in the their respective category folder. example: Mods/Character/Ayaka/<mod folders>
                                      JASM will move the mod folders in the moddableObject folder to the moddableObject folder in the category folder.
@@ -752,7 +762,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
                 if (HasFilesWithModExtensionsInRoot(folder, character))
                 {
-                    _logger.Warning($"""
+                    _logger.LogWarning($"""
                                      Found files that are usually at the root of a mod in a character folder. Therefore, JASM will ignore this folder:
                                      {folder.Name} - {folder.FullName}
                                      {character.InternalName} is a reserved name for a character folder. It is suggested to avoid naming a mod folder the same as a character. JASM uses internal names stored in the Assets folder to determine chracter folder names.
@@ -766,7 +776,7 @@ public sealed class SkinManagerService : ISkinManagerService
                 {
                     if (existingModList.FolderAlreadyExists(modFolder.Name))
                     {
-                        _logger.Warning(
+                        _logger.LogWarning(
                             "Mod '{ModName}' already exists in '{CharacterFolder}', skipping mod",
                             modFolder.Name, existingModList.Character.InternalName);
                         continue;
@@ -775,13 +785,13 @@ public sealed class SkinManagerService : ISkinManagerService
                     try
                     {
                         AddMod(await SkinMod.CreateModAsync(modFolder), existingModList, true);
-                        _logger.Information("Moved mod '{ModName}' to '{CharacterFolder}' mod folder",
+                        _logger.LogInformation("Moved mod '{ModName}' to '{CharacterFolder}' mod folder",
                             modFolder.Name, existingModList.Character.InternalName);
                         movedMods++;
                     }
                     catch (Exception e)
                     {
-                        _logger.Error(e, "Failed to move mod '{ModName}' to '{CharacterFolder}'", modFolder.FullName,
+                        _logger.LogError(e, "Failed to move mod '{ModName}' to '{CharacterFolder}'", modFolder.FullName,
                             existingModList.Character.InternalName);
                     }
                 }
@@ -789,7 +799,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
                 if (!folder.EnumerateFileSystemInfos().Any())
                 {
-                    _logger.Information("Deleting empty character folder '{CharacterFolder}'", folder.FullName);
+                    _logger.LogInformation("Deleting empty character folder '{CharacterFolder}'", folder.FullName);
                     folder.Delete();
                 }
 
@@ -800,7 +810,7 @@ public sealed class SkinManagerService : ISkinManagerService
             // Is a category folder => ignore
             if (_gameService.GetCategories().Any(x => x.InternalName.Equals(folder.Name)))
             {
-                _logger.Debug("Found category folder '{CategoryFolder}' in root mods folder, ignoring",
+                _logger.LogDebug("Found category folder '{CategoryFolder}' in root mods folder, ignoring",
                     folder.FullName);
                 continue;
             }
@@ -820,7 +830,7 @@ public sealed class SkinManagerService : ISkinManagerService
             switch (closestMatchCharacter)
             {
                 case null when characterFolderToReorganize is null:
-                    _logger.Information(
+                    _logger.LogInformation(
                         "Mod folder '{ModFolder}' does not seem to belong to a character. Moving to 'Others' folder",
                         folder.Name);
                     closestMatchCharacter = othersCharacter;
@@ -837,14 +847,14 @@ public sealed class SkinManagerService : ISkinManagerService
                 mod = await SkinMod.CreateModAsync(folder);
                 if (GetModById(mod.Id) is not null)
                 {
-                    _logger.Debug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
+                    _logger.LogDebug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
                         mod.Name);
                     mod = await SkinMod.CreateModAsync(folder, true);
                 }
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to initialize mod folder '{ModFolder}'", folder.FullName);
+                _logger.LogError(e, "Failed to initialize mod folder '{ModFolder}'", folder.FullName);
                 continue;
             }
 
@@ -859,28 +869,30 @@ public sealed class SkinManagerService : ISkinManagerService
                 {
                     var oldName = mod.Name;
                     mod.Rename(DuplicateModAffixHelper.AppendNumberAffix(mod.Name));
-                    _logger.Information(
+                    _logger.LogInformation(
                         "Mod '{ModName}' already exists in '{CharacterFolder}', renaming to {NewModName}",
                         oldName, closestMatchCharacter.InternalName, mod.Name);
                     renameAttempts++;
-                    if (renameAttempts <= 10) continue;
-                    _logger.Error(
+                    if (renameAttempts <= 10)
+                        continue;
+                    _logger.LogError(
                         "Failed to rename mod '{ModName}' to '{NewModName}' after 10 attempts, skipping mod",
                         mod.Name, mod.Name);
                     break;
                 }
 
-                if (renameAttempts > 10) continue;
+                if (renameAttempts > 10)
+                    continue;
 
 
                 mod.MoveTo(GetCharacterModList(closestMatchCharacter.InternalName).AbsModsFolderPath);
-                _logger.Information("Moved mod '{ModName}' to '{CharacterFolder}' mod folder", mod.Name,
+                _logger.LogInformation("Moved mod '{ModName}' to '{CharacterFolder}' mod folder", mod.Name,
                     closestMatchCharacter.InternalName);
                 movedMods++;
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to move mod '{ModName}' to '{CharacterFolder}'", mod.FullPath,
+                _logger.LogError(e, "Failed to move mod '{ModName}' to '{CharacterFolder}'", mod.FullPath,
                     closestMatchCharacter.InternalName);
                 continue;
             }
@@ -894,7 +906,7 @@ public sealed class SkinManagerService : ISkinManagerService
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to disable mod '{ModName}'", mod.Name);
+                    _logger.LogError(e, "Failed to disable mod '{ModName}'", mod.Name);
                 }
             }
         }
@@ -945,7 +957,8 @@ public sealed class SkinManagerService : ISkinManagerService
         foreach (var characterModList in _characterModLists)
         {
             var characterFolder = new DirectoryInfo(characterModList.AbsModsFolderPath);
-            if (!characterFolder.Exists) continue;
+            if (!characterFolder.Exists)
+                continue;
 
             var characterModFolders = characterFolder.EnumerateDirectories().ToArray();
 
@@ -953,18 +966,20 @@ public sealed class SkinManagerService : ISkinManagerService
             {
                 var containsOnlyJasmFiles = modFolder.EnumerateFileSystemInfos().All(ModFolderHelpers.IsJASMFileEntry);
 
-                if (!containsOnlyJasmFiles) continue;
+                if (!containsOnlyJasmFiles)
+                    continue;
 
-                _logger.Information("Deleting mod folder, due to it only containing jasm files '{ModFolder}'",
+                _logger.LogInformation("Deleting mod folder, due to it only containing jasm files '{ModFolder}'",
                     modFolder.FullName);
 
                 modFolder.Delete(true);
                 deletedFolders.Add(modFolder);
             }
 
-            if (characterFolder.EnumerateFileSystemInfos().Any()) continue;
+            if (characterFolder.EnumerateFileSystemInfos().Any())
+                continue;
 
-            _logger.Information("Deleting empty character folder '{CharacterFolder}'", characterFolder.FullName);
+            _logger.LogInformation("Deleting empty character folder '{CharacterFolder}'", characterFolder.FullName);
             characterFolder.Delete();
             deletedFolders.Add(characterFolder);
         }
@@ -972,11 +987,13 @@ public sealed class SkinManagerService : ISkinManagerService
         var categories = _gameService.GetCategories();
         foreach (var directory in _activeModsFolder.EnumerateDirectories())
         {
-            if (categories.Any(x => x.InternalName.Equals(directory.Name))) continue;
+            if (categories.Any(x => x.InternalName.Equals(directory.Name)))
+                continue;
 
-            if (directory.EnumerateFileSystemInfos().Any()) continue;
+            if (directory.EnumerateFileSystemInfos().Any())
+                continue;
 
-            _logger.Information("Deleting unknown empty folder '{Folder}'", directory.FullName);
+            _logger.LogInformation("Deleting unknown empty folder '{Folder}'", directory.FullName);
             directory.Delete();
             deletedFolders.Add(directory);
         }
@@ -1000,7 +1017,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
     private void OnUserIniChanged(object sender, FileSystemEventArgs e)
     {
-        _logger.Debug("d3dx_user.ini was changed");
+        _logger.LogDebug("d3dx_user.ini was changed");
         UserIniChanged?.Invoke(this, new UserIniChanged());
     }
 
@@ -1025,7 +1042,7 @@ public sealed class SkinManagerService : ISkinManagerService
         var d3dxUserIni = new FileInfo(Path.Combine(_threeMigotoFolder.FullName, _d3dxUserIni));
         if (!d3dxUserIni.Exists)
         {
-            _logger.Debug("d3dx_user.ini does not exist in 3DMigoto folder");
+            _logger.LogDebug("d3dx_user.ini does not exist in 3DMigoto folder");
             return "Unknown";
         }
 
@@ -1035,20 +1052,25 @@ public sealed class SkinManagerService : ISkinManagerService
         var returnVar = "Unknown";
         foreach (var line in lines)
         {
-            if (IniConfigHelpers.IsComment(line)) continue;
+            if (IniConfigHelpers.IsComment(line))
+                continue;
             if (IniConfigHelpers.IsSection(line, "Constants"))
             {
                 sectionStarted = true;
                 continue;
             }
 
-            if (!sectionStarted) continue;
-            if (IniConfigHelpers.IsSection(line)) break;
+            if (!sectionStarted)
+                continue;
+            if (IniConfigHelpers.IsSection(line))
+                break;
 
             var iniKey = IniConfigHelpers.GetIniKey(line);
-            if (iniKey is null || !iniKey.EndsWith("swapvar", StringComparison.CurrentCultureIgnoreCase)) continue;
+            if (iniKey is null || !iniKey.EndsWith("swapvar", StringComparison.CurrentCultureIgnoreCase))
+                continue;
 
-            if (!iniKey.Contains(mod.Name.ToLower())) continue;
+            if (!iniKey.Contains(mod.Name.ToLower()))
+                continue;
 
             returnVar = IniConfigHelpers.GetIniValue(line) ?? "Unknown";
             break;
@@ -1079,13 +1101,13 @@ public sealed class SkinManagerService : ISkinManagerService
             var mods = _characterModLists.SelectMany(x => x.Mods).Select(x => x.Mod);
             var duplicateIds = mods.GroupBy(x => x.Id).Where(x => x.Count() > 1).ToArray();
 
-            if (duplicateIds.Any())
+            if (duplicateIds.Length != 0)
             {
                 foreach (var duplicateId in duplicateIds)
                 {
-                    _logger.Error("Duplicate ID found: {Id}", duplicateId.Key);
+                    _logger.LogError("Duplicate ID found: {Id}", duplicateId.Key);
                     foreach (var mod in duplicateId)
-                        _logger.Error("Mod: {ModName}", mod.Name);
+                        _logger.LogError("Mod: {ModName}", mod.Name);
                 }
 
                 Debugger.Break();

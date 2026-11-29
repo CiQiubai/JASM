@@ -1,18 +1,10 @@
-﻿using System.Security.Cryptography;
-using GIMI_ModManager.Core.Helpers;
-using Serilog;
+﻿using GIMI_ModManager.Core.Helpers;
+using System.Security.Cryptography;
 
 namespace GIMI_ModManager.Core.Services;
 
 public class ArchiveService
 {
-    private readonly ILogger _logger;
-
-    public ArchiveService(ILogger logger)
-    {
-        _logger = logger.ForContext<ArchiveService>();
-    }
-
     public DirectoryInfo ExtractArchive(string archivePath, string destinationPath, bool overwritePath = false)
     {
         var archive = new FileInfo(archivePath);
@@ -31,7 +23,7 @@ public class ArchiveService
 
         Directory.CreateDirectory(extractedFolder);
 
-        ArchiveExtractor.ExtractToDirectory(archive.FullName, extractedFolder, _logger);
+        ArchiveExtractor.ExtractToDirectory(archive.FullName, extractedFolder);
 
         return new DirectoryInfo(extractedFolder);
     }
@@ -55,4 +47,4 @@ public class ArchiveService
     {
         return hash1.SequenceEqual(hash2);
     }
-    }
+}

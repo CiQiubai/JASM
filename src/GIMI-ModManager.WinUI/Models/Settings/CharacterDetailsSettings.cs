@@ -1,10 +1,11 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Models.Settings;
 
 public class CharacterDetailsSettings
 {
-    [JsonIgnore] public const string Key = "CharacterDetailsSettings";
+    [JsonIgnore]
+    public const string Key = "CharacterDetailsSettings";
 
     public bool GalleryView { get; set; } = false;
     public bool SingleSelect { get; set; }

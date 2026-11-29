@@ -1,5 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.GamesService.Interfaces;
+﻿using GIMI_ModManager.Core.GamesService.Interfaces;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 

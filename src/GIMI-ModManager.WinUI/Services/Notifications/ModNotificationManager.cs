@@ -1,17 +1,19 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.WinUI.Contracts.Services;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Services.Notifications;
 
-public class ModNotificationManager(
-    ILogger logger,
+public partial class ModNotificationManager(
     ILocalSettingsService localSettingsService,
     ISkinManagerService skinManagerService)
 {
+    [Inject]
+    public partial ILogger<ModNotificationManager> Logger { get; set; }
+
     private readonly List<ModNotification> _inMemoryModNotifications = new();
     private readonly List<ModNotification> _modNotifications = new();
 
@@ -56,7 +58,7 @@ public class ModNotificationManager(
 
         if (modNotificationRoot is null)
         {
-            logger.Warning("Mod notifications file is in an invalid format. Creating a new one");
+            Logger.LogWarning("Mod notifications file is in an invalid format. Creating a new one");
             _modNotificationsFile.CopyTo(_modNotificationsFile.FullName + ".invalid", true);
             modNotificationRoot = new ModNotificationsRoot("1.0");
             var fileStream = _modNotificationsFile.Create();
@@ -82,7 +84,7 @@ public class ModNotificationManager(
         }
         catch (Exception e)
         {
-            logger.Error(e, "Error while reading mod notifications file. Checking Legacy format");
+            Logger.LogError(e, "Error while reading mod notifications file. Checking Legacy format");
         }
 
 
@@ -95,7 +97,7 @@ public class ModNotificationManager(
         }
         catch (Exception e)
         {
-            logger.Error(e, "Error while reading mod notifications file in legacy format");
+            Logger.LogError(e, "Error while reading mod notifications file in legacy format");
             // ignored
             // We don't care if the file is not in the legacy format
         }
@@ -110,7 +112,7 @@ public class ModNotificationManager(
             }
             catch (Exception e)
             {
-                logger.Error(e, "Error while converting legacy mod notifications to new format");
+                Logger.LogError(e, "Error while converting legacy mod notifications to new format");
             }
         }
 
@@ -273,7 +275,7 @@ public class ModNotificationManager(
     /// </summary>
     public async Task CleanupAsync()
     {
-        logger.Debug("Cleaning up mod notifications");
+        Logger.LogDebug("Cleaning up mod notifications");
         var persistentNotifications =
             new List<ModNotification>(await GetNotificationsAsync(NotificationType.Persistent));
         var allMods = skinManagerService.CharacterModLists.SelectMany(x => x.Mods);
@@ -287,7 +289,7 @@ public class ModNotificationManager(
         }
 
         if (persistentNotifications.Any())
-            logger.Information("Removing {Count} mod notifications that are not in the mod manager anymore",
+            Logger.LogInformation("Removing {Count} mod notifications that are not in the mod manager anymore",
                 persistentNotifications.Count);
 
         foreach (var notification in persistentNotifications)

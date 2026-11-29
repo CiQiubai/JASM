@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.CommandService.Models;
@@ -11,22 +10,23 @@ using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Views.Settings;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
-public sealed partial class CommandsSettingsViewModel(
-    CommandService commandService,
-    IWindowManagerService windowManagerService,
-    NotificationManager notificationManager,
-    ILocalSettingsService localSettingsService,
-    CommandHandlerService commandHandlerService)
+public sealed partial class CommandsSettingsViewModel
     : ObservableRecipient, INavigationAware
 {
-    private readonly CommandService _commandService = commandService;
-    private readonly IWindowManagerService _windowManagerService = windowManagerService;
-    private readonly NotificationManager _notificationManager = notificationManager;
-    private readonly ILocalSettingsService _localSettingsService = localSettingsService;
-    private readonly CommandHandlerService _commandHandlerService = commandHandlerService;
+    [Inject]
+    public partial CommandService CommandService { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial CommandHandlerService CommandHandlerService { get; set; }
 
     public ObservableCollection<CommandDefinitionVM> CommandDefinitions { get; } = new();
 
@@ -38,7 +38,7 @@ public sealed partial class CommandsSettingsViewModel(
     {
         var key = "ShowCommandWarningDialogKey";
 
-        var showCommandWarningDialog = await _localSettingsService.ReadSettingAsync<bool?>(key);
+        var showCommandWarningDialog = await LocalSettingsService.ReadSettingAsync<bool?>(key);
 
         if (showCommandWarningDialog is null or true)
         {
@@ -60,11 +60,11 @@ public sealed partial class CommandsSettingsViewModel(
                 CloseButtonText = "Cancel"
             };
 
-            var result = await _windowManagerService.ShowDialogAsync(commandWarningDialog);
+            var result = await WindowManagerService.ShowDialogAsync(commandWarningDialog);
 
             if (result == ContentDialogResult.Primary)
             {
-                await _localSettingsService.SaveSettingAsync(key, false);
+                await LocalSettingsService.SaveSettingAsync(key, false);
             }
             else
             {
@@ -75,7 +75,7 @@ public sealed partial class CommandsSettingsViewModel(
         var window = App.MainWindow;
         var page = new CreateCommandView();
 
-        await _windowManagerService.ShowFullScreenDialogAsync(page, window.Content.XamlRoot, window);
+        await WindowManagerService.ShowFullScreenDialogAsync(page, window.Content.XamlRoot, window);
         await RefreshCommandDefinitionsAsync().ConfigureAwait(false);
     }
 
@@ -87,7 +87,7 @@ public sealed partial class CommandsSettingsViewModel(
             return;
         command.IsKilling = true;
 
-        var runningCommands = await _commandService.GetRunningCommandsAsync();
+        var runningCommands = await CommandService.GetRunningCommandsAsync();
         var runningCommand = runningCommands.FirstOrDefault(x => x.RunId == command.RunId);
         if (runningCommand is { IsRunning: true })
         {
@@ -97,18 +97,18 @@ public sealed partial class CommandsSettingsViewModel(
             }
             catch (Exception e)
             {
-                _notificationManager.ShowNotification("Failed to kill process", e.Message, TimeSpan.FromSeconds(5));
+                NotificationManager.ShowNotification("Failed to kill process", e.Message, TimeSpan.FromSeconds(5));
                 return;
             }
         }
         else
         {
-            _notificationManager.ShowNotification("Process is not running", string.Empty, TimeSpan.FromSeconds(2));
+            NotificationManager.ShowNotification("Process is not running", string.Empty, TimeSpan.FromSeconds(2));
             await RefreshRunningCommandsAsync();
             return;
         }
 
-        _notificationManager.ShowNotification("Process killed successfully", string.Empty, TimeSpan.FromSeconds(2));
+        NotificationManager.ShowNotification("Process killed successfully", string.Empty, TimeSpan.FromSeconds(2));
     }
 
     private bool CanEditCommand(CommandDefinitionVM? commandVM)
@@ -125,11 +125,11 @@ public sealed partial class CommandsSettingsViewModel(
 
         var window = App.MainWindow;
 
-        var existingCommand = await _commandService.GetCommandDefinitionAsync(commandDefinition.Id);
+        var existingCommand = await CommandService.GetCommandDefinitionAsync(commandDefinition.Id);
 
         if (existingCommand is null)
         {
-            _notificationManager.ShowNotification("Failed to get command", "Command not found",
+            NotificationManager.ShowNotification("Failed to get command", "Command not found",
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -137,7 +137,7 @@ public sealed partial class CommandsSettingsViewModel(
         var options = CreateCommandOptions.EditCommand(existingCommand);
         var page = new CreateCommandView(options: options);
 
-        await _windowManagerService.ShowFullScreenDialogAsync(page, window.Content.XamlRoot, window);
+        await WindowManagerService.ShowFullScreenDialogAsync(page, window.Content.XamlRoot, window);
         await RefreshCommandDefinitionsAsync().ConfigureAwait(false);
     }
 
@@ -150,11 +150,11 @@ public sealed partial class CommandsSettingsViewModel(
 
         try
         {
-            await _commandService.DeleteCommandDefinitionAsync(commandDefinition.Id);
+            await CommandService.DeleteCommandDefinitionAsync(commandDefinition.Id);
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification("Failed to delete command", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("Failed to delete command", e.Message, TimeSpan.FromSeconds(5));
             return;
         }
         finally
@@ -162,7 +162,7 @@ public sealed partial class CommandsSettingsViewModel(
             await RefreshCommandDefinitionsAsync();
         }
 
-        _notificationManager.ShowNotification($"Command '{commandDefinition.CommandDisplayName}' deleted successfully",
+        NotificationManager.ShowNotification($"Command '{commandDefinition.CommandDisplayName}' deleted successfully",
             string.Empty, TimeSpan.FromSeconds(2));
     }
 
@@ -178,30 +178,30 @@ public sealed partial class CommandsSettingsViewModel(
         if (commandVM is null || !CanRunCommand(commandVM))
             return;
 
-        var result = await Task.Run(() => _commandHandlerService.RunCommandAsync(commandVM.Id, null));
+        var result = await Task.Run(() => CommandHandlerService.RunCommandAsync(commandVM.Id, null));
 
         if (result.HasNotification)
         {
-            _notificationManager.ShowNotification(result.Notification);
+            NotificationManager.ShowNotification(result.Notification);
         }
     }
 
     public async void OnNavigatedTo(object parameter)
     {
         await RefreshRunningCommandsAsync();
-        _commandService.RunningCommandsChanged += RunningCommandsChangedHandler;
+        CommandService.RunningCommandsChanged += RunningCommandsChangedHandler;
         await RefreshCommandDefinitionsAsync().ConfigureAwait(false);
     }
 
     public void OnNavigatedFrom()
     {
-        _commandService.RunningCommandsChanged -= RunningCommandsChangedHandler;
+        CommandService.RunningCommandsChanged -= RunningCommandsChangedHandler;
     }
 
     private async Task RefreshCommandDefinitionsAsync()
     {
         CommandDefinitions.Clear();
-        var commandDefinitions = await _commandService.GetCommandDefinitionsAsync();
+        var commandDefinitions = await CommandService.GetCommandDefinitionsAsync();
 
         foreach (var commandDefinition in commandDefinitions.Reverse())
         {
@@ -218,7 +218,7 @@ public sealed partial class CommandsSettingsViewModel(
     private async Task RefreshRunningCommandsAsync()
     {
         RunningCommands.Clear();
-        var runningCommands = await _commandService.GetRunningCommandsAsync();
+        var runningCommands = await CommandService.GetRunningCommandsAsync();
         foreach (var runningCommand in runningCommands)
         {
             RunningCommands.Add(new CommandVM(runningCommand)

@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
+using System.Text.Json;
 using GIMI_ModManager.Core.GamesService.JsonModels;
 using GIMI_ModManager.Core.Helpers;
-using Newtonsoft.Json;
 
 var toolDir = new DirectoryInfo(Assembly.GetEntryAssembly()!.Location + @"..\..\..\..\..\..\");
 
@@ -13,7 +13,7 @@ var jsonNewPath = $"{toolDir.FullName}\\charactersNew.json";
 
 var json = File.ReadAllText(jsonPath);
 
-var characters = JsonConvert.DeserializeObject<List<JsonOverride>>(json);
+var characters = JsonSerializer.Deserialize<List<JsonOverride>>(json, Json.Options);
 
 
 characters!.ForEach(c =>
@@ -29,4 +29,4 @@ characters!.ForEach(c =>
 });
 
 
-File.WriteAllText(jsonNewPath, JsonConvert.SerializeObject(characters, Formatting.Indented));
+File.WriteAllText(jsonNewPath, JsonSerializer.Serialize(characters, Json.Options));

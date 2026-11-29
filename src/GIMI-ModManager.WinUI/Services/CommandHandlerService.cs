@@ -1,18 +1,20 @@
-﻿using System.ComponentModel;
-using Windows.Win32;
-using Windows.Win32.Foundation;
-using GIMI_ModManager.Core.Helpers;
+﻿using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.CommandService.Models;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.ComponentModel;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
 namespace GIMI_ModManager.WinUI.Services;
 
-public class CommandHandlerService(CommandService commandService, ILogger logger)
+public partial class CommandHandlerService(CommandService commandService)
 {
-    private readonly ILogger _logger = logger.ForContext<CommandHandlerService>();
+    [Inject]
+    public partial ILogger<CommandHandlerService> Logger { get; set; }
+
     private readonly CommandService _commandService = commandService;
 
 
@@ -23,15 +25,18 @@ public class CommandHandlerService(CommandService commandService, ILogger logger
         {
             return await InternalCanRunCommandAsync(commandId, variablesInput, cancellationToken);
         }
+#if DEBUG
+        catch (Exception)
+        {
+            throw;
+        }
+#else
         catch (Exception e)
         {
-#if DEBUG
-            throw;
-#endif
-
-            _logger.Error(e, "An error occured when checking if command can be started");
+            Logger.LogError(e, "An error occured when checking if command can be started");
             return new List<string> { $"An error occured when checking if command can be started: {e.Message}" };
         }
+#endif
     }
 
     private async Task<ICollection<string>> InternalCanRunCommandAsync(Guid commandId,
@@ -128,7 +133,7 @@ public class CommandHandlerService(CommandService commandService, ILogger logger
                 throw;
 #endif
 
-            _logger.Error(e, "An error occured when starting command");
+            Logger.LogError(e, "An error occured when starting command");
             return Result<ProcessCommand>.Error(e, new SimpleNotification("An error occured when starting command",
                 e.Message, null));
         }

@@ -1,10 +1,11 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Models.Settings;
 
 internal class ModInstallerSettings
 {
-    [JsonIgnore] public const string Key = "ModInstallerSettings";
+    [JsonIgnore]
+    public const string Key = "ModInstallerSettings";
     public bool EnableModOnInstall { get; set; }
     public bool ModInstallerWindowOnTop { get; set; }
 }

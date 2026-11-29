@@ -1,14 +1,11 @@
-using Windows.Storage.Pickers;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.GamesService.Requests;
 using GIMI_ModManager.Core.Helpers;
-using GIMI_ModManager.Core.Services.CommandService;
-using GIMI_ModManager.WinUI.Services.AppManagement;
-using GIMI_ModManager.WinUI.Services.ModExport;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.Storage.Pickers;
 using WinRT.Interop;
 
 //using NativeFileDialogs.Net;
@@ -17,9 +14,11 @@ namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class DebugPage : Page
 {
-    private readonly IGameService _gameService = App.GetService<IGameService>();
+    [Inject]
+    public partial IGameService GameService { get; }
 
-    private readonly ISkinManagerService _skinManagerService = App.GetService<ISkinManagerService>();
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; }
 
     public DebugPage()
     {
@@ -54,32 +53,36 @@ public sealed partial class DebugPage : Page
             createCharacterRequest.Image = new Uri(file.Path);
         }
 
-        var newCharacter = await _gameService.CreateCharacterAsync(createCharacterRequest);
+        var newCharacter = await GameService.CreateCharacterAsync(createCharacterRequest);
 
-        await _skinManagerService.EnableModListAsync(newCharacter);
+        await SkinManagerService.EnableModListAsync(newCharacter);
     }
 
     private async void ButtonBase_OnClick1(object sender, RoutedEventArgs e)
     {
-        var character = _gameService.GetCharacterByIdentifier("DebugTest");
+        var character = GameService.GetCharacterByIdentifier("DebugTest");
 
-        character ??= _gameService.GetCharacterByIdentifier("NewName");
+        character ??= GameService.GetCharacterByIdentifier("NewName");
+        if (character is null)
+            return;
 
         var editCharacterRequest = new EditCustomCharacterRequest()
         {
             DisplayName = NewValue<string>.Set(character.DisplayName == "DebugTest" ? "NewName" : "DebugTest")
         };
 
-        await _gameService.EditCustomCharacterAsync(character.InternalName, editCharacterRequest);
+        await GameService.EditCustomCharacterAsync(character.InternalName, editCharacterRequest);
     }
 
     private async void ButtonBase_OnClick2(object sender, RoutedEventArgs e)
     {
-        var character = _gameService.GetCharacterByIdentifier("DebugTest");
+        var character = GameService.GetCharacterByIdentifier("DebugTest");
 
-        character ??= _gameService.GetCharacterByIdentifier("NewName");
+        character ??= GameService.GetCharacterByIdentifier("NewName");
+        if (character is null)
+            return;
 
-        await _gameService.DeleteCustomCharacterAsync(character.InternalName);
-        await _skinManagerService.DisableModListAsync(character);
+        await GameService.DeleteCustomCharacterAsync(character.InternalName);
+        await SkinManagerService.DisableModListAsync(character);
     }
 }

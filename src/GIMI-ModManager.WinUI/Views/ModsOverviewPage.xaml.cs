@@ -1,14 +1,15 @@
-using Windows.Foundation;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.Foundation;
 
 namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class ModsOverviewPage : Page
 {
-    public ModsOverviewVM ViewModel { get; } = App.GetService<ModsOverviewVM>();
+    [Inject]
+    public partial ModsOverviewVM ViewModel { get; }
 
     private readonly TaskCompletionSource _pageLoadingTask = new();
 
@@ -117,9 +118,9 @@ public sealed partial class ModsOverviewPage : Page
 
 public class ItemTemplateSelector : DataTemplateSelector
 {
-    public DataTemplate ModTemplate { get; set; }
-    public DataTemplate CharacterTemplate { get; set; }
-    public DataTemplate CategoryTemplate { get; set; }
+    public DataTemplate ModTemplate { get; set; } = null!;
+    public DataTemplate CharacterTemplate { get; set; } = null!;
+    public DataTemplate CategoryTemplate { get; set; } = null!;
 
     protected override DataTemplate SelectTemplateCore(object item)
     {

@@ -4,9 +4,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
-internal class CharacterSkinsDialog
+internal partial class CharacterSkinsDialog
 {
-    private readonly IWindowManagerService _windowManagerService = App.GetService<IWindowManagerService>();
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
     public async Task<ContentDialogResult> ShowDialogAsync(bool isEnabled)
     {
@@ -25,7 +26,7 @@ internal class CharacterSkinsDialog
         };
 
 
-        return await _windowManagerService.ShowDialogAsync(dialog).ConfigureAwait(false);
+        return await WindowManagerService.ShowDialogAsync(dialog).ConfigureAwait(false);
     }
 
     private const string EnableTitle = "Enable Character Skins as Characters?";

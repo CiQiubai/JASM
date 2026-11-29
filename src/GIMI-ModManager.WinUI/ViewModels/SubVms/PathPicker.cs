@@ -1,20 +1,22 @@
-﻿using System.Collections.ObjectModel;
-using Windows.Storage.Pickers;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using FluentValidation;
 using Microsoft.UI.Xaml.Controls;
+using System.Collections.ObjectModel;
+using Windows.Storage.Pickers;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SubVms;
 
 public partial class PathPicker : ObservableRecipient
 {
-    [ObservableProperty] public partial string? Path { get; set; } = null;
+    [ObservableProperty]
+    public partial string? Path { get; set; } = null;
 
     public bool PathHasValue => !string.IsNullOrWhiteSpace(Path);
 
-    [ObservableProperty] public partial bool IsValid { get; set; }
+    [ObservableProperty]
+    public partial bool IsValid { get; set; }
 
-    public readonly ObservableCollection<InfoMessage> ValidationMessages = new();
+    public ObservableCollection<InfoMessage> ValidationMessages { get; } = new();
 
     private readonly List<AbstractValidator<PathPicker>> _validators = new();
 

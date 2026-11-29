@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.Core.GamesService.JsonModels;
 
@@ -18,6 +18,6 @@ internal class JsonCharacter : JsonBaseNameable
     public bool? IsMultiMod { get; set; }
 
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JsonCharacterSkin[]? InGameSkins { get; set; } = Array.Empty<JsonCharacterSkin>();
 }

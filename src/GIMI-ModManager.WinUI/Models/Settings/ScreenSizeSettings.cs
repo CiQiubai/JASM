@@ -1,5 +1,5 @@
-﻿using Windows.Foundation;
-using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
+using Windows.Foundation;
 
 namespace GIMI_ModManager.WinUI.Models.Settings;
 
@@ -15,7 +15,8 @@ public class ScreenSizeSettings
         Height = Convert.ToInt32(height);
     }
 
-    [JsonIgnore] public const string Key = "ScreenSize";
+    [JsonIgnore]
+    public const string Key = "ScreenSize";
 
     public bool PersistWindowSize { get; set; } = true;
 
@@ -26,7 +27,10 @@ public class ScreenSizeSettings
     public int XPosition { get; set; }
     public int YPosition { get; set; }
     public bool IsFullScreen { get; set; }
-    [JsonIgnore] public double WidthAsDouble => Convert.ToDouble(Width);
-    [JsonIgnore] public double HeightAsDouble => Convert.ToDouble(Height);
-    [JsonIgnore] public Size Size => new(WidthAsDouble, HeightAsDouble);
+    [JsonIgnore]
+    public double WidthAsDouble => Convert.ToDouble(Width);
+    [JsonIgnore]
+    public double HeightAsDouble => Convert.ToDouble(Height);
+    [JsonIgnore]
+    public Size Size => new(WidthAsDouble, HeightAsDouble);
 }

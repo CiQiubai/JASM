@@ -1,24 +1,27 @@
-using System.Diagnostics;
-using Windows.ApplicationModel.DataTransfer;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.WinUI.Helpers.Xaml;
 using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.ViewModels;
 using GIMI_ModManager.WinUI.ViewModels.SubVms;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Serilog;
+using System.Diagnostics;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class CharactersPage : Page
 {
-    public CharactersViewModel ViewModel { get; }
+    [Inject]
+    public partial ILogger<CharactersPage> Logger { get; set; }
+
+    [Inject]
+    public partial CharactersViewModel ViewModel { get; }
 
     public CharactersPage()
     {
-        ViewModel = App.GetService<CharactersViewModel>();
         InitializeComponent();
         Loaded += (sender, args) =>
         {
@@ -31,7 +34,8 @@ public sealed partial class CharactersPage : Page
     private async void ViewModel_OnScrollToCharacter(object? sender, ScrollToCharacterArgs e)
     {
         var character = e?.Character?.Character;
-        if (character == null!) return;
+        if (character == null!)
+            return;
 
         await CharactersGridView.AwaitUiElementLoaded(TimeSpan.FromMilliseconds(500));
 
@@ -42,6 +46,7 @@ public sealed partial class CharactersPage : Page
         if (item is null)
         {
             Debugger.Break();
+            return;
         }
 
         await CharactersGridView.SmoothScrollIntoViewWithItemAsync(item, ScrollItemPlacement.Center, disableAnimation: true,
@@ -127,17 +132,17 @@ public sealed partial class CharactersPage : Page
     private void DragAndDropArea_OnDragEnter(object sender, DragEventArgs e)
     {
         e.AcceptedOperation = DataPackageOperation.Copy;
-        Log.Information("DragEnter_DragAndDropArea_OnDragEnter");
+        Logger.LogInformation("DragEnter_DragAndDropArea_OnDragEnter");
     }
 
     private void DragAndDropArea_OnDrop(object sender, DragEventArgs e)
     {
-        Log.Information("Drop_DragAndDropArea_OnDrop");
+        Logger.LogInformation("Drop_DragAndDropArea_OnDrop");
     }
 
     private void BitmapImage_OnImageFailed(object sender, ExceptionRoutedEventArgs e)
     {
-        Log.Error("Failed to load dock panel element icon. Reason: {e}", e.ErrorMessage);
+        Logger.LogError("Failed to load dock panel element icon. Reason: {e}", e.ErrorMessage);
     }
 
     private void Selector_OnSelectionChanged(object sender, SelectionChangedEventArgs e)

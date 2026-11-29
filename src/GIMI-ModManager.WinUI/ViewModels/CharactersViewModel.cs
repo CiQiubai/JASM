@@ -1,11 +1,8 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
-using Windows.Storage;
-using Windows.System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
+using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.Models;
@@ -24,36 +21,58 @@ using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 using GIMI_ModManager.WinUI.ViewModels.SubVms;
 using GIMI_ModManager.WinUI.Views.CharacterDetailsPages;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using Windows.Storage;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 {
-    private readonly IGameService _gameService;
-    private readonly ILogger _logger;
-    private readonly INavigationService _navigationService;
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly ILocalSettingsService _localSettingsService;
-    private readonly ILanguageLocalizer _localizer;
-    private readonly ModDragAndDropService _modDragAndDropService;
-    private readonly ModNotificationManager _modNotificationManager;
-    private readonly ModCrawlerService _modCrawlerService;
-    private readonly ModSettingsService _modSettingsService;
-    private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker;
-    private readonly ModPresetHandlerService _modPresetHandlerService;
-    private readonly BusyService _busyService;
-    private readonly ModRandomizationService _modRandomizationService;
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ILogger<CharactersViewModel> Logger { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+    [Inject]
+    public partial ModDragAndDropService ModDragAndDropService { get; set; }
+    [Inject]
+    public partial ModNotificationManager ModNotificationManager { get; set; }
+    [Inject]
+    public partial ModCrawlerService ModCrawlerService { get; set; }
+    [Inject]
+    public partial ModSettingsService ModSettingsService { get; set; }
+    [Inject]
+    public partial ModUpdateAvailableChecker ModUpdateAvailableChecker { get; set; }
+    [Inject]
+    public partial ModPresetHandlerService ModPresetHandlerService { get; set; }
+    [Inject]
+    public partial BusyService BusyService { get; set; }
+    [Inject]
+    public partial ModRandomizationService ModRandomizationService { get; set; }
 
-    public GenshinProcessManager GenshinProcessManager { get; }
-    public ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; }
+    [Inject]
+    public partial GenshinProcessManager GenshinProcessManager { get; set; }
+    [Inject]
+    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
 
-    public readonly string StartGameIcon;
-    public readonly string ShortGameName;
-    private readonly NotificationManager _notificationManager;
-    private readonly ElevatorService _elevatorService;
+    public string StartGameIcon { get; private set; } = string.Empty;
+    public string ShortGameName { get; private set; } = string.Empty;
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ElevatorService ElevatorService { get; set; }
 
-    public OverviewDockPanelVM DockPanelVM { get; }
+    public OverviewDockPanelVM DockPanelVM { get; private set; } = null!;
 
     public SimpleSelectProcessDialogVM SimpleSelectProcessDialogVM { get; } = new();
 
@@ -65,25 +84,35 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     public ObservableCollection<CharactersViewModels.ModPresetEntryVm> ModPresets { get; } = new();
     public ObservableCollection<CharacterGridItemModel> Characters { get; } = new();
 
-    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
 
     private readonly Dictionary<FilterType, GridFilter> _filters = new();
 
 
     public ObservableCollection<GridItemSortingMethod> SortingMethods { get; } = new();
 
-    [ObservableProperty] public partial GridItemSortingMethod SelectedSortingMethod { get; set; }
-    [ObservableProperty] public partial bool SortByDescending { get; set; }
+    [ObservableProperty]
+    public partial GridItemSortingMethod SelectedSortingMethod { get; set; }
+    [ObservableProperty]
+    public partial bool SortByDescending { get; set; }
 
-    [ObservableProperty] public partial bool CanCheckForUpdates { get; set; } = false;
+    [ObservableProperty]
+    public partial bool CanCheckForUpdates { get; set; } = false;
 
-    [ObservableProperty] public partial Uri? GameBananaLink { get; set; }
+    [ObservableProperty]
+    public partial Uri? GameBananaLink { get; set; }
 
-    [ObservableProperty] public partial string CategoryPageTitle { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ModToggleText { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ModEnabledToggleText { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ModNotificationsToggleText { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SearchBoxPlaceHolder { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string CategoryPageTitle { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModToggleText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModEnabledToggleText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModNotificationsToggleText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SearchBoxPlaceHolder { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
@@ -94,59 +123,33 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     private bool _isNavigating = true;
 
-    public CharactersViewModel(IGameService gameService, ILogger logger, INavigationService navigationService,
-        ISkinManagerService skinManagerService, ILocalSettingsService localSettingsService,
-        NotificationManager notificationManager, ElevatorService elevatorService,
-        GenshinProcessManager genshinProcessManager, ThreeDMigtoProcessManager threeDMigtoProcessManager,
-        ModDragAndDropService modDragAndDropService, ModNotificationManager modNotificationManager,
-        ModCrawlerService modCrawlerService, ModSettingsService modSettingsService,
-        ModUpdateAvailableChecker modUpdateAvailableChecker, ModPresetHandlerService modPresetHandlerService,
-        BusyService busyService, ILanguageLocalizer localizer, ModRandomizationService modRandomizationService)
+    partial void OnInjected()
     {
-        _gameService = gameService;
-        _logger = logger.ForContext<CharactersViewModel>();
-        _navigationService = navigationService;
-        _skinManagerService = skinManagerService;
-        _localSettingsService = localSettingsService;
-        _notificationManager = notificationManager;
-        _elevatorService = elevatorService;
-        GenshinProcessManager = genshinProcessManager;
-        ThreeDMigtoProcessManager = threeDMigtoProcessManager;
-        _modDragAndDropService = modDragAndDropService;
-        _modNotificationManager = modNotificationManager;
-        _modCrawlerService = modCrawlerService;
-        _modSettingsService = modSettingsService;
-        _modUpdateAvailableChecker = modUpdateAvailableChecker;
-        _modPresetHandlerService = modPresetHandlerService;
-        _busyService = busyService;
-        _localizer = localizer;
-        _modRandomizationService = modRandomizationService;
-
-        _elevatorService.PropertyChanged += (_, args) =>
+        ElevatorService.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(_elevatorService.ElevatorStatus))
+            if (args.PropertyName == nameof(ElevatorService.ElevatorStatus))
                 RefreshModsInGameCommand.NotifyCanExecuteChanged();
         };
 
-        _modNotificationManager.OnModNotification += (_, _) =>
+        ModNotificationManager.OnModNotification += (_, _) =>
             App.MainWindow.DispatcherQueue.EnqueueAsync(RefreshNotificationsAsync);
 
         DockPanelVM = new OverviewDockPanelVM();
-        StartGameIcon = _gameService.GameIcon;
-        ShortGameName = "Start " + _gameService.GameShortName;
-        GameBananaLink = _gameService.GameBananaUrl;
+        StartGameIcon = GameService.GameIcon;
+        ShortGameName = "Start " + GameService.GameShortName;
+        GameBananaLink = GameService.GameBananaUrl;
 
-        CanCheckForUpdates = _modUpdateAvailableChecker.IsReady;
-        _modUpdateAvailableChecker.OnUpdateCheckerEvent += (_, _) =>
+        CanCheckForUpdates = ModUpdateAvailableChecker.IsReady;
+        ModUpdateAvailableChecker.OnUpdateCheckerEvent += (_, _) =>
         {
             App.MainWindow.DispatcherQueue.EnqueueAsync(() =>
             {
-                CanCheckForUpdates = _modUpdateAvailableChecker.IsReady;
+                CanCheckForUpdates = ModUpdateAvailableChecker.IsReady;
                 return Task.CompletedTask;
             });
         };
 
-        IsBusy = _busyService.IsPageBusy(this);
+        IsBusy = BusyService.IsPageBusy(this);
     }
 
     public event EventHandler<ScrollToCharacterArgs>? OnScrollToCharacter;
@@ -184,7 +187,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
             return;
         }
 
-        var suitableItems = _gameService.QueryModdableObjects(text, category: _category, minScore: 120)
+        var suitableItems = GameService.QueryModdableObjects(text, category: _category, minScore: 120)
             .OrderByDescending(kv => kv.Value)
             .Take(5)
             .Select(x => new CharacterGridItemModel(x.Key))
@@ -217,7 +220,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     private void ResetContent()
     {
-        if (_isNavigating) return;
+        if (_isNavigating)
+            return;
 
         var filteredCharacters = FilterCharacters(_backendCharacters);
         var sortedCharacters = SelectedSortingMethod.Sort(filteredCharacters, SortByDescending).ToList();
@@ -247,7 +251,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
             var oldIndex = Characters.IndexOf(characterGridItemModel);
             //Check if character is already at the right index
 
-            if (newIndex == Characters.IndexOf(characterGridItemModel)) continue;
+            if (newIndex == Characters.IndexOf(characterGridItemModel))
+                continue;
 
             if (oldIndex < 0 || oldIndex >= Characters.Count || newIndex < 0 || newIndex >= Characters.Count)
                 throw new ArgumentOutOfRangeException();
@@ -310,22 +315,22 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     {
         if (parameter is not ICategory category)
         {
-            _logger.Error("Invalid parameter type {ParameterType}", parameter?.GetType().FullName);
-            category = _gameService.GetCategories().First();
+            Logger.LogError("Invalid parameter type {ParameterType}", parameter?.GetType().FullName);
+            category = GameService.GetCategories().First();
         }
 
-        _busyService.BusyChanged += OnBusyChangedHandler;
+        BusyService.BusyChanged += OnBusyChangedHandler;
 
         _category = category;
         CategoryPageTitle =
-            $"{category.DisplayName} {_localizer.GetLocalizedStringOrDefault("Overview", useUidAsDefaultValue: true)}";
+            $"{category.DisplayName} {Localizer.GetLocalizedStringOrDefault("Overview", useUidAsDefaultValue: true)}";
         ModToggleText = $"Show only {category.DisplayNamePlural} with Mods";
         ModEnabledToggleText = $"Show only {category.DisplayNamePlural} with Enabled Mods";
         ModNotificationsToggleText = $"Show only {category.DisplayNamePlural} with Mod Notifications";
         SearchBoxPlaceHolder = $"Search {category.DisplayNamePlural}...";
 
 
-        var characters = _gameService.GetModdableObjects(_category);
+        var characters = GameService.GetModdableObjects(_category);
 
         var firstType = characters.FirstOrDefault()?.GetType();
         if (characters.Any(ch => ch.GetType() != firstType))
@@ -341,7 +346,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
 
         var gliders =
-            characters.FirstOrDefault(ch => ch.InternalNameEquals(_gameService.GlidersCharacterInternalName));
+            characters.FirstOrDefault(ch => ch.InternalNameEquals(GameService.GlidersCharacterInternalName));
         if (gliders is not null) // Add to end
         {
             characters.Remove(gliders);
@@ -349,7 +354,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
 
         var weapons =
-            characters.FirstOrDefault(ch => ch.InternalNameEquals(_gameService.WeaponsCharacterInternalName));
+            characters.FirstOrDefault(ch => ch.InternalNameEquals(GameService.WeaponsCharacterInternalName));
         if (weapons is not null) // Add to end
         {
             characters.Remove(weapons);
@@ -394,7 +399,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
         foreach (var characterGridItemModel in _backendCharacters)
         {
-            var modList = _skinManagerService.GetCharacterModList(characterGridItemModel.Character);
+            var modList = SkinManagerService.GetCharacterModList(characterGridItemModel.Character);
 
             var characterModItems = new List<CharacterModItem>();
             foreach (var skinModEntry in modList.Mods)
@@ -429,7 +434,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
             DockPanelVM.FilterElementSelected += FilterElementSelected;
         }
 
-        var modPresets = await _modPresetHandlerService.GetModPresetsAsync();
+        var modPresets = await ModPresetHandlerService.GetModPresetsAsync();
         modPresets.ForEach(preset =>
             ModPresets.Add(new CharactersViewModels.ModPresetEntryVm(preset.Name, ApplyPresetCommand)));
 
@@ -441,13 +446,13 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
         // ShowOnlyModsCharacters
         var settings =
-            await _localSettingsService
+            await LocalSettingsService
                 .ReadOrCreateSettingAsync<CharacterOverviewSettings>(CharacterOverviewSettings.GetKey(_category));
         if (settings.ShowOnlyCharactersWithMods)
         {
             ShowOnlyCharactersWithMods = true;
             _filters[FilterType.HasMods] = new GridFilter(characterGridItem =>
-                _skinManagerService.GetCharacterModList(characterGridItem.Character).Mods.Any());
+                SkinManagerService.GetCharacterModList(characterGridItem.Character).Mods.Any());
         }
 
         if (settings.ShowOnlyModsWithNotifications)
@@ -474,7 +479,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         _isNavigating = false;
         ResetContent();
 
-        var lastPageType = _navigationService.GetNavigationHistory().SkipLast(1).LastOrDefault();
+        var lastPageType = NavigationService.GetNavigationHistory().SkipLast(1).LastOrDefault();
         if (lastPageType?.PageType == typeof(CharacterDetailsPage) ||
             lastPageType?.PageType == typeof(CharacterDetailsViewModel))
         {
@@ -507,7 +512,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     private async Task RefreshMultipleModsWarningAsync()
     {
-        var charactersWithMultipleMods = _skinManagerService.CharacterModLists
+        var charactersWithMultipleMods = SkinManagerService.CharacterModLists
             .Where(x => x.Mods.Count(mod => mod.IsEnabled) > 1);
 
         var charactersWithMultipleActiveSkins = new HashSet<InternalName>();
@@ -515,7 +520,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         {
             foreach (var modList in charactersWithMultipleMods)
             {
-                if (_gameService.IsMultiMod(modList.Character))
+                if (GameService.IsMultiMod(modList.Character))
                     continue;
 
                 if (modList.Character is ICharacter { Skins.Count: > 1 } character)
@@ -524,20 +529,21 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
                     var subSkinsFound = new List<ICharacterSkin>();
                     foreach (var characterSkinEntry in modList.Mods)
                     {
-                        if (!characterSkinEntry.IsEnabled) continue;
+                        if (!characterSkinEntry.IsEnabled)
+                            continue;
 
-                        var subSkin = _modCrawlerService.GetFirstSubSkinRecursive(characterSkinEntry.Mod.FullPath);
-                        var modSettingsResult = await _modSettingsService.GetSettingsAsync(characterSkinEntry.Id);
+                        var subSkin = ModCrawlerService.GetFirstSubSkinRecursive(characterSkinEntry.Mod.FullPath);
+                        var modSettingsResult = await ModSettingsService.GetSettingsAsync(characterSkinEntry.Id);
 
 
                         var mod = ModModel.FromMod(characterSkinEntry);
 
 
-                        if (modSettingsResult.IsT0)
-                            mod.WithModSettings(modSettingsResult.AsT0);
+                        if (modSettingsResult is ModSettings settings)
+                            mod.WithModSettings(settings);
 
                         if (!mod.CharacterSkinOverride.IsNullOrEmpty())
-                            subSkin = _gameService.GetCharacterByIdentifier(character.InternalName)?.Skins
+                            subSkin = GameService.GetCharacterByIdentifier(character.InternalName)?.Skins
                                 .FirstOrDefault(x => SkinVM.FromSkin(x).InternalNameEquals(mod.CharacterSkinOverride));
 
                         if (subSkin is null)
@@ -571,7 +577,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         {
             if (charactersWithMultipleActiveSkins.Contains(characterGridItemModel.Character.InternalName))
             {
-                if (_gameService.IsMultiMod(characterGridItemModel.Character))
+                if (GameService.IsMultiMod(characterGridItemModel.Character))
                     continue;
 
                 characterGridItemModel.Warning = true;
@@ -588,14 +594,15 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         foreach (var character in _characters)
         {
             var characterGridItemModel = FindCharacterByInternalName(character.InternalName);
-            if (characterGridItemModel is null) continue;
+            if (characterGridItemModel is null)
+                continue;
 
-            var characterMods = _skinManagerService.GetCharacterModList(character).Mods;
+            var characterMods = SkinManagerService.GetCharacterModList(character).Mods;
 
             var notifications = new List<ModNotification>();
             foreach (var characterSkinEntry in characterMods)
             {
-                var modNotification = await _modNotificationManager.GetNotificationsForModAsync(characterSkinEntry.Id);
+                var modNotification = await ModNotificationManager.GetNotificationsForModAsync(characterSkinEntry.Id);
                 notifications.AddRange(modNotification);
             }
 
@@ -619,20 +626,21 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     public void OnNavigatedFrom()
     {
-        _busyService.BusyChanged -= OnBusyChangedHandler;
+        BusyService.BusyChanged -= OnBusyChangedHandler;
     }
 
     [RelayCommand]
     private Task CharacterClicked(CharacterGridItemModel characterModel)
     {
-        _navigationService.SetListDataItemForNextConnectedAnimation(characterModel);
+        NavigationService.SetListDataItemForNextConnectedAnimation(characterModel);
 
-        _navigationService.NavigateToCharacterDetails(characterModel.Character.InternalName);
+        NavigationService.NavigateToCharacterDetails(characterModel.Character.InternalName);
 
         return Task.CompletedTask;
     }
 
-    [ObservableProperty] public partial bool ShowOnlyCharactersWithMods { get; set; } = false;
+    [ObservableProperty]
+    public partial bool ShowOnlyCharactersWithMods { get; set; } = false;
 
     [RelayCommand]
     private async Task ShowCharactersWithModsAsync()
@@ -655,7 +663,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
 
         _filters[FilterType.HasMods] = new GridFilter(characterGridItem =>
-            _skinManagerService.GetCharacterModList(characterGridItem.Character.InternalName).Mods.Any());
+            SkinManagerService.GetCharacterModList(characterGridItem.Character.InternalName).Mods.Any());
 
         ShowOnlyCharactersWithMods = true;
 
@@ -668,7 +676,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         await SaveCharacterSettings(settings).ConfigureAwait(false);
     }
 
-    [ObservableProperty] public partial bool ShowOnlyModsWithNotifications { get; set; }
+    [ObservableProperty]
+    public partial bool ShowOnlyModsWithNotifications { get; set; }
 
     [RelayCommand]
     private async Task ShowOnlyCharactersWithModNotificationsAsync()
@@ -704,7 +713,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         await SaveCharacterSettings(settings).ConfigureAwait(false);
     }
 
-    [ObservableProperty] public partial bool ShowOnlyWithEnabledMods { get; set; }
+    [ObservableProperty]
+    public partial bool ShowOnlyWithEnabledMods { get; set; }
 
     [RelayCommand]
     private async Task ShowOnlyCharactersWithEnabledMods()
@@ -740,9 +750,11 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     }
 
 
-    [ObservableProperty] public partial string PinText { get; set; } = DefaultPinText;
+    [ObservableProperty]
+    public partial string PinText { get; set; } = DefaultPinText;
 
-    [ObservableProperty] public partial string PinGlyph { get; set; } = DefaultPinGlyph;
+    [ObservableProperty]
+    public partial string PinGlyph { get; set; } = DefaultPinGlyph;
 
     const string DefaultPinGlyph = "\uE718";
     const string DefaultPinText = "Pin To Top";
@@ -810,7 +822,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     [RelayCommand(CanExecute = nameof(CanClearNotifications))]
     private async Task ClearNotificationsAsync(CharacterGridItemModel character)
     {
-        await _modNotificationManager.ClearModNotificationsAsync(character.Character.InternalName);
+        await ModNotificationManager.ClearModNotificationsAsync(character.Character.InternalName);
         await RefreshNotificationsAsync().ConfigureAwait(false);
     }
 
@@ -825,7 +837,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         {
             await Task.Run(async () =>
             {
-                var modList = _skinManagerService.GetCharacterModList(character.Character);
+                var modList = SkinManagerService.GetCharacterModList(character.Character);
                 var mods = modList.Mods.ToArray();
                 foreach (var modEntry in mods)
                 {
@@ -842,14 +854,14 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error disabling mods for character {Character}", character.Character.InternalName);
-            _notificationManager.ShowNotification("Error disabling mods", e.Message, TimeSpan.FromSeconds(6));
+            Logger.LogError(e, "Error disabling mods for character {Character}", character.Character.InternalName);
+            NotificationManager.ShowNotification("Error disabling mods", e.Message, TimeSpan.FromSeconds(6));
             return;
         }
 
         character.SetMods(updatedMods);
         await RefreshMultipleModsWarningAsync();
-        _notificationManager.ShowNotification("Mods Disabled", $"Alls mods for {character.Character.DisplayName} have been disabled", null);
+        NotificationManager.ShowNotification("Mods Disabled", $"Alls mods for {character.Character.DisplayName} have been disabled", null);
     }
 
     [RelayCommand]
@@ -857,7 +869,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     {
         if (character is null)
             return;
-        var modList = _skinManagerService.GetCharacterModList(character.Character);
+        var modList = SkinManagerService.GetCharacterModList(character.Character);
 
         var directoryToOpen = new DirectoryInfo(modList.AbsModsFolderPath);
         if (!directoryToOpen.Exists)
@@ -871,7 +883,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
                 if (parentDir is null)
                 {
-                    _logger.Error("Could not find parent directory of {Directory}", directoryToOpen.FullName);
+                    Logger.LogError("Could not find parent directory of {Directory}", directoryToOpen.FullName);
                     return;
                 }
 
@@ -890,11 +902,11 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     }
 
     private Task<CharacterOverviewSettings> ReadCharacterSettings() =>
-        _localSettingsService
+        LocalSettingsService
             .ReadOrCreateSettingAsync<CharacterOverviewSettings>(CharacterOverviewSettings.GetKey(_category));
 
     private Task SaveCharacterSettings(CharacterOverviewSettings settings) =>
-        _localSettingsService.SaveSettingAsync(CharacterOverviewSettings.GetKey(_category), settings);
+        LocalSettingsService.SaveSettingAsync(CharacterOverviewSettings.GetKey(_category), settings);
 
 
     [RelayCommand]
@@ -910,33 +922,34 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     private bool CanRefreshModsInGame()
     {
-        return _elevatorService.ElevatorStatus == ElevatorStatus.Running;
+        return ElevatorService.ElevatorStatus == ElevatorStatus.Running;
     }
 
     [RelayCommand(CanExecute = nameof(CanRefreshModsInGame))]
     private async Task RefreshModsInGameAsync()
     {
-        _logger.Debug("Refreshing Mods In Game");
-        await _elevatorService.RefreshGenshinMods();
+        Logger.LogDebug("Refreshing Mods In Game");
+        await ElevatorService.RefreshGenshinMods();
     }
 
-    [ObservableProperty] public partial bool IsAddingMod { get; set; } = false;
+    [ObservableProperty]
+    public partial bool IsAddingMod { get; set; } = false;
 
     public async Task ModDroppedOnCharacterAsync(CharacterGridItemModel characterGridItemModel,
         IReadOnlyList<IStorageItem> storageItems)
     {
         if (IsAddingMod)
         {
-            _logger.Warning("Already adding mod");
+            Logger.LogWarning("Already adding mod");
             return;
         }
 
         var modList =
-            _skinManagerService.CharacterModLists.FirstOrDefault(x =>
+            SkinManagerService.CharacterModLists.FirstOrDefault(x =>
                 x.Character.InternalNameEquals(characterGridItemModel.Character));
         if (modList is null)
         {
-            _logger.Warning("No mod list found for character {Character}",
+            Logger.LogWarning("No mod list found for character {Character}",
                 characterGridItemModel.Character.InternalName);
             return;
         }
@@ -944,12 +957,12 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         try
         {
             IsAddingMod = true;
-            await _modDragAndDropService.AddStorageItemFoldersAsync(modList, storageItems);
+            await ModDragAndDropService.AddStorageItemFoldersAsync(modList, storageItems);
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error adding mod");
-            _notificationManager.ShowNotification("Error adding mod", e.Message, TimeSpan.FromSeconds(10));
+            Logger.LogError(e, "Error adding mod");
+            NotificationManager.ShowNotification("Error adding mod", e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -961,33 +974,33 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     {
         if (IsAddingMod)
         {
-            _logger.Warning("Already adding mod");
+            Logger.LogWarning("Already adding mod");
             return;
         }
 
-        var modList = _skinManagerService.CharacterModLists.FirstOrDefault(x => x.Character.InternalNameEquals(characterGridItemModel.Character));
+        var modList = SkinManagerService.CharacterModLists.FirstOrDefault(x => x.Character.InternalNameEquals(characterGridItemModel.Character));
         if (modList is null)
         {
-            _logger.Warning("No mod list found for character {Character}",
+            Logger.LogWarning("No mod list found for character {Character}",
                 characterGridItemModel.Character.InternalName);
             return;
         }
 
         if (!GameBananaUrlHelper.TryGetModIdFromUrl(uri, out _))
         {
-            _notificationManager.ShowNotification("Invalid GameBanana mod page link", "", null);
+            NotificationManager.ShowNotification("Invalid GameBanana mod page link", "", null);
             return;
         }
 
         try
         {
             IsAddingMod = true;
-            await _modDragAndDropService.AddModFromUrlAsync(modList, uri);
+            await ModDragAndDropService.AddModFromUrlAsync(modList, uri);
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Error opening mod page window");
-            _notificationManager.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
+            Logger.LogError(e, "Error opening mod page window");
+            NotificationManager.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -1006,7 +1019,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task SortBy(IEnumerable<GridItemSortingMethod> methodTypes)
     {
-        if (_isNavigating) return;
+        if (_isNavigating)
+            return;
         var sortingMethodType = methodTypes.First();
 
         ResetContent();
@@ -1033,16 +1047,16 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         if (characterGridItemModel is not CharacterGridItemModel character)
             return;
 
-        var modList = _skinManagerService.GetCharacterModList(character.Character);
+        var modList = SkinManagerService.GetCharacterModList(character.Character);
         if (modList is null)
         {
-            _logger.Warning("No mod list found for character {Character}", character.Character.InternalName);
+            Logger.LogWarning("No mod list found for character {Character}", character.Character.InternalName);
             return;
         }
 
         var check = ModCheckRequest.ForCharacter(character.Character);
 
-        _modUpdateAvailableChecker.CheckNow(check.WithIgnoreLastChecked());
+        ModUpdateAvailableChecker.CheckNow(check.WithIgnoreLastChecked());
     }
 
 
@@ -1050,8 +1064,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     {
         var lastCharacters = new List<CharacterGridItemModel>
         {
-            FindCharacterByInternalName(_gameService.GlidersCharacterInternalName)!,
-            FindCharacterByInternalName(_gameService.WeaponsCharacterInternalName)!
+            FindCharacterByInternalName(GameService.GlidersCharacterInternalName)!,
+            FindCharacterByInternalName(GameService.WeaponsCharacterInternalName)!
         };
 
         var othersCharacter = _backendCharacters.FirstOrDefault(ch =>
@@ -1088,14 +1102,14 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
         var presetName = modPresetEntryVm.Name;
 
-        using var _ = _busyService.SetPageBusy(this);
+        using var _ = BusyService.SetPageBusy(this);
 
-        var result = await Task.Run(() => _modPresetHandlerService.ApplyModPresetAsync(presetName));
+        var result = await Task.Run(() => ModPresetHandlerService.ApplyModPresetAsync(presetName));
         await RefreshMultipleModsWarningAsync();
         ResetContent();
 
         if (result.Notification is not null)
-            _notificationManager.ShowNotification(result.Notification);
+            NotificationManager.ShowNotification(result.Notification);
     }
 
 
@@ -1122,7 +1136,8 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
             var pinnedStartIndex = FirstItem is not null ? 1 : 0;
             foreach (var pinnedCharacter in pinnedCharacters)
             {
-                if (pinnedCharacter == FirstItem) continue;
+                if (pinnedCharacter == FirstItem)
+                    continue;
                 sortedList.Remove(pinnedCharacter);
                 sortedList.Insert(pinnedStartIndex, pinnedCharacter);
                 pinnedStartIndex++;
@@ -1222,7 +1237,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     }
 
     [RelayCommand]
-    private Task RandomizeMods() => _modRandomizationService.ShowRandomizeModsDialog();
+    private Task RandomizeMods() => ModRandomizationService.ShowRandomizeModsDialog();
 }
 
 public sealed class GridFilter

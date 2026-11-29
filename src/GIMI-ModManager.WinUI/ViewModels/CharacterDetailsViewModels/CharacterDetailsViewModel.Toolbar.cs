@@ -1,19 +1,23 @@
-﻿using System.Collections.ObjectModel;
-using Windows.Storage;
-using Windows.Storage.Pickers;
-using Windows.System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI.UI.Controls;
 using GIMI_ModManager.WinUI.Models.Options;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
 public partial class CharacterDetailsViewModel
 {
-    [ObservableProperty] public partial bool IsSingleSelectEnabled { get; set; }
-    [ObservableProperty] public partial bool IsModFolderNameColumnVisible { get; set; }
-    [ObservableProperty] public partial bool IsSingleModSelected { get; set; }
+    [ObservableProperty]
+    public partial bool IsSingleSelectEnabled { get; set; }
+    [ObservableProperty]
+    public partial bool IsModFolderNameColumnVisible { get; set; }
+    [ObservableProperty]
+    public partial bool IsSingleModSelected { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddModArchiveCommand), nameof(AddModFolderCommand))]
@@ -31,9 +35,10 @@ public partial class CharacterDetailsViewModel
     [RelayCommand]
     private async Task OpenGIMIRootFolderAsync()
     {
-        var options = await _localSettingsService.ReadSettingAsync<ModManagerOptions>(ModManagerOptions.Section) ??
+        var options = await LocalSettingsService.ReadSettingAsync<ModManagerOptions>(ModManagerOptions.Section) ??
                       new ModManagerOptions();
-        if (string.IsNullOrWhiteSpace(options.GimiRootFolderPath)) return;
+        if (string.IsNullOrWhiteSpace(options.GimiRootFolderPath))
+            return;
         await Launcher.LaunchFolderAsync(
             await StorageFolder.GetFolderFromPathAsync(options.GimiRootFolderPath));
     }
@@ -53,7 +58,7 @@ public partial class CharacterDetailsViewModel
 
                 if (parentDir is null)
                 {
-                    _logger.Error("Could not find parent directory of {Directory}", directoryToOpen.FullName);
+                    Logger.LogError("Could not find parent directory of {Directory}", directoryToOpen.FullName);
                     return;
                 }
 
@@ -69,13 +74,14 @@ public partial class CharacterDetailsViewModel
     [RelayCommand]
     private async Task OpenModFolderAsync()
     {
-        if (ModGridVM.SelectedMods.Count != 1) return;
+        if (ModGridVM.SelectedMods.Count != 1)
+            return;
 
         var mod = ModGridVM.SelectedMods.First();
         var directoryToOpen = new DirectoryInfo(mod.AbsFolderPath);
         if (!directoryToOpen.Exists)
         {
-            _logger.Error("Could not find directory {Directory}", directoryToOpen.FullName);
+            Logger.LogError("Could not find directory {Directory}", directoryToOpen.FullName);
             return;
         }
 
@@ -140,7 +146,7 @@ public partial class CharacterDetailsViewModel
             var folder = await folderPicker.PickSingleFolderAsync();
             if (folder is null)
             {
-                _logger.Debug("User cancelled folder picker.");
+                Logger.LogDebug("User cancelled folder picker.");
                 return;
             }
 
@@ -149,7 +155,7 @@ public partial class CharacterDetailsViewModel
                 IsAddingModFolder = true;
                 var result = await Task.Run(async () =>
                 {
-                    var installMonitor = await _modDragAndDropService.AddStorageItemFoldersAsync(_modList,
+                    var installMonitor = await ModDragAndDropService.AddStorageItemFoldersAsync(_modList,
                         new ReadOnlyCollection<IStorageItem>([folder])).ConfigureAwait(false);
 
                     if (installMonitor is not null)
@@ -184,7 +190,7 @@ public partial class CharacterDetailsViewModel
             var file = await filePicker.PickSingleFileAsync();
             if (file is null)
             {
-                _logger.Debug("User cancelled file picker.");
+                Logger.LogDebug("User cancelled file picker.");
                 return;
             }
 
@@ -193,7 +199,7 @@ public partial class CharacterDetailsViewModel
                 IsAddingModFolder = true;
                 var result = await Task.Run(async () =>
                     {
-                        var installMonitor = await _modDragAndDropService.AddStorageItemFoldersAsync(_modList, [file]).ConfigureAwait(false);
+                        var installMonitor = await ModDragAndDropService.AddStorageItemFoldersAsync(_modList, [file]).ConfigureAwait(false);
 
                         if (installMonitor is not null)
                             return await installMonitor.WaitForCloseAsync().ConfigureAwait(false);
@@ -206,8 +212,8 @@ public partial class CharacterDetailsViewModel
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Error while adding archive.");
-                _notificationService.ShowNotification("Error while adding storage items.",
+                Logger.LogError(e, "Error while adding archive.");
+                NotificationService.ShowNotification("Error while adding storage items.",
                     $"An error occurred while adding the storage items.\n{e.Message}",
                     TimeSpan.FromSeconds(5));
             }

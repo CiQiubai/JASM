@@ -1,26 +1,29 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.GamesService;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SubVms;
 
 public partial class OverviewDockPanelVM : ObservableRecipient
 {
-    private readonly ILogger _logger = App.GetService<ILogger>().ForContext<OverviewDockPanelVM>();
-    private readonly IGameService _gameService = App.GetService<IGameService>();
+    [Inject]
+    public partial ILogger<OverviewDockPanelVM> Logger { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
 
     public event EventHandler<FilterElementSelectedArgs>? FilterElementSelected;
     public ObservableCollection<ElementIcon> Elements { get; set; } = new();
 
     public ObservableCollection<ElementIcon> SelectedElements { get; set; } = new();
 
-    [ObservableProperty] public partial bool IsInitialized { get; set; }
+    [ObservableProperty]
+    public partial bool IsInitialized { get; set; }
 
     public void Initialize()
     {
-        var elements = _gameService.GetElements().Where(e => !e.InternalNameEquals("None")).Reverse();
+        var elements = GameService.GetElements().Where(e => !e.InternalNameEquals("None")).Reverse();
 
         foreach (var element in elements)
         {
@@ -65,7 +68,8 @@ public partial class ElementIcon : ObservableObject
     public string ImageUri { get; set; }
     public string InternalElementName { get; set; }
 
-    [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
 
     public ElementIcon(string name, string imageUri, string internalElementName)
     {

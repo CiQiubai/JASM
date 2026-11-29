@@ -1,6 +1,3 @@
-using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using Windows.System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Services.CommandService.Models;
@@ -9,6 +6,9 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
+using Windows.System;
 using DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -18,7 +18,8 @@ namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class CommandProcessViewer : UserControl
 {
-    public CommandProcessViewerViewModel ViewModel { get; } = App.GetService<CommandProcessViewerViewModel>();
+    [Inject]
+    public partial CommandProcessViewerViewModel ViewModel { get; }
 
     public CommandProcessViewer(ProcessCommand command)
     {
@@ -43,7 +44,8 @@ public sealed partial class CommandProcessViewer : UserControl
 
     private void InputTextBox_OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter || !ViewModel.WriteInputCommand.CanExecute(InputTextBox.Text)) return;
+        if (e.Key != VirtualKey.Enter || !ViewModel.WriteInputCommand.CanExecute(InputTextBox.Text))
+            return;
 
         ViewModel.WriteInputCommand.ExecuteAsync(InputTextBox.Text);
     }
@@ -58,11 +60,14 @@ public partial class CommandProcessViewerViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(KillProcessCommand), nameof(WriteInputCommand))]
     public partial bool IsRunning { get; set; }
 
-    [ObservableProperty] public partial string CommandDisplayName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string CommandDisplayName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool IsAutoScroll { get; set; } = true;
+    [ObservableProperty]
+    public partial bool IsAutoScroll { get; set; } = true;
 
-    [ObservableProperty] public partial string? InputText { get; set; }
+    [ObservableProperty]
+    public partial string? InputText { get; set; }
 
     public ObservableCollection<Inline> OutputTextLines { get; } = new();
 

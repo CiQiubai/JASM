@@ -1,7 +1,7 @@
-using Windows.ApplicationModel.DataTransfer;
-using Windows.System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -54,7 +54,8 @@ public sealed partial class LinkButton : UserControl
 
     private void MenuFlyoutItem_CopyLink(object sender, RoutedEventArgs e)
     {
-        if (Link is null) return;
+        if (Link is null)
+            return;
         var dataPackage = new DataPackage();
         var linkText = Link.Scheme == Uri.UriSchemeFile ? Link.LocalPath : Link.ToString();
         dataPackage.SetText(linkText);

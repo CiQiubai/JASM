@@ -1,29 +1,26 @@
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
-using GIMI_ModManager.Core.Services;
-using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
-using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Services.ModHandling;
+using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Serilog;
 
 namespace GIMI_ModManager.WinUI.Services;
 
-public class ModRandomizationService
+public partial class ModRandomizationService
 {
+    [Inject]
+    public partial ILogger<ModRandomizationService> Logger { get; set; }
+
     private readonly IGameService _gameService;
     private readonly ISkinManagerService _skinManagerService;
     private readonly IWindowManagerService _windowManagerService;
     private readonly CharacterSkinService _characterSkinService;
     private readonly ElevatorService _elevatorService;
     private readonly NotificationManager _notificationManager;
-    private readonly ILogger _logger;
     private static readonly Random _random = new();
 
     public ModRandomizationService(
@@ -32,8 +29,7 @@ public class ModRandomizationService
         IWindowManagerService windowManagerService,
         CharacterSkinService characterSkinService,
         ElevatorService elevatorService,
-        NotificationManager notificationManager,
-        ILogger logger)
+        NotificationManager notificationManager)
     {
         _gameService = gameService;
         _skinManagerService = skinManagerService;
@@ -41,7 +37,6 @@ public class ModRandomizationService
         _characterSkinService = characterSkinService;
         _elevatorService = elevatorService;
         _notificationManager = notificationManager;
-        _logger = logger.ForContext<ModRandomizationService>();
     }
 
     public async Task ShowRandomizeModsDialog()
@@ -183,7 +178,7 @@ public class ModRandomizationService
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to randomize mods");
+            Logger.LogError(e, "Failed to randomize mods");
             _notificationManager.ShowNotification("Failed to randomize mods", e.Message, TimeSpan.FromSeconds(5));
             return;
         }

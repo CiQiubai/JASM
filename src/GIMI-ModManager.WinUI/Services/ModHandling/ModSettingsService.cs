@@ -1,75 +1,73 @@
-﻿using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Entities.Mods.Exceptions;
 using GIMI_ModManager.Core.Entities.Mods.Helpers;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using OneOf;
-using OneOf.Types;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using static GIMI_ModManager.WinUI.Helpers.HandlerServiceHelpers;
-using Success = ErrorOr.Success;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public class ModSettingsService
+public partial class ModSettingsService
 {
+    [Inject]
+    public partial ILogger<ModSettingsService> Logger { get; set; }
+
     private readonly ISkinManagerService _skinManagerService;
-    private readonly ILogger _logger;
     private readonly Notifications.NotificationManager _notificationManager;
 
     public ModSettingsService(ISkinManagerService skinManagerService,
-        Notifications.NotificationManager notificationManager,
-        ILogger logger)
+        Notifications.NotificationManager notificationManager)
     {
         _skinManagerService = skinManagerService;
         _notificationManager = notificationManager;
-        _logger = logger.ForContext<ModSettingsService>();
     }
 
 
-    public async Task<OneOf<Success, NotFound, ModNotFound, Error<Exception>>> SetCharacterSkinOverrideLegacy(Guid modId,
+    public async Task<SetSkinOverrideResult> SetCharacterSkinOverrideLegacy(Guid modId,
         string skinName)
     {
         var mod = _skinManagerService.GetModById(modId);
 
         if (mod is null)
-            return new ModNotFound(modId);
+            return new JasmError.ModNotFound(modId);
 
-        var modSettings = await GetSettingsAsync(modId);
+        var modSettingsResult = await GetSettingsAsync(modId);
 
-        if (modSettings.TryPickT0(out var settings, out var errorResults))
+        return modSettingsResult switch
         {
-            var newSettings = settings.DeepCopyWithProperties(characterSkinOverride: NewValue<string?>.Set(skinName));
-            try
-            {
-                await mod.Settings.SaveSettingsAsync(newSettings);
-                return new Success();
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to save settings for mod {modName}", mod.Name);
-
-                _notificationManager.ShowNotification($"Failed to save settings for mod {mod.Name}",
-                    $"An Error Occurred. Reason: {e.Message}",
-                    TimeSpan.FromSeconds(5));
-
-                return new Error<Exception>(e);
-            }
-        }
-
-        if (errorResults.IsT0)
-            return errorResults.AsT0;
-
-        if (errorResults.IsT1)
-            return errorResults.AsT1;
-
-        return errorResults.AsT2;
+            ModSettings settings => await SaveCharacterSkinOverrideAsync(mod, settings, skinName),
+            JasmError error => error,
+        };
     }
 
-    public async Task<OneOf<ModSettings, NotFound, ModNotFound, Error<Exception>>> GetSettingsAsync(Guid modId,
+    private async Task<SetSkinOverrideResult> SaveCharacterSkinOverrideAsync(ISkinMod mod, ModSettings settings,
+        string skinName)
+    {
+        var newSettings = settings.DeepCopyWithProperties(characterSkinOverride: NewValue<string?>.Set(skinName));
+        try
+        {
+            await mod.Settings.SaveSettingsAsync(newSettings);
+            return new Success();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Failed to save settings for mod {modName}", mod.Name);
+
+            _notificationManager.ShowNotification($"Failed to save settings for mod {mod.Name}",
+                $"An Error Occurred. Reason: {e.Message}",
+                TimeSpan.FromSeconds(5));
+
+            return new JasmError.Unexpected(e.Message, e);
+        }
+    }
+
+    public async Task<GetModSettingsResult> GetSettingsAsync(Guid modId,
         bool forceReload = false)
     {
         var mod = _skinManagerService.GetModById(modId);
@@ -77,8 +75,8 @@ public class ModSettingsService
         if (mod is null)
         {
             Debugger.Break();
-            _logger.Debug("Could not find mod with id {ModId}", modId);
-            return new ModNotFound(modId);
+            Logger.LogDebug("Could not find mod with id {ModId}", modId);
+            return new JasmError.ModNotFound(modId);
         }
 
         try
@@ -87,20 +85,20 @@ public class ModSettingsService
         }
         catch (ModSettingsNotFoundException e)
         {
-            _logger.Error(e, "Could not find settings file for mod {ModName}", mod.Name);
+            Logger.LogError(e, "Could not find settings file for mod {ModName}", mod.Name);
             _notificationManager.ShowNotification($"Could not find settings file for mod {mod.Name}", "",
                 TimeSpan.FromSeconds(5));
-            return new NotFound();
+            return new JasmError.NotFound($"Could not find settings file for mod {mod.Name}");
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to read settings for mod {modName}", mod.Name);
+            Logger.LogError(e, "Failed to read settings for mod {modName}", mod.Name);
 
             _notificationManager.ShowNotification($"Failed to read settings for mod {mod.Name}",
                 $"An error occurred. Reason: {e.Message}",
                 TimeSpan.FromSeconds(5));
 
-            return new Error<Exception>(e);
+            return new JasmError.Unexpected(e.Message, e);
         }
     }
 
@@ -149,7 +147,7 @@ public class ModSettingsService
 
             await mod.Settings.SaveSettingsAsync(newModSettings).ConfigureAwait(false);
 
-            _logger.Information("Updated modSettings for mod {ModName} ({ModPath})", mod.GetDisplayName(), mod.FullPath);
+            Logger.LogInformation("Updated modSettings for mod {ModName} ({ModPath})", mod.GetDisplayName(), mod.FullPath);
 
 
             newModSettings = await mod.Settings.TryReadSettingsAsync(useCache: true, cancellationToken: cancellationToken);
@@ -172,15 +170,18 @@ public class ModSettingsService
         {
             return await InternalSetModIniAsync(modId, modIni, autoDetect).ConfigureAwait(false);
         }
+#if DEBUG
+        catch (Exception)
+        {
+            throw;
+        }
+#else
         catch (Exception e)
         {
-#if DEBUG
-            throw;
-#endif
-
-            _logger.Error(e, "Failed to set mod ini for mod {modId}", modId);
+            Logger.LogError(e, "Failed to set mod ini for mod {modId}", modId);
             return Result.Error(e);
         }
+#endif
     }
 
     private async Task<Result> InternalSetModIniAsync(Guid modId, string modIni, bool autoDetect = false)
@@ -249,18 +250,7 @@ public class ModSettingsService
     private static string? EmptyStringToNull(string? str) => string.IsNullOrWhiteSpace(str) ? null : str;
 }
 
-public readonly struct ModNotFound
-{
-    public ModNotFound(Guid modId)
-    {
-        ModId = modId;
-    }
-
-    public Guid ModId { get; }
-}
-
 public class ModNotFoundException(Guid modId) : Exception($"Could not find mod with id {modId}");
-
 public class UpdateSettingsRequest
 {
     public bool AnyUpdates =>

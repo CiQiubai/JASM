@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.GamesService.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
@@ -34,7 +35,7 @@ public partial class CharacterGalleryViewModel
                 {
                     var selectedSkin = _selectedSkin!;
 
-                    var skinEntries = _characterSkinService.GetModsForSkinAsync(selectedSkin);
+                    var skinEntries = CharacterSkinService.GetModsForSkinAsync(selectedSkin);
 
 
                     await foreach (var skinEntry in skinEntries.ConfigureAwait(false))
@@ -50,11 +51,11 @@ public partial class CharacterGalleryViewModel
 
 
             await ToggleOnlyMod(mods, thisSkinMod);
-            await _elevatorService.RefreshGenshinMods();
+            await ElevatorService.RefreshGenshinMods();
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to toggle mod");
+            Logger.LogError(e, "Failed to toggle mod");
         }
         finally
         {

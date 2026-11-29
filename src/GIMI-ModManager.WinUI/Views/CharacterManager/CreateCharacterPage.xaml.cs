@@ -5,7 +5,8 @@ namespace GIMI_ModManager.WinUI.Views.CharacterManager;
 
 public sealed partial class CreateCharacterPage : Page
 {
-    public CreateCharacterViewModel ViewModel { get; } = App.GetService<CreateCharacterViewModel>();
+    [Inject]
+    public partial CreateCharacterViewModel ViewModel { get; }
 
     public CreateCharacterPage()
     {

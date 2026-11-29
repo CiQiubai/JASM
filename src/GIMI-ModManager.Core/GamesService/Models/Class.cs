@@ -1,5 +1,5 @@
-﻿using System.Diagnostics;
-using GIMI_ModManager.Core.GamesService.Interfaces;
+﻿using GIMI_ModManager.Core.GamesService.Interfaces;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.Core.GamesService.Models;
 
@@ -28,15 +28,19 @@ internal class Class : IGameClass, IEquatable<Class>
 
     public bool Equals(Class? other)
     {
-        if (other is null) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (other is null)
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalName.Equals(other.InternalName);
     }
 
     public bool Equals(IGameClass? other)
     {
-        if (other is null) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (other is null)
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalName.Equals(other.InternalName);
     }
 

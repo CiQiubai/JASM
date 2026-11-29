@@ -1,9 +1,9 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.GamesService;
+﻿using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.ViewModels;
 using Microsoft.UI.Xaml.Controls;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services;
 

@@ -8,11 +8,11 @@ namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class CharacterManagerPage : Page
 {
-    public CharacterManagerViewModel ViewModel { get; set; }
+    [Inject]
+    public partial CharacterManagerViewModel ViewModel { get; set; }
 
     public CharacterManagerPage()
     {
-        ViewModel = App.GetService<CharacterManagerViewModel>();
         InitializeComponent();
         ViewModel.SetSelection += CharacterSelected;
         Loaded += (sender, args) => CharacterSearchBox.Focus(FocusState.Programmatic);

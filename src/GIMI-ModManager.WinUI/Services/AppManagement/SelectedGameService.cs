@@ -1,15 +1,18 @@
 ﻿using GIMI_ModManager.Core.GamesService;
+using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models.Options;
-using Newtonsoft.Json;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement;
 
-public class SelectedGameService
+public partial class SelectedGameService
 {
+    [Inject]
+    public partial ILogger<SelectedGameService> Logger { get; set; }
+
     private readonly ILocalSettingsService _localSettingsService;
-    private readonly ILogger _logger;
 
     private const string _defaultApplicationDataFolder = "ApplicationData";
 
@@ -25,10 +28,9 @@ public class SelectedGameService
     private const string ZZZ = "ZZZ";
 
 
-    public SelectedGameService(ILocalSettingsService localSettingsService, ILogger logger)
+    public SelectedGameService(ILocalSettingsService localSettingsService)
     {
         _localSettingsService = localSettingsService;
-        _logger = logger;
         Directory.CreateDirectory(_jasmAppDataPath);
         _configPath = Path.Combine(_jasmAppDataPath, ConfigFile);
     }
@@ -69,7 +71,7 @@ public class SelectedGameService
         if (!File.Exists(_configPath))
             return Genshin;
 
-        var selectedGame = JsonConvert.DeserializeObject<SelectedGameModel>(await File.ReadAllTextAsync(_configPath));
+        var selectedGame = JsonSerializer.Deserialize<SelectedGameModel>(await File.ReadAllTextAsync(_configPath), Json.Options);
 
         if (selectedGame == null || !IsValidGame(selectedGame.SelectedGame))
             return Genshin;
@@ -104,7 +106,7 @@ public class SelectedGameService
             SelectedGame = game
         };
 
-        return File.WriteAllTextAsync(_configPath, JsonConvert.SerializeObject(selectedGame, Formatting.Indented));
+        return File.WriteAllTextAsync(_configPath, JsonSerializer.Serialize(selectedGame, Json.Options));
     }
 
     public async Task<bool> IsJasmInitializedForGameAsync(string game)
@@ -147,11 +149,11 @@ public class SelectedGameService
 
         if (!oldAppSettingsFolder.Exists)
         {
-            _logger.Information("Could not find old app folder. Skipping copy.");
+            Logger.LogInformation("Could not find old app folder. Skipping copy.");
             return;
         }
 
-        _logger.Information("Copying old app settings folder to new name.");
+        Logger.LogInformation("Copying old app settings folder to new name.");
 
         var newAppSettingsFolder =
             new DirectoryInfo(Path.Combine(_jasmAppDataPath, GetGameSpecificSettingsFolderName(game)));
@@ -159,7 +161,7 @@ public class SelectedGameService
 
         if (newAppSettingsFolder.GetFiles().Any())
         {
-            _logger.Information("New app settings folder is not empty. Skipping copy.");
+            Logger.LogInformation("New app settings folder is not empty. Skipping copy.");
             return;
         }
 

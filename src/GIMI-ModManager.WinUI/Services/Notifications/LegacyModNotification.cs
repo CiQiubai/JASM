@@ -1,6 +1,6 @@
-﻿using System.Text.Json.Serialization;
-using GIMI_ModManager.Core.Services.GameBanana.Models;
+﻿using GIMI_ModManager.Core.Services.GameBanana.Models;
 using GIMI_ModManager.WinUI.Services.ModHandling;
+using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Services.Notifications;
 
@@ -45,7 +45,8 @@ public sealed class LegacyModNotification
     public bool ShowOnOverview { get; init; }
     public AttentionType AttentionType { get; init; }
     public string Message { get; init; } = string.Empty;
-    [JsonIgnore] public bool IsPersistent { get; set; }
+    [JsonIgnore]
+    public bool IsPersistent { get; set; }
 
 
     public ModsRetrievedResultLegacy? ModsRetrievedResult { get; init; }

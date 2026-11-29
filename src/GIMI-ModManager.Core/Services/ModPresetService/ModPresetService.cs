@@ -1,22 +1,23 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
-using System.Text.Json;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Entities.Mods.Exceptions;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.ModPresetService.JsonModels;
 using GIMI_ModManager.Core.Services.ModPresetService.Models;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 
 namespace GIMI_ModManager.Core.Services.ModPresetService;
 
 public sealed class ModPresetService(
-    ILogger logger,
     ISkinManagerService skinManagerService) : IDisposable
 {
-    private readonly ILogger _logger = logger.ForContext<ModPresetService>();
+    private static readonly ILogger<ModPresetService> _logger =
+        AppContext.GetRequiredService<ILogger<ModPresetService>>();
+
     private readonly ISkinManagerService _skinManagerService = skinManagerService;
 
     private DirectoryInfo _settingsDirectory = null!;
@@ -67,11 +68,11 @@ public sealed class ModPresetService(
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to load preset from {PresetPath}", jsonPreset.FullName);
+                _logger.LogError(e, "Failed to load preset from {PresetPath}", jsonPreset.FullName);
             }
         }
 
-        _logger.Debug("Loaded {PresetCount} presets", _presets.Count);
+        _logger.LogDebug("Loaded {PresetCount} presets", _presets.Count);
         _isInitialized = true;
     }
 
@@ -286,7 +287,7 @@ public sealed class ModPresetService(
                 continue;
             }
 
-            _logger.Warning("Could not find mod with Id {ModEntryId} at path {ModEntryPath}", modEntry.Name,
+            _logger.LogWarning("Could not find mod with Id {ModEntryId} at path {ModEntryPath}", modEntry.Name,
                 modEntry.FullPath);
 
             missingMods.Add(modEntry);
@@ -325,7 +326,7 @@ public sealed class ModPresetService(
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to read mod settings for {ModFullPath}",
+                    _logger.LogError(e, "Failed to read mod settings for {ModFullPath}",
                         characterSkinEntry.Mod.FullPath);
                     continue;
                 }
@@ -511,7 +512,7 @@ public sealed class ModPresetService(
 
                 if (characterSkinEntry is null)
                 {
-                    _logger.Information("Could not resolve mod preset entry at path {ModFullPath}", mod.FullPath);
+                    _logger.LogInformation("Could not resolve mod preset entry at path {ModFullPath}", mod.FullPath);
 
                     mod.IsMissing = true;
                     anyChanges = true;
@@ -520,7 +521,7 @@ public sealed class ModPresetService(
 
                 if (characterSkinEntry.Id != mod.ModId)
                 {
-                    _logger.Information(
+                    _logger.LogInformation(
                         "Resolved mod preset entry {ModFullPath} to {CharacterSkinEntryFullPath}, updating preset modId",
                         mod.FullPath,
                         characterSkinEntry.Mod.FullPath);

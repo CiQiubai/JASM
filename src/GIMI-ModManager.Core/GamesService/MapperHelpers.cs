@@ -1,11 +1,14 @@
 ﻿using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
+using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.Core.GamesService;
 
 internal static class MapperHelpers
 {
+    private static readonly ILogger _logger =
+        AppContext.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(MapperHelpers).FullName!);
+
     private static Uri? CombinePaths(string path1, string path2)
     {
         var imagePath = Path.Combine(path1, path2);
@@ -31,7 +34,8 @@ internal static class MapperHelpers
             {
                 var imageName = $"{category.InternalName}_{internalName.Id}{acceptedExtension}";
 
-                if (!File.Exists(CombinePaths(imageFolderPath, imageName)?.LocalPath)) continue;
+                if (!File.Exists(CombinePaths(imageFolderPath, imageName)?.LocalPath))
+                    continue;
 
                 jsonImageFileName = imageName;
                 break;
@@ -49,7 +53,7 @@ internal static class MapperHelpers
             return imageUri;
         }
 
-        Log.Warning("Image for {InternalName} not found at {ImageUri}", internalName, imageUri);
+        _logger.LogWarning("Image for {InternalName} not found at {ImageUri}", internalName, imageUri);
 
         return null;
     }

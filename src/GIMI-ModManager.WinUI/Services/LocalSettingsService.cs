@@ -1,7 +1,7 @@
 ﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.Services;
-using Newtonsoft.Json;
+using System.Text.Json;
 
 namespace GIMI_ModManager.WinUI.Services;
 
@@ -22,8 +22,8 @@ public class LocalSettingsService : ILocalSettingsService
     private readonly string _localSettingsFile;
     private readonly string _appScopedSettingsFile = _defaultAppScopedSettingsFileName;
 
-    private IDictionary<string, object> _appScopedSettings;
-    private IDictionary<string, object> _gameScopedSettings;
+    private IDictionary<string, string> _appScopedSettings;
+    private IDictionary<string, string> _gameScopedSettings;
 
     private bool _isInitialized;
 
@@ -51,8 +51,8 @@ public class LocalSettingsService : ILocalSettingsService
 
         _localSettingsFile = _defaultLocalSettingsFileName;
 
-        _appScopedSettings = new Dictionary<string, object>();
-        _gameScopedSettings = new Dictionary<string, object>();
+        _appScopedSettings = new Dictionary<string, string>();
+        _gameScopedSettings = new Dictionary<string, string>();
     }
 
     private async Task InitializeAsync()
@@ -71,7 +71,7 @@ public class LocalSettingsService : ILocalSettingsService
                 if (!File.Exists(AppScopedSettingsLocation))
                     File.Create(AppScopedSettingsLocation).Dispose();
 
-                return _fileService.Read<Dictionary<string, object>>(_jasmApplicationDataFolder, _appScopedSettingsFile);
+                return _fileService.Read<Dictionary<string, string>>(_jasmApplicationDataFolder, _appScopedSettingsFile);
             });
 
             _gameScopedSettings = await Task.Run(() =>
@@ -80,7 +80,7 @@ public class LocalSettingsService : ILocalSettingsService
                     File.Create(GameScopedSettingsLocation).Dispose();
 
 
-                return _fileService.Read<Dictionary<string, object>>(_applicationDataFolder, _localSettingsFile);
+                return _fileService.Read<Dictionary<string, string>>(_applicationDataFolder, _localSettingsFile);
             });
 
             _appScopedSettings = await readAppSettingsTask;
@@ -100,7 +100,7 @@ public class LocalSettingsService : ILocalSettingsService
 #endif
 
         _isInitialized = false;
-        _gameScopedSettings = new Dictionary<string, object>();
+        _gameScopedSettings = new Dictionary<string, string>();
     }
 
     public async Task<T?> ReadSettingAsync<T>(string key, SettingScope settingScope = SettingScope.Game)
@@ -110,7 +110,7 @@ public class LocalSettingsService : ILocalSettingsService
         var settings = GetSettings(settingScope);
 
         if (settings.TryGetValue(key, out var obj))
-            return await Json.ToObjectAsync<T>((string)obj).ConfigureAwait(false);
+            return Json.ToObject<T>(obj);
 
 
         return default;
@@ -130,9 +130,9 @@ public class LocalSettingsService : ILocalSettingsService
 
         var settings = GetSettings(settingScope);
 
-        settings[key] = await Json.StringifyAsync(value).ConfigureAwait(false);
+        settings[key] = Json.Stringify(value);
 
-        var json = await Json.StringifyAsync(settings).ConfigureAwait(false);
+        var json = Json.Stringify(settings);
 
         var folderPath = settingScope == SettingScope.App ? _jasmApplicationDataFolder : _applicationDataFolder;
 
@@ -146,12 +146,12 @@ public class LocalSettingsService : ILocalSettingsService
         var settings = GetSettings(settingScope);
 
         if (settings.TryGetValue(key, out var obj))
-            return JsonConvert.DeserializeObject<T>((string)obj);
+            return JsonSerializer.Deserialize<T>(obj, Json.Options);
 
         return default;
     }
 
-    private IDictionary<string, object> GetSettings(SettingScope settingScope)
+    private IDictionary<string, string> GetSettings(SettingScope settingScope)
     {
         return settingScope switch
         {

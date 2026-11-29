@@ -20,17 +20,17 @@ var root = JsonSerializer.Deserialize<JsonWeaponRoot>(content);
 
 var weaponsJson = new List<JsonWeapon>();
 
-foreach (var jsonWeaponRoot in root!.data)
+foreach (var jsonWeaponRoot in root!.Data)
 {
     var jsonWeapon = new JsonWeapon()
     {
-        DisplayName = jsonWeaponRoot.name,
-        InternalName = jsonWeaponRoot.name,
-        Rarity = jsonWeaponRoot.rarity,
-        Image = jsonWeaponRoot.thumbnail,
+        DisplayName = jsonWeaponRoot.Name,
+        InternalName = jsonWeaponRoot.Name,
+        Rarity = jsonWeaponRoot.Rarity,
+        Image = jsonWeaponRoot.Thumbnail,
         ModFilesName = "",
         IsMultiMod = false,
-        Type = jsonWeaponRoot.type
+        Type = jsonWeaponRoot.Type
     };
     weaponsJson.Add(jsonWeapon);
 }

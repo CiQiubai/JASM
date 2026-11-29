@@ -1,17 +1,18 @@
-﻿using System.Collections.Concurrent;
-using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.WinUI.Models;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Serilog;
+using System.Collections.Concurrent;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.Services.Notifications;
 
 public partial class NotificationManager : ObservableObject
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<NotificationManager> Logger { get; set; }
 
     private CancellationTokenSource _cts = new();
 
@@ -20,15 +21,12 @@ public partial class NotificationManager : ObservableObject
     public ReadOnlyObservableCollection<Notification> NotificationsReverse =>
         new(new ObservableCollection<Notification>(_notifications.Reverse()));
 
-    [ObservableProperty] public partial Notification? ActiveNotification { get; set; } = null;
+    [ObservableProperty]
+    public partial Notification? ActiveNotification { get; set; } = null;
 
-    [ObservableProperty] public partial bool IsNotificationActive { get; set; }
+    [ObservableProperty]
+    public partial bool IsNotificationActive { get; set; }
     private readonly ObservableCollection<Notification> _notifications = new();
-
-    public NotificationManager(ILogger logger)
-    {
-        _logger = logger.ForContext<NotificationManager>();
-    }
 
     private readonly BlockingCollection<Notification>
         _newNotifications = new(new ConcurrentQueue<Notification>());
@@ -43,7 +41,7 @@ public partial class NotificationManager : ObservableObject
             throw new InvalidOperationException("Already initialized");
         _isInitialized = true;
 
-        _logger?.Debug("Initialized");
+        Logger.LogDebug("Initialized");
 
         Task.Factory.StartNew(async () =>
             {
@@ -83,7 +81,7 @@ public partial class NotificationManager : ObservableObject
 
         foreach (var notification in notifications.Where(n => !n.IsLogged).ToArray())
         {
-            _logger.Information("Title: {Title} | Body: {Message}", notification.Title,
+            Logger.LogInformation("Title: {Title} | Body: {Message}", notification.Title,
                 notification.Subtitle ?? notification.LogMessage);
             notification.IsLogged = true;
         }
@@ -202,7 +200,7 @@ public partial class NotificationManager : ObservableObject
         _cts = null!;
         cts.Cancel();
         cts.Dispose();
-        _logger.Debug($"{nameof(NotificationManager)} stopped");
+        Logger.LogDebug($"{nameof(NotificationManager)} stopped");
     }
 }
 

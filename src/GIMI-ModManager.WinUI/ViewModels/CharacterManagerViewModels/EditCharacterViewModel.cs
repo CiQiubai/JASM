@@ -1,7 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
@@ -15,29 +12,42 @@ using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Newtonsoft.Json;
-using Serilog;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.Json;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class EditCharacterViewModel : ObservableRecipient, INavigationAware
 {
-    private readonly IGameService _gameService;
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly ILogger _logger;
-    private readonly NotificationManager _notificationManager;
-    private readonly ImageHandlerService _imageHandlerService;
-    private readonly INavigationService _navigationService;
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial ILogger<EditCharacterViewModel> Logger { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ImageHandlerService ImageHandlerService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
 
     private ICharacter _character = null!;
 
 
-    [ObservableProperty] public partial Uri ModFolderUri { get; set; } = null!;
-    [ObservableProperty] public partial string ModFolderString { get; set; } = "";
-    [ObservableProperty] public partial string ModsCount { get; set; }
-    [ObservableProperty] public partial string KeyToAddInput { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial Uri ModFolderUri { get; set; } = null!;
+    [ObservableProperty]
+    public partial string ModFolderString { get; set; } = "";
+    [ObservableProperty]
+    public partial string ModsCount { get; set; }
+    [ObservableProperty]
+    public partial string KeyToAddInput { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotCustomCharacter))]
@@ -52,15 +62,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     public ObservableCollection<ModModel> Mods { get; } = new();
 
 
-    public EditCharacterViewModel(IGameService gameService, ILogger logger, ISkinManagerService skinManagerService,
-        ImageHandlerService imageHandlerService, NotificationManager notificationManager, INavigationService navigationService)
+    partial void OnInjected()
     {
-        _gameService = gameService;
-        _logger = logger.ForContext<EditCharacterViewModel>();
-        _skinManagerService = skinManagerService;
-        _imageHandlerService = imageHandlerService;
-        _notificationManager = notificationManager;
-        _navigationService = navigationService;
         Form.PropertyChanged += NotifyAllCommands;
     }
 
@@ -69,30 +72,30 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     {
         if (parameter is not string internalName)
         {
-            _logger.Error($"Invalid parameter type, {parameter}");
-            internalName = _gameService.GetCharacters().First().InternalName;
+            Logger.LogError($"Invalid parameter type, {parameter}");
+            internalName = GameService.GetCharacters().First().InternalName;
         }
 
         if (parameter is InternalName id)
             internalName = id;
 
 
-        var character = _gameService.GetCharacterByIdentifier(internalName, true);
+        var character = GameService.GetCharacterByIdentifier(internalName, true);
 
         if (character is null)
         {
-            _logger.Error($"Invalid character identifier, {internalName}");
-            character = _gameService.GetCharacters().First();
+            Logger.LogError($"Invalid character identifier, {internalName}");
+            character = GameService.GetCharacters().First();
         }
 
         _character = character;
         IsCustomCharacter = _character.IsCustomModObject;
         CharacterStatus.SetIsCustomCharacter(_character.IsCustomModObject);
 
-        if (!_gameService.GetDisabledCharacters().Contains(character))
+        if (!GameService.GetDisabledCharacters().Contains(character))
         {
             CharacterStatus.SetEnabled(true);
-            var modList = _skinManagerService.GetCharacterModList(_character);
+            var modList = SkinManagerService.GetCharacterModList(_character);
             ModFolderUri = new Uri(modList.AbsModsFolderPath);
             ModFolderString = ModFolderUri.LocalPath;
             ModsCount = modList.Mods.Count.ToString();
@@ -101,13 +104,13 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         else
         {
             CharacterStatus.SetEnabled(false);
-            ModFolderUri = new Uri(_skinManagerService.ActiveModsFolderPath);
+            ModFolderUri = new Uri(SkinManagerService.ActiveModsFolderPath);
             ModFolderString = ModFolderUri.LocalPath;
             ModsCount = "-";
         }
 
 
-        var allModObjects = _gameService.GetAllModdableObjects(GetOnly.Both);
+        var allModObjects = GameService.GetAllModdableObjects(GetOnly.Both);
 
         Form.Initialize(character, allModObjects);
         NotifyAllCommands();
@@ -147,7 +150,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand]
     private async Task PickImage()
     {
-        var image = await _imageHandlerService.PickImageAsync(copyToTmpFolder: false);
+        var image = await ImageHandlerService.PickImageAsync(copyToTmpFolder: false);
 
         if (image is null || !File.Exists(image.Path))
             return;
@@ -160,16 +163,16 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     {
         try
         {
-            var image = await _imageHandlerService.GetImageFromClipboardAsync();
+            var image = await ImageHandlerService.GetImageFromClipboardAsync();
             if (image is not null)
                 Form.Image.Value = image;
             else
-                _notificationManager.ShowNotification("Failed to paste image", "No image found in clipboard", null);
+                NotificationManager.ShowNotification("Failed to paste image", "No image found in clipboard", null);
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Failed to paste image");
-            _notificationManager.ShowNotification("Failed to paste image", ex.Message, null);
+            Logger.LogError(ex, "Failed to paste image");
+            NotificationManager.ShowNotification("Failed to paste image", ex.Message, null);
         }
     }
 
@@ -179,7 +182,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand]
     private async Task SelectImageAsync()
     {
-        var image = await _imageHandlerService.PickImageAsync(copyToTmpFolder: false);
+        var image = await ImageHandlerService.PickImageAsync(copyToTmpFolder: false);
         if (image is not null && Uri.TryCreate(image.Path, UriKind.Absolute, out var imagePath))
             Form.Image.Value = imagePath;
     }
@@ -232,13 +235,13 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         if (result != ContentDialogResult.Primary)
             return;
 
-        _logger.Information(
+        Logger.LogInformation(
             $"Disabling character {_character.InternalName} with deleteFolder={deleteFolderCheckBox.IsChecked}");
         var deleteFolder = deleteFolderCheckBox.IsChecked ?? false;
         await Task.Run(async () =>
         {
-            await _gameService.DisableCharacterAsync(_character).ConfigureAwait(false);
-            await _skinManagerService.DisableModListAsync(_character, deleteFolder).ConfigureAwait(false);
+            await GameService.DisableCharacterAsync(_character).ConfigureAwait(false);
+            await SkinManagerService.DisableModListAsync(_character, deleteFolder).ConfigureAwait(false);
         });
         ResetState();
     }
@@ -290,16 +293,16 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             return;
 
 
-        _logger.Information($"Deleting custom character {_character.InternalName}");
+        Logger.LogInformation($"Deleting custom character {_character.InternalName}");
         var deleteFolder = deleteFolderCheckBox.IsChecked ?? false;
         await Task.Run(async () =>
         {
-            await _gameService.DeleteCustomCharacterAsync(_character.InternalName).ConfigureAwait(false);
-            await _skinManagerService.DisableModListAsync(_character, deleteFolder).ConfigureAwait(false);
+            await GameService.DeleteCustomCharacterAsync(_character.InternalName).ConfigureAwait(false);
+            await SkinManagerService.DisableModListAsync(_character, deleteFolder).ConfigureAwait(false);
         });
 
-        _navigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, new object(), clearNavigation: true);
-        _notificationManager.ShowNotification("Custom Character Deleted", $"Custom Character '{_character.DisplayName}' was deleted successfully", null);
+        NavigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, new object(), clearNavigation: true);
+        NotificationManager.ShowNotification("Custom Character Deleted", $"Custom Character '{_character.DisplayName}' was deleted successfully", null);
     }
 
     private bool CanEnableCharacter() => !_character.IsCustomModObject && CharacterStatus.IsDisabled && !AnyChanges();
@@ -331,17 +334,17 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         if (result != ContentDialogResult.Primary)
             return;
 
-        _logger.Information($"Enabling character {_character.InternalName}");
+        Logger.LogInformation($"Enabling character {_character.InternalName}");
 
-        await _gameService.EnableCharacterAsync(_character);
-        await _skinManagerService.EnableModListAsync(_character);
+        await GameService.EnableCharacterAsync(_character);
+        await SkinManagerService.EnableModListAsync(_character);
         ResetState();
     }
 
     [RelayCommand]
     private void GoToCharacter()
     {
-        _navigationService.NavigateToCharacterDetails(_character.InternalName);
+        NavigationService.NavigateToCharacterDetails(_character.InternalName);
     }
 
     private bool CanSaveChanges() => Form.AnyFieldDirty && Form.IsValid;
@@ -354,7 +357,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand(CanExecute = nameof(CanSaveChanges))]
     private async Task SaveChangesAsync()
     {
-        _logger.Debug($"Saving changes to character {_character.InternalName}");
+        Logger.LogDebug($"Saving changes to character {_character.InternalName}");
         Form.ValidateAllFields();
 
         if (!AnyChanges() || !Form.IsValid)
@@ -366,8 +369,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to save changes to character");
-            _notificationManager.ShowNotification("Failed to save changes to character", e.Message, null);
+            Logger.LogError(e, "Failed to save changes to character");
+            NotificationManager.ShowNotification("Failed to save changes to character", e.Message, null);
             return;
         }
 
@@ -409,7 +412,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
 
                 Debug.Assert(editRequest.AnyValuesSet);
-                await Task.Run(() => _gameService.EditCustomCharacterAsync(_character.InternalName, editRequest)).ConfigureAwait(false);
+                await Task.Run(() => GameService.EditCustomCharacterAsync(_character.InternalName, editRequest)).ConfigureAwait(false);
             }
             else
             {
@@ -444,7 +447,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
                 }
 
                 Debug.Assert(overrideRequest.AnyValuesSet);
-                await Task.Run(() => _gameService.SetCharacterOverrideAsync(_character, overrideRequest)).ConfigureAwait(false);
+                await Task.Run(() => GameService.SetCharacterOverrideAsync(_character, overrideRequest)).ConfigureAwait(false);
             }
         }
     }
@@ -455,7 +458,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand(CanExecute = nameof(CanRevertChanges))]
     private void RevertChanges()
     {
-        _logger.Debug($"Reverting draft changes to character {_character.InternalName}");
+        Logger.LogDebug($"Reverting draft changes to character {_character.InternalName}");
         ResetState();
     }
 
@@ -464,8 +467,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand(CanExecute = nameof(CanResetCharacterToDefault))]
     private async Task ResetCharacterToDefaultAsync()
     {
-        _logger.Information($"Resetting character {_character.InternalName} to default");
-        await _gameService.ResetOverrideForCharacterAsync(_character);
+        Logger.LogInformation($"Resetting character {_character.InternalName} to default");
+        await GameService.ResetOverrideForCharacterAsync(_character);
         ResetState();
     }
 
@@ -493,7 +496,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand]
     private async Task ShowCharacterModelAsync()
     {
-        var json = JsonConvert.SerializeObject(_character, Formatting.Indented);
+        // Serialize the runtime type, otherwise only the members declared on ICharacter would be shown
+        var json = JsonSerializer.Serialize(_character, _character.GetType(), Json.Options);
 
 
         var content = new ScrollViewer()

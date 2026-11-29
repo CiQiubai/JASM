@@ -24,7 +24,8 @@ public partial class ModFileInfoVm : ObservableObject
     public string Description => _modFileInfo.Description;
 
     public string Md5Hash => _modFileInfo.Md5Checksum;
-    [ObservableProperty] public partial bool IsNew { get; set; }
+    [ObservableProperty]
+    public partial bool IsNew { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand), nameof(InstallCommand))]
@@ -38,7 +39,8 @@ public partial class ModFileInfoVm : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowDownloadButton), nameof(ShowInstallButton))]
     public partial InstallStatus Status { get; set; } = InstallStatus.NotStarted;
 
-    [ObservableProperty] public partial int DownloadProgress { get; set; }
+    [ObservableProperty]
+    public partial int DownloadProgress { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(DownloadCommand))]

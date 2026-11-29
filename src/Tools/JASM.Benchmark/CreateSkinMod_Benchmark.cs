@@ -9,20 +9,20 @@ namespace JASM.Benchmark;
 [GcServer(false)]
 public class CreateSkinMod_Benchmark
 {
-    private DirectoryInfo ModFolder = null!;
+    private DirectoryInfo _modFolder = null!;
 
     [GlobalSetup]
     public void SetupFolders()
     {
-        ModFolder = new DirectoryInfo(Values.TestModFolderPath);
-        Console.WriteLine("ModFolder: " + ModFolder.FullName);
+        _modFolder = new DirectoryInfo(Values.TestModFolderPath);
+        Console.WriteLine("ModFolder: " + _modFolder.FullName);
     }
 
 
     [Benchmark]
     public async Task<ISkinMod> CreateModAsync()
     {
-        return await SkinMod.CreateModAsync(ModFolder).ConfigureAwait(false);
+        return await SkinMod.CreateModAsync(_modFolder).ConfigureAwait(false);
     }
 }
 
@@ -30,21 +30,21 @@ public class CreateSkinMod_Benchmark
 [GcServer(false)]
 public class ReadSkinModSettings_Benchmark
 {
-    private DirectoryInfo ModFolder = null!;
+    private DirectoryInfo _modFolder = null!;
     private ISkinMod _skinMod = null!;
 
     [GlobalSetup]
     public void SetupFolders()
     {
-        ModFolder = new DirectoryInfo(Values.TestModFolderPath);
-        Console.WriteLine("ModFolder: " + ModFolder.FullName);
+        _modFolder = new DirectoryInfo(Values.TestModFolderPath);
+        Console.WriteLine("ModFolder: " + _modFolder.FullName);
     }
 
 
     [IterationSetup]
     public void Setup()
     {
-        _skinMod = SkinMod.CreateModAsync(ModFolder).GetAwaiter().GetResult();
+        _skinMod = SkinMod.CreateModAsync(_modFolder).GetAwaiter().GetResult();
     }
 
 

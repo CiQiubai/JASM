@@ -1,14 +1,14 @@
-using System.Diagnostics.CodeAnalysis;
 using GIMI_ModManager.Core.Services.CommandService.Models;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.UI.Xaml.Controls;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Views.Settings;
 
 public sealed partial class CreateCommandView : UserControl, IClosableElement
 {
-    public ViewModels.SettingsViewModels.CreateCommandViewModel ViewModel { get; } =
-        App.GetService<ViewModels.SettingsViewModels.CreateCommandViewModel>();
+    [Inject]
+    public partial ViewModels.SettingsViewModels.CreateCommandViewModel ViewModel { get; }
 
     public event EventHandler? CloseRequested;
 

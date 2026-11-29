@@ -1,8 +1,8 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Entities.Mods.FileModels;
 using GIMI_ModManager.Core.Helpers;
-using OneOf;
 
 namespace GIMI_ModManager.Core.Entities.Mods.SkinMod;
 
@@ -162,7 +162,8 @@ public class SkinModKeySwapManager
                     fileLines[lineIndex] = value;
 
                     // If forwardkey is defined also set the backward key
-                    if (keySwap.BackwardKey is null) continue;
+                    if (keySwap.BackwardKey is null)
+                        continue;
 
                     var backwardValue =
                         IniConfigHelpers.FormatIniKey(IniKeySwapSection.BackwardIniKey, keySwap.BackwardKey);
@@ -188,7 +189,8 @@ public class SkinModKeySwapManager
                     fileLines[lineIndex] = value;
 
                     // If backwardkey is defined also set the forward key
-                    if (keySwap.ForwardKey is null) continue;
+                    if (keySwap.ForwardKey is null)
+                        continue;
                     var forwardValue =
                         IniConfigHelpers.FormatIniKey(IniKeySwapSection.ForwardIniKey, keySwap.ForwardKey);
                     if (forwardValue is null)
@@ -236,15 +238,11 @@ public class SkinModKeySwapManager
         await ReadKeySwapConfiguration(CancellationToken.None).ConfigureAwait(false);
     }
 
-    public OneOf<KeySwapSection[], KeySwapsNotLoaded> GetKeySwaps()
+    public KeySwapsResult GetKeySwaps()
     {
         if (_keySwaps is null)
-            return new KeySwapsNotLoaded();
+            return new JasmError.NotFound("Key swap configuration not loaded");
 
         return _keySwaps.ToArray();
     }
-}
-
-public struct KeySwapsNotLoaded
-{
 }

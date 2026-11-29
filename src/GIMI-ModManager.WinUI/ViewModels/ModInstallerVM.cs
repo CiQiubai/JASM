@@ -1,14 +1,8 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
-using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
-using Windows.Win32;
-using Windows.Win32.Media.Audio;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities.Mods.Helpers;
 using GIMI_ModManager.Core.GamesService.Interfaces;
@@ -23,27 +17,46 @@ using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using Serilog;
-using Constants = GIMI_ModManager.Core.Helpers.Constants;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Win32;
+using Windows.Win32.Media.Audio;
 using static GIMI_ModManager.WinUI.ViewModels.CloseRequestedArgs;
+using Constants = GIMI_ModManager.Core.Helpers.Constants;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDisposable
 {
-    private readonly ILogger _logger;
-    private readonly ImageHandlerService _imageHandlerService;
-    private readonly NotificationManager _notificationManager;
-    private readonly ModNotificationManager _modNotificationManager;
-    private readonly IWindowManagerService _windowManagerService;
-    private readonly ILocalSettingsService _localSettingsService;
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly GameBananaService _gameBananaService;
-    private readonly CharacterSkinService _characterSkinService;
-    private readonly ModSettingsService _modSettingsService;
-    private readonly Uri _placeholderImageUri;
-    private readonly ModPresetService _modPresetService;
+    [Inject]
+    public partial ILogger<ModInstallerVM> Logger { get; set; }
+    [Inject]
+    public partial ImageHandlerService ImageHandlerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ModNotificationManager ModNotificationManager { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial GameBananaService GameBananaService { get; set; }
+    [Inject]
+    public partial CharacterSkinService CharacterSkinService { get; set; }
+    [Inject]
+    public partial ModSettingsService ModSettingsService { get; set; }
+    [Inject]
+    public partial ModPresetService ModPresetService { get; set; }
+
+    private Uri PlaceholderImageUri => ImageHandlerService.PlaceholderImageUri;
 
     private ICharacterModList _characterModList = null!;
     private ICharacterSkin? _inGameSkin = null;
@@ -63,84 +76,90 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     public event EventHandler? InstallerFinished;
     public event EventHandler<CloseRequestedArgs>? CloseRequested;
 
-    [ObservableProperty] public partial string ModCharacterName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModCharacterName { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReRetrieveModInfoCommand))]
     public partial bool IsRetrievingModInfo { get; set; }
 
-    [ObservableProperty] public partial FileSystemItem? LastSelectedShaderFixesFolder { get; set; }
+    [ObservableProperty]
+    public partial FileSystemItem? LastSelectedShaderFixesFolder { get; set; }
 
     private CancellationTokenSource _cts = new();
     private ModInstallation? _modInstallation;
 
-    [ObservableProperty] public partial string ModFolderName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModFolderName { get; set; } = string.Empty;
 
     private ISkinMod? _duplicateMod;
 
-    [ObservableProperty] public partial Uri? DuplicateModPath { get; set; }
+    [ObservableProperty]
+    public partial Uri? DuplicateModPath { get; set; }
 
-    [ObservableProperty] public partial string DuplicateModFolderName { get; set; } = string.Empty;
-    [ObservableProperty] public partial string DuplicateModCustomName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string DuplicateModFolderName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string DuplicateModCustomName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial Uri ModPreviewImagePath { get; set; } = App.GetService<ImageHandlerService>().PlaceholderImageUri;
-    [ObservableProperty] public partial string CustomName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial Uri ModPreviewImagePath { get; set; } = null!;
+    [ObservableProperty]
+    public partial string CustomName { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReRetrieveModInfoCommand))]
     public partial string ModUrl { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string Author { get; set; } = string.Empty;
-    [ObservableProperty] public partial string Description { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string Author { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string Description { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial ObservableCollection<RootFolder> RootFolder { get; set; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<RootFolder> RootFolder { get; set; } = new();
 
     private const string AddRenameText = "Rename and Add mod";
     private const string AddReplaceText = "Overwrite old mod";
-    [ObservableProperty] public partial string PrimaryButtonText { get; set; } = AddRenameText;
+    [ObservableProperty]
+    public partial string PrimaryButtonText { get; set; } = AddRenameText;
 
-    [ObservableProperty] public partial bool OverwriteExistingMod { get; set; }
+    [ObservableProperty]
+    public partial bool OverwriteExistingMod { get; set; }
 
-    [ObservableProperty] public partial bool CanExecuteDialogCommand { get; set; }
+    [ObservableProperty]
+    public partial bool CanExecuteDialogCommand { get; set; }
 
-    [ObservableProperty] public partial bool EnableThisMod { get; set; }
-    [ObservableProperty] public partial bool AlwaysOnTop { get; set; }
+    [ObservableProperty]
+    public partial bool EnableThisMod { get; set; }
+    [ObservableProperty]
+    public partial bool AlwaysOnTop { get; set; }
 
-    [ObservableProperty] public partial bool ReplaceModToUpdateInPreset { get; set; }
-    [ObservableProperty] public partial bool ReplaceDuplicateModInPreset { get; set; }
+    [ObservableProperty]
+    public partial bool ReplaceModToUpdateInPreset { get; set; }
+    [ObservableProperty]
+    public partial bool ReplaceDuplicateModInPreset { get; set; }
 
     public bool IsUpdatingMod => _installOptions?.ExistingModIdToUpdate is not null;
     private ISkinMod? _existingModToUpdate;
 
-    public readonly string RootFolderIcon = "\uF89A";
-    public readonly string ShaderFixesFolderIcon = "\uE710";
-    public readonly string SelectedImageIcon = "\uE8B9";
-    public readonly string SelectedMergeIniIcon = "\uE8A5";
+    public string RootFolderIcon { get; } = "\uF89A";
+    public string ShaderFixesFolderIcon { get; } = "\uE710";
+    public string SelectedImageIcon { get; } = "\uE8B9";
+    public string SelectedMergeIniIcon { get; } = "\uE8A5";
 
-    [ObservableProperty] public partial FileSystemItem? LastSelectedRootFolder { get; set; }
+    [ObservableProperty]
+    public partial FileSystemItem? LastSelectedRootFolder { get; set; }
 
-    [ObservableProperty] public partial FileSystemItem? LastSelectedImageFile { get; set; }
+    [ObservableProperty]
+    public partial FileSystemItem? LastSelectedImageFile { get; set; }
 
-    [ObservableProperty] public partial string ImageSource { get; set; } = "Auto";
+    [ObservableProperty]
+    public partial string ImageSource { get; set; } = "Auto";
 
-    public ModInstallerVM(ILogger logger, ImageHandlerService imageHandlerService,
-        NotificationManager notificationManager, IWindowManagerService windowManagerService,
-        ModNotificationManager modNotificationManager, ILocalSettingsService localSettingsService,
-        CharacterSkinService characterSkinService, ModSettingsService modSettingsService,
-        GameBananaService gameBananaService, ModPresetService modPresetService, ISkinManagerService skinManagerService)
+    partial void OnInjected()
     {
-        _logger = logger;
-        _imageHandlerService = imageHandlerService;
-        _placeholderImageUri = imageHandlerService.PlaceholderImageUri;
-        _notificationManager = notificationManager;
-        _windowManagerService = windowManagerService;
-        _modNotificationManager = modNotificationManager;
-        _localSettingsService = localSettingsService;
-        _characterSkinService = characterSkinService;
-        _modSettingsService = modSettingsService;
-        _gameBananaService = gameBananaService;
-        _modPresetService = modPresetService;
-        _skinManagerService = skinManagerService;
+        ModPreviewImagePath = PlaceholderImageUri;
         PropertyChanged += OnPropertyChanged;
     }
 
@@ -157,7 +176,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         RootFolder.Clear();
         RootFolder.Add(new RootFolder(modToInstall));
 
-        var installerSettings = await _localSettingsService
+        var installerSettings = await LocalSettingsService
             .ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key);
 
 
@@ -167,7 +186,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         await Task.Run(async () =>
         {
             _existingModToUpdate = _installOptions?.ExistingModIdToUpdate is not null
-                ? _skinManagerService.GetModById(_installOptions.ExistingModIdToUpdate.Value)
+                ? SkinManagerService.GetModById(_installOptions.ExistingModIdToUpdate.Value)
                 : null;
 
             var modDir = _modInstallation.AutoSetModRootFolder();
@@ -175,7 +194,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             {
                 var fileSystemItem = RootFolder.First().GetByPath(modDir.FullName);
                 if (fileSystemItem is not null)
-                    dispatcherQueue.EnqueueAsync(async () =>
+                    await dispatcherQueue.EnqueueAsync(async () =>
                     {
                         await SetRootFolderAsync(fileSystemItem);
                         if (LastSelectedRootFolder is not null)
@@ -196,7 +215,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
 
 
             if (_installOptions?.ExistingModIdToUpdate is not null &&
-                _skinManagerService.GetModById(_installOptions.ExistingModIdToUpdate.Value) is { } oldModToUpdate)
+                SkinManagerService.GetModById(_installOptions.ExistingModIdToUpdate.Value) is { } oldModToUpdate)
             {
                 var oldModSettings = await oldModToUpdate.Settings.TryReadSettingsAsync(true).ConfigureAwait(false);
 
@@ -206,11 +225,11 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                     StorageFile? imageFile;
                     try
                     {
-                        imageFile = await _imageHandlerService.CopyImageToTmpFolder(oldImage).ConfigureAwait(false);
+                        imageFile = await ImageHandlerService.CopyImageToTmpFolder(oldImage).ConfigureAwait(false);
                     }
                     catch (Exception e)
                     {
-                        _logger.Error(e, "Failed to copy image from old mod");
+                        Logger.LogError(e, "Failed to copy image from old mod");
                         imageFile = null;
                     }
 
@@ -254,7 +273,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     {
         if (e.PropertyName == nameof(ModUrl))
         {
-            if (!CustomName.IsNullOrEmpty() && !Author.IsNullOrEmpty() && ModPreviewImagePath != _placeholderImageUri)
+            if (!CustomName.IsNullOrEmpty() && !Author.IsNullOrEmpty() && ModPreviewImagePath != PlaceholderImageUri)
                 return;
             await GetModInfo(ModUrl);
         }
@@ -289,9 +308,9 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         var modName = newMod.GetDisplayName();
 
         InstallerFinished?.Invoke(this, EventArgs.Empty);
-        _logger.Debug("Mod {newModPath} was added to {modListPath}", newMod.FullPath,
+        Logger.LogDebug("Mod {newModPath} was added to {modListPath}", newMod.FullPath,
             _characterModList.AbsModsFolderPath);
-        _notificationManager.ShowNotification($"Mod '{modName}' installed",
+        NotificationManager.ShowNotification($"Mod '{modName}' installed",
             $"Mod '{modName}' ({newMod.Name}), was successfully added to {_characterModList.Character.DisplayName} ModList",
             TimeSpan.FromSeconds(5));
 
@@ -301,7 +320,8 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         {
             Task.Run(() =>
             {
-                if (_characterModList.Mods.Count == 0) return;
+                if (_characterModList.Mods.Count == 0)
+                    return;
 
                 // False if all the mods are disabled or there are no mods other than the new one
                 var anyEnabled = _characterModList.Mods
@@ -319,7 +339,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         });
 
         App.MainWindow.DispatcherQueue.EnqueueAsync(() =>
-            _modNotificationManager.AddModNotification(new ModNotification()
+            ModNotificationManager.AddModNotification(new ModNotification()
             {
                 ModId = newMod.Id,
                 CharacterInternalName = _characterModList.Character.InternalName,
@@ -388,17 +408,17 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         //TODO: Enable later
         return false;
 
-        if (fileSystemObject is not FileSystemItem fileSystemItem || _modInstallation is null)
-            return false;
+        //if (fileSystemObject is not FileSystemItem fileSystemItem || _modInstallation is null)
+        //    return false;
 
-        if (!fileSystemItem.IsFolder)
-            return false;
+        //if (!fileSystemItem.IsFolder)
+        //    return false;
 
-        if (fileSystemItem.Path == LastSelectedRootFolder?.Path ||
-            fileSystemItem.Path == LastSelectedShaderFixesFolder?.Path)
-            return false;
+        //if (fileSystemItem.Path == LastSelectedRootFolder?.Path ||
+        //    fileSystemItem.Path == LastSelectedShaderFixesFolder?.Path)
+        //    return false;
 
-        return true;
+        //return true;
     }
 
     [RelayCommand(CanExecute = nameof(_canSetShaderFixesFolder))]
@@ -406,18 +426,18 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     {
         //TODO: Enable later
         return;
-        if (fileSystemObject is not FileSystemItem fileSystemItem || _modInstallation is null)
-            return;
+        //if (fileSystemObject is not FileSystemItem fileSystemItem || _modInstallation is null)
+        //    return;
 
-        if (!fileSystemItem.IsFolder)
-            return;
+        //if (!fileSystemItem.IsFolder)
+        //    return;
 
-        if (LastSelectedShaderFixesFolder is not null)
-            LastSelectedShaderFixesFolder.RightIcon = null;
+        //if (LastSelectedShaderFixesFolder is not null)
+        //    LastSelectedShaderFixesFolder.RightIcon = null;
 
-        _modInstallation.SetShaderFixesFolder(new DirectoryInfo(fileSystemItem.Path));
-        fileSystemItem.RightIcon = ShaderFixesFolderIcon;
-        LastSelectedShaderFixesFolder = fileSystemItem;
+        //_modInstallation.SetShaderFixesFolder(new DirectoryInfo(fileSystemItem.Path));
+        //fileSystemItem.RightIcon = ShaderFixesFolderIcon;
+        //LastSelectedShaderFixesFolder = fileSystemItem;
     }
 
     private bool _canSetModPreviewImage(object? fileSystemObject)
@@ -457,7 +477,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     [RelayCommand]
     private void ClearModPreviewImage()
     {
-        ModPreviewImagePath = _placeholderImageUri;
+        ModPreviewImagePath = PlaceholderImageUri;
         if (LastSelectedImageFile is not null)
         {
             LastSelectedImageFile.RightIcon = null;
@@ -469,7 +489,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
 
     private bool _canCopyImage()
     {
-        return ModPreviewImagePath != _placeholderImageUri &&
+        return ModPreviewImagePath != PlaceholderImageUri &&
                File.Exists(ModPreviewImagePath.LocalPath);
     }
 
@@ -504,13 +524,13 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         Uri? imageUri;
         try
         {
-            imageUri = await _imageHandlerService.GetImageFromClipboardAsync();
+            imageUri = await ImageHandlerService.GetImageFromClipboardAsync();
             ImageSource = "Manual";
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed retrieve image from clipboard");
-            _notificationManager.ShowNotification("Failed retrieve image from clipboard", e.Message,
+            Logger.LogError(e, "Failed retrieve image from clipboard");
+            NotificationManager.ShowNotification("Failed retrieve image from clipboard", e.Message,
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -529,10 +549,11 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     [RelayCommand]
     private async Task PickImageAsync()
     {
-        var window = _windowManagerService.GetWindow(_characterModList);
+        var window = WindowManagerService.GetWindow(_characterModList);
 
-        var imageUri = await _imageHandlerService.PickImageAsync(window: window);
-        if (imageUri is null || !File.Exists(imageUri.Path)) return;
+        var imageUri = await ImageHandlerService.PickImageAsync(window: window);
+        if (imageUri is null || !File.Exists(imageUri.Path))
+            return;
 
 
         ModPreviewImagePath = new Uri(imageUri.Path);
@@ -592,7 +613,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to add mod");
+            Logger.LogError(e, "Failed to add mod");
             ErrorOccurred(e);
         }
         finally
@@ -619,7 +640,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to add mod");
+            Logger.LogError(e, "Failed to add mod");
             ErrorOccurred(e);
         }
         finally
@@ -654,7 +675,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         }
         catch (Exception e)
         {
-            _logger.Error(e, "An uncaught exception occurred while updating mod entries in presets");
+            Logger.LogError(e, "An uncaught exception occurred while updating mod entries in presets");
             return;
         }
     }
@@ -669,7 +690,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         ModPreset[] presets;
         try
         {
-            presets = _modPresetService.GetPresets()
+            presets = ModPresetService.GetPresets()
                 .Where(p => p.Mods.Any(m => m.ModId == oldMod.Id))
                 .Where(p =>
                 {
@@ -683,9 +704,9 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to get presets");
+            Logger.LogError(e, "Failed to get presets");
 
-            _notificationManager.ShowNotification(
+            NotificationManager.ShowNotification(
                 "Failed to get presets, could not automatically update mod entries in presets", e.Message,
                 TimeSpan.FromSeconds(5));
 
@@ -705,14 +726,14 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                     ? cachedModSettings.Preferences
                     : null;
 
-                await _modPresetService.ReplaceModEntryAsync(modPreset.Name, newMod.Id, oldMod.Id, modPreferences);
+                await ModPresetService.ReplaceModEntryAsync(modPreset.Name, newMod.Id, oldMod.Id, modPreferences);
                 presetsUpdated.Add(modPreset);
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to update preset {presetName}", modPreset.Name);
+                Logger.LogError(e, "Failed to update preset {presetName}", modPreset.Name);
 
-                _notificationManager.ShowNotification(
+                NotificationManager.ShowNotification(
                     $"Failed to update preset {modPreset.Name}, could not automatically update mod entries in preset. Please check your presets manually",
                     e.Message, TimeSpan.FromSeconds(5));
                 return;
@@ -745,7 +766,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             message: presetsUpdatedMessage,
             notificationDuration);
 
-        _notificationManager.ShowNotification(notification);
+        NotificationManager.ShowNotification(notification);
     }
 
     [MemberNotNullWhen(true, nameof(_modInstallation), nameof(_duplicateMod))]
@@ -797,7 +818,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to add mod");
+            Logger.LogError(e, "Failed to add mod");
             ErrorOccurred(e);
         }
         finally
@@ -842,7 +863,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         {
             if (!_modPageDataCache.TryGetValue(modPageUrl, out var modInfo))
             {
-                modInfo = await Task.Run(() => _gameBananaService.GetModInfoAsync(modPageUrl, ct), ct);
+                modInfo = await Task.Run(() => GameBananaService.GetModInfoAsync(modPageUrl, ct), ct);
 
                 _modPageDataCache.Add(modPageUrl, modInfo);
             }
@@ -853,7 +874,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             if ((overrideCurrent || Author.IsNullOrEmpty()) && !modInfo.AuthorName.IsNullOrEmpty())
                 Author = modInfo.AuthorName;
 
-            if (ModPreviewImagePath == _placeholderImageUri || overrideCurrent)
+            if (ModPreviewImagePath == PlaceholderImageUri || overrideCurrent)
             {
                 var newImageUrl = modInfo.PreviewImages?.FirstOrDefault();
 
@@ -861,7 +882,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                 {
                     if (newImageUrl is not null)
                     {
-                        var newImage = await Task.Run(() => _imageHandlerService.DownloadImageAsync(newImageUrl, ct),
+                        var newImage = await Task.Run(() => ImageHandlerService.DownloadImageAsync(newImageUrl, ct),
                             ct);
                         ModPreviewImagePath = new Uri(newImage.Path);
                         ImageSource = "GB Mod Thumbnail";
@@ -874,15 +895,15 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to download image");
-                    _notificationManager.ShowNotification("Failed to download image from modUrl", e.Message,
+                    Logger.LogError(e, "Failed to download image");
+                    NotificationManager.ShowNotification("Failed to download image from modUrl", e.Message,
                         TimeSpan.FromSeconds(5));
                 }
             }
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to retrieve mod info");
+            Logger.LogError(e, "Failed to retrieve mod info");
         }
         finally
         {
@@ -915,7 +936,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             ModUrl = ModUrl,
             Author = Author,
             Description = Description,
-            ModImage = ModPreviewImagePath == _placeholderImageUri ? null : ModPreviewImagePath
+            ModImage = ModPreviewImagePath == PlaceholderImageUri ? null : ModPreviewImagePath
         };
     }
 
@@ -923,7 +944,8 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     {
         _modInstallation?.Dispose();
         _modInstallation = null;
-        if (_cts.IsCancellationRequested) return;
+        if (_cts.IsCancellationRequested)
+            return;
         _cts.Cancel();
         _cts.Dispose();
     }
@@ -935,7 +957,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         PInvoke.PlaySound("SystemAsterisk", null,
             SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_ALIAS | SND_FLAGS.SND_NODEFAULT);
 
-        _notificationManager.ShowNotification("An error occurred",
+        NotificationManager.ShowNotification("An error occurred",
             "An error occurred while adding the mod. See logs for more details",
             TimeSpan.FromSeconds(10));
 
@@ -948,25 +970,25 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     {
         EnableThisMod = !EnableThisMod;
 
-        var settings = await _localSettingsService
+        var settings = await LocalSettingsService
             .ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key)
             .ConfigureAwait(false);
         settings.EnableModOnInstall = EnableThisMod;
-        await _localSettingsService.SaveSettingAsync(ModInstallerSettings.Key, settings)
+        await LocalSettingsService.SaveSettingAsync(ModInstallerSettings.Key, settings)
             .ConfigureAwait(false);
     }
 
     [RelayCommand]
     private async Task ToggleAlwaysOnTopAsync()
     {
-        var settings = await _localSettingsService
+        var settings = await LocalSettingsService
             .ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key)
             .ConfigureAwait(false);
         settings.ModInstallerWindowOnTop = AlwaysOnTop;
-        await _localSettingsService.SaveSettingAsync(ModInstallerSettings.Key, settings)
+        await LocalSettingsService.SaveSettingAsync(ModInstallerSettings.Key, settings)
             .ConfigureAwait(false);
 
-        var window = _windowManagerService.GetWindow(_characterModList);
+        var window = WindowManagerService.GetWindow(_characterModList);
 
         _dispatcherQueue?.TryEnqueue(() => window?.SetIsAlwaysOnTop(AlwaysOnTop));
     }
@@ -985,13 +1007,13 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
 
             EnableMod(installedMod);
 
-            _logger.Debug("Disabled {disabledMods} and enabled {enabledMod}",
+            Logger.LogDebug("Disabled {disabledMods} and enabled {enabledMod}",
                 string.Join(',', enabledMods.Select(mod => mod.Mod.Name)),
                 installedMod.Name);
             return;
         }
 
-        var detectedSkin = await _characterSkinService.GetFirstSkinForModAsync(installedMod, character)
+        var detectedSkin = await CharacterSkinService.GetFirstSkinForModAsync(installedMod, character)
             .ConfigureAwait(false);
 
         if (_inGameSkin is null)
@@ -1002,14 +1024,14 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             }
             else
             {
-                _notificationManager.QueueNotification("Could not determine skin for new mod",
+                NotificationManager.QueueNotification("Could not determine skin for new mod",
                     "JASM could not determine what ingame skin this mod is for, therefore it can't determine what mods to disable.");
                 return;
             }
         }
 
         var disabledMods = new List<ISkinMod>();
-        await foreach (var skinMod in _characterSkinService.GetModsForSkinAsync(_inGameSkin).ConfigureAwait(false))
+        await foreach (var skinMod in CharacterSkinService.GetModsForSkinAsync(_inGameSkin).ConfigureAwait(false))
         {
             if (skinMod.Id == installedMod.Id)
                 continue;
@@ -1019,15 +1041,20 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
 
         if (detectedSkin is not null && !detectedSkin.InternalNameEquals(_inGameSkin.InternalName))
         {
-            await _modSettingsService.SetCharacterSkinOverrideLegacy(installedMod.Id, _inGameSkin.InternalName)
+            var skinOverrideResult = await ModSettingsService
+                .SetCharacterSkinOverrideLegacy(installedMod.Id, _inGameSkin.InternalName)
                 .ConfigureAwait(false);
+
+            if (skinOverrideResult is JasmError skinOverrideError)
+                Logger.LogWarning("Failed to set skin override for mod {ModName}: {Error}", installedMod.Name,
+                    skinOverrideError.Message);
         }
 
 
         EnableMod(installedMod);
 
 
-        _logger.Debug("Disabled {disabledMods} and enabled {enabledMod}, also set skin override for mod to {SkinName}",
+        Logger.LogDebug("Disabled {disabledMods} and enabled {enabledMod}, also set skin override for mod to {SkinName}",
             string.Join(',', disabledMods.Select(mod => mod.Name)),
             installedMod.Name, _inGameSkin.InternalName.Id);
     }
@@ -1061,9 +1088,9 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
 
     private void Finally()
     {
-        _windowManagerService.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        WindowManagerService.MainWindow.DispatcherQueue.TryEnqueue(() =>
         {
-            _windowManagerService.MainWindow.BringToFront();
+            WindowManagerService.MainWindow.BringToFront();
         });
     }
 }
@@ -1100,7 +1127,8 @@ public partial class RootFolder : ObservableObject
         _folder.EnumerateFileSystemInfos().ForEach(fse => FileSystemItems.Add(new FileSystemItem(fse)));
     }
 
-    [ObservableProperty] public partial ObservableCollection<FileSystemItem> FileSystemItems { get; set; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<FileSystemItem> FileSystemItems { get; set; } = new();
 
     public FileSystemItem? GetByPath(string path)
     {
@@ -1129,15 +1157,20 @@ public partial class FileSystemItem : ObservableObject
 
     public bool IsFile => _fileSystemInfo is FileInfo;
 
-    [ObservableProperty] public partial bool IsExpanded { get; set; }
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
 
-    [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
 
-    [ObservableProperty] public partial ObservableCollection<FileSystemItem> FileSystemItems { get; set; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<FileSystemItem> FileSystemItems { get; set; } = new();
 
 
-    [ObservableProperty] public partial string? LeftIcon { get; set; }
-    [ObservableProperty] public partial string? RightIcon { get; set; }
+    [ObservableProperty]
+    public partial string? LeftIcon { get; set; }
+    [ObservableProperty]
+    public partial string? RightIcon { get; set; }
 
     public FileSystemItem(FileSystemInfo fileSystemInfo, int recursionCount = 0)
     {
@@ -1169,7 +1202,8 @@ public partial class FileSystemItem : ObservableObject
                 return fileSystemItem;
 
             var found = fileSystemItem.GetByPath(path);
-            if (found != null) return found;
+            if (found != null)
+                return found;
         }
 
         return null;

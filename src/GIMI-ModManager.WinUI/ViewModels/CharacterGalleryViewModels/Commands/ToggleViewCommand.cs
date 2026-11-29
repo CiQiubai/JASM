@@ -15,14 +15,14 @@ public partial class CharacterGalleryViewModel
     private async Task ToggleView()
     {
         var settings =
-            await _localSettingsService
+            await LocalSettingsService
                 .ReadOrCreateSettingAsync<CharacterDetailsSettings>(CharacterDetailsSettings.Key, SettingScope.App);
 
         settings.GalleryView = !settings.GalleryView;
 
-        await _localSettingsService.SaveSettingAsync(CharacterDetailsSettings.Key, settings, SettingScope.App);
+        await LocalSettingsService.SaveSettingAsync(CharacterDetailsSettings.Key, settings, SettingScope.App);
 
-        _navigationService.NavigateToCharacterDetails(_moddableObject!.InternalName);
-        _navigationService.ClearBackStack(1);
+        NavigationService.NavigateToCharacterDetails(_moddableObject!.InternalName);
+        NavigationService.ClearBackStack(1);
     }
 }

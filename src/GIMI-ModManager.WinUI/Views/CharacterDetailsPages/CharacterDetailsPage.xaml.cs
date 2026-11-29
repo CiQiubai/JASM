@@ -1,11 +1,9 @@
-using System.Runtime.InteropServices;
-using Windows.ApplicationModel.DataTransfer;
 using CommunityToolkit.WinUI.Animations;
-using CommunityToolkit.WinUI.UI.Controls;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Helpers.Xaml;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -13,13 +11,21 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
-using Serilog;
+using System.Runtime.InteropServices;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace GIMI_ModManager.WinUI.Views.CharacterDetailsPages;
 
 public sealed partial class CharacterDetailsPage : Page
 {
-    public CharacterDetailsViewModel ViewModel { get; } = App.GetService<CharacterDetailsViewModel>();
+    [Inject]
+    public partial ILogger<CharacterDetailsPage> Logger { get; }
+
+    [Inject]
+    public partial CharacterDetailsViewModel ViewModel { get; }
+
+    [Inject]
+    public partial INavigationService NavigationService { get; }
 
     public CharacterDetailsPage()
     {
@@ -43,10 +49,12 @@ public sealed partial class CharacterDetailsPage : Page
         ViewModel.GridLoadedAwaiter = () => ModGrid.DataGrid.AwaitItemsSourceLoaded(ViewModel.CancellationToken);
         var button = CharacterCard.SelectSkinBox;
 
-        if (!ViewModel.IsCharacter || ViewModel.Character.Skins.Count == 0) return;
+        if (!ViewModel.IsCharacter || ViewModel.Character.Skins.Count == 0)
+            return;
 
         var tooltip = ToolTipService.GetToolTip(button);
-        if (tooltip is ToolTip) return;
+        if (tooltip is ToolTip)
+            return;
         var toolTip = new ToolTip
         {
             Content = "This character only has one default in-game skin, so you can't change it.",
@@ -63,7 +71,8 @@ public sealed partial class CharacterDetailsPage : Page
         PageInitLoader.Visibility = Visibility.Collapsed;
         RightWorkingArea.Visibility = Visibility.Visible;
 
-        if (ModGrid.ViewModel.ModdableObjectHasAnyMods) return;
+        if (ModGrid.ViewModel.ModdableObjectHasAnyMods)
+            return;
         ShowNoModsElement();
     }
 
@@ -94,9 +103,8 @@ public sealed partial class CharacterDetailsPage : Page
         base.OnNavigatingFrom(e);
         if (e.NavigationMode == NavigationMode.Back)
         {
-            var navigationService = App.GetService<INavigationService>();
             if (ViewModel.ShownModObject != null!)
-                navigationService.SetListDataItemForNextConnectedAnimation(ViewModel.ShownModObject);
+                NavigationService.SetListDataItemForNextConnectedAnimation(ViewModel.ShownModObject);
         }
     }
 
@@ -249,7 +257,7 @@ public sealed partial class CharacterDetailsPage : Page
 
                     if (exception.HResult != -2147221404)
                     {
-                        Log.Error(exception, "Error while checking if the dragged items are valid.");
+                        Logger.LogError(exception, "Error while checking if the dragged items are valid.");
                     }
                 }
             }

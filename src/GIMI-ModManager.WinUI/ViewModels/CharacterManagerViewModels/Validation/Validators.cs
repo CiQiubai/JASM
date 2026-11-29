@@ -105,7 +105,8 @@ public static class Validators
         validators.Add(context =>
                 {
                     var newKeys = context.Value;
-                    if (newKeys.Count == 0) return null;
+                    if (newKeys.Count == 0)
+                        return null;
 
 
                     ValueTuple<ICharacter, string>? duplicateKey = null;
@@ -119,7 +120,8 @@ public static class Validators
                         }
                     }
 
-                    if (duplicateKey is null) return null;
+                    if (duplicateKey is null)
+                        return null;
 
                     return new ValidationResult
                     {

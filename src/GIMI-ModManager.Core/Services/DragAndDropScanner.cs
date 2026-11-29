@@ -1,7 +1,6 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
 
 namespace GIMI_ModManager.Core.Services;
 
@@ -13,11 +12,10 @@ namespace GIMI_ModManager.Core.Services;
 
 public sealed class DragAndDropScanner
 {
-    private readonly ILogger _logger = Log.ForContext<DragAndDropScanner>();
-    private readonly string _tmpFolder = Path.Combine(Path.GetTempPath(), "JASM_TMP");
+    private static readonly string _tmpFolder = Path.Combine(Path.GetTempPath(), "JASM_TMP");
 
     // Extracts files to this folder
-    private string _workFolder = Path.Combine(Path.GetTempPath(), "JASM_TMP", Guid.NewGuid().ToString("N"));
+    private string _workFolder = Path.Combine(_tmpFolder, Guid.NewGuid().ToString("N"));
 
     public DragAndDropScanResult ScanAndGetContents(string path)
     {
@@ -30,7 +28,7 @@ public sealed class DragAndDropScanner
             var copiedArchive = new FileInfo(path);
             copiedArchive = copiedArchive.CopyTo(Path.Combine(_tmpFolder, Path.GetFileName(path)), true);
 
-            ArchiveExtractor.ExtractToDirectory(copiedArchive.FullName, _workFolder, _logger);
+            ArchiveExtractor.ExtractToDirectory(copiedArchive.FullName, _workFolder);
         }
         else if (Directory.Exists(path)) // ModDragAndDropService handles loose folders, but this added just in case 
         {

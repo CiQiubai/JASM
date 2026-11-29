@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
@@ -7,27 +6,31 @@ using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Models;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
-public sealed partial class ModSelectorViewModel(ISkinManagerService skinManagerService) : ObservableRecipient
+public sealed partial class ModSelectorViewModel : ObservableRecipient
 {
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
     private DispatcherQueue _dispatcherQueue = null!;
     private TaskCompletionSource<SelectionResult?> _taskCompletionSource = null!;
 
     private List<CharacterSkinEntry> SelectableMods { get; } = new();
     private List<ModModel> _backendModModels = new();
 
-    [ObservableProperty] public partial ListViewSelectionMode SelectionMode { get; set; }
+    [ObservableProperty]
+    public partial ListViewSelectionMode SelectionMode { get; set; }
 
     public ObservableCollection<ModModel> SelectedMods { get; } = new();
 
-    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
 
     public ObservableCollection<ModModel> Mods { get; } = new();
 
-    public EventHandler? CloseRequested;
+    public event EventHandler? CloseRequested;
 
     private CancellationToken _cancellationToken;
 
@@ -43,7 +46,7 @@ public sealed partial class ModSelectorViewModel(ISkinManagerService skinManager
         var modModels = new List<ModModel>();
         await Task.Run(async () =>
         {
-            var mods = _skinManagerService.GetAllMods(GetOptions.All);
+            var mods = SkinManagerService.GetAllMods(GetOptions.All);
 
             foreach (var mod in mods)
             {

@@ -1,5 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.Services.CommandService.Models;
+﻿using GIMI_ModManager.Core.Services.CommandService.Models;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.Core.Services.CommandService;
 

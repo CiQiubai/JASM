@@ -1,13 +1,13 @@
-using Windows.Media.Core;
-using Windows.Media.Playback;
-using Windows.Storage.Streams;
-using Windows.System;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
+using Windows.Media.Core;
+using Windows.Media.Playback;
+using Windows.Storage.Streams;
+using Windows.System;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -16,6 +16,9 @@ namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class EasterEggPage : Page
 {
+    [Inject]
+    public partial INavigationService NavigationService { get; }
+
     public MediaPlayer? MediaPlayer { get; private set; }
 
     private IRandomAccessStream _stream = typeof(App).Assembly.GetManifestResourceStream
@@ -52,7 +55,7 @@ public sealed partial class EasterEggPage : Page
         MediaPlayer = null;
         _mediaPlayer?.Pause();
         MediaPlayer = null;
-        App.GetService<INavigationService>().Frame?.BackStack.Clear();
+        NavigationService.Frame?.BackStack.Clear();
     }
 
 

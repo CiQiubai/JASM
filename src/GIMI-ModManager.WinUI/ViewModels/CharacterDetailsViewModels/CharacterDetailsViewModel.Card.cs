@@ -1,11 +1,12 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Models.CustomControlTemplates;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Views;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
@@ -15,16 +16,20 @@ public partial class CharacterDetailsViewModel
 
     public IModdableObject ShownModObject { get; private set; } = null!;
     public ICharacter? Character { get; private set; }
-    [ObservableProperty] public partial ICharacterSkin? SelectedSkin { get; set; }
+    [ObservableProperty]
+    public partial ICharacterSkin? SelectedSkin { get; set; }
 
-    [ObservableProperty] public partial Uri ShownModImageUri { get; set; } = ImageHandlerService.StaticPlaceholderImageUri;
+    [ObservableProperty]
+    public partial Uri ShownModImageUri { get; set; } = ImageHandlerService.StaticPlaceholderImageUri;
 
     [MemberNotNullWhen(true, nameof(Character), nameof(SelectedSkin))]
     public bool IsCharacter => ShownModObject is ICharacter && Character != null && SelectedSkin != null;
 
-    [ObservableProperty] public partial bool IsModObjectLoaded { get; set; }
+    [ObservableProperty]
+    public partial bool IsModObjectLoaded { get; set; }
 
-    [ObservableProperty] public partial string TrackedModsCount { get; set; } = "~";
+    [ObservableProperty]
+    public partial string TrackedModsCount { get; set; } = "~";
 
     public bool CanChangeInGameSkins => !IsHardBusy && IsCharacter && Character.Skins.Count > 1;
     public ObservableCollection<SelectCharacterTemplate> SelectableInGameSkins { get; } = new();
@@ -34,7 +39,7 @@ public partial class CharacterDetailsViewModel
     {
         var internalName = ParseNavigationArg(parameter);
 
-        var moddableObject = _gameService.GetModdableObjectByIdentifier(internalName);
+        var moddableObject = GameService.GetModdableObjectByIdentifier(internalName);
 
         if (moddableObject == null)
         {
@@ -70,7 +75,7 @@ public partial class CharacterDetailsViewModel
             //MoveModsFlyoutVM.SetActiveSkin(SelectedInGameSkin);
         }
 
-        var modList = _skinManagerService.GetCharacterModListOrDefault(moddableObject.InternalName);
+        var modList = SkinManagerService.GetCharacterModListOrDefault(moddableObject.InternalName);
 
         if (modList is null)
         {
@@ -105,9 +110,9 @@ public partial class CharacterDetailsViewModel
 
             if (characterSkin is null)
             {
-                _logger.Error("Could not find character skin {SkinName} for character {CharacterName}",
+                Logger.LogError("Could not find character skin {SkinName} for character {CharacterName}",
                     characterTemplate.DisplayName, ShownModObject.DisplayName);
-                _notificationService.ShowNotification("Error while switching character skin.", "",
+                NotificationService.ShowNotification("Error while switching character skin.", "",
                     TimeSpan.FromSeconds(5));
                 return;
             }
@@ -132,28 +137,28 @@ public partial class CharacterDetailsViewModel
     [RelayCommand]
     private void GoToModsOverview()
     {
-        _navigationService.NavigateTo(typeof(ModsOverviewVM).FullName!, ShownModObject.InternalName);
+        NavigationService.NavigateTo(typeof(ModsOverviewVM).FullName!, ShownModObject.InternalName);
     }
 
     [RelayCommand]
     private void GoToCharacterEditScreen()
     {
-        _navigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, ShownModObject.InternalName);
+        NavigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, ShownModObject.InternalName);
     }
 
 
     [RelayCommand]
     private void GoBackToGrid()
     {
-        var gridLastStack = _navigationService.GetBackStackItems().LastOrDefault();
+        var gridLastStack = NavigationService.GetBackStackItems().LastOrDefault();
 
         if (gridLastStack is not null && gridLastStack.SourcePageType == typeof(CharactersPage))
         {
-            _navigationService.GoBack();
+            NavigationService.GoBack();
             return;
         }
 
-        _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!, ShownModObject.ModCategory);
+        NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!, ShownModObject.ModCategory);
     }
 
     private bool CanDisableAllMods => IsNotHardBusy && IsNotSoftBusy && IsNavigationFinished && ModGridVM.ModdableObjectHasAnyMods;
@@ -171,7 +176,7 @@ public partial class CharacterDetailsViewModel
 
         if (!canDisableAllMods)
         {
-            _notificationService.ShowNotification("Error while disabling mods", "Could not disable all mods.",
+            NotificationService.ShowNotification("Error while disabling mods", "Could not disable all mods.",
                 TimeSpan.FromSeconds(5));
             return;
         }

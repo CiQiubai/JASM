@@ -1,8 +1,8 @@
-﻿using System.Globalization;
-using GIMI_ModManager.Core.Contracts.Entities;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.ModPresetService.JsonModels;
+using System.Globalization;
 
 namespace GIMI_ModManager.Core.Services.ModPresetService.Models;
 

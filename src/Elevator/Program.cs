@@ -99,7 +99,8 @@ internal class Program
     {
         var ptr = GetGenshinProcess();
 
-        if (ptr == null) return;
+        if (ptr == null)
+            return;
 
 
         _ = SetForegroundWindow(ptr.Value);

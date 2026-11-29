@@ -1,39 +1,40 @@
-﻿using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.GamesService.Interfaces;
+﻿using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.Helpers;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.Core.GamesService;
 
 internal class GameSettingsManager
 {
-    private readonly ILogger _logger;
+    private static readonly ILogger<GameSettingsManager> _logger =
+        AppContext.GetRequiredService<ILogger<GameSettingsManager>>();
+
     internal string SettingsFilePath { get; }
     private readonly DirectoryInfo _settingsDirectory;
     private readonly DirectoryInfo _customImageFolder;
-    internal readonly DirectoryInfo CustomCharacterImageFolder;
-    internal readonly DirectoryInfo CharacterOverrideImageFlder;
+    internal readonly DirectoryInfo _customCharacterImageFolder;
+    internal readonly DirectoryInfo _characterOverrideImageFolder;
 
     private const string GameServiceFileName = "GameService";
     private GameServiceRoot? _settings;
 
-    internal GameSettingsManager(ILogger logger, DirectoryInfo settingsDirectory)
+    internal GameSettingsManager(DirectoryInfo settingsDirectory)
     {
         _settingsDirectory = settingsDirectory;
-        _logger = logger.ForContext<GameSettingsManager>();
         SettingsFilePath = Path.Combine(settingsDirectory.FullName, GameServiceFileName + ".json");
         _customImageFolder = new DirectoryInfo(Path.Combine(settingsDirectory.FullName, "CustomImages"));
         _customImageFolder.Create();
 
-        CustomCharacterImageFolder = new DirectoryInfo(Path.Combine(_customImageFolder.FullName, "CustomModdableObjects"));
-        CustomCharacterImageFolder.Create();
+        _customCharacterImageFolder = new DirectoryInfo(Path.Combine(_customImageFolder.FullName, "CustomModdableObjects"));
+        _customCharacterImageFolder.Create();
 
-        CharacterOverrideImageFlder = new DirectoryInfo(Path.Combine(_customImageFolder.FullName, "CharacterOverrides"));
-        CharacterOverrideImageFlder.Create();
+        _characterOverrideImageFolder = new DirectoryInfo(Path.Combine(_customImageFolder.FullName, "CharacterOverrides"));
+        _characterOverrideImageFolder.Create();
     }
 
     internal async Task CleanupUnusedImagesAsync()
@@ -52,7 +53,7 @@ internal class GameSettingsManager
 
             if (!File.Exists(image.LocalPath))
             {
-                _logger.Warning("Image file for {InternalName} not found at {ImageFilePath}", internalName, image.LocalPath);
+                _logger.LogWarning("Image file for {InternalName} not found at {ImageFilePath}", internalName, image.LocalPath);
                 continue;
             }
 
@@ -68,7 +69,7 @@ internal class GameSettingsManager
                 continue;
             if (!File.Exists(image.LocalPath))
             {
-                _logger.Warning("Image file for {InternalName} not found at {ImageFilePath}", internalName, image.LocalPath);
+                _logger.LogWarning("Image file for {InternalName} not found at {ImageFilePath}", internalName, image.LocalPath);
                 continue;
             }
 
@@ -76,14 +77,14 @@ internal class GameSettingsManager
         }
 
 
-        var foundImageFiles = CustomCharacterImageFolder.GetFiles().Concat(CharacterOverrideImageFlder.GetFiles()).Select(p => new Uri(p.FullName));
+        var foundImageFiles = _customCharacterImageFolder.GetFiles().Concat(_characterOverrideImageFolder.GetFiles()).Select(p => new Uri(p.FullName));
 
         var unusedImages = foundImageFiles.Except(parsedImageUris).ToList();
 
         if (unusedImages.Count == 0)
             return;
 
-        _logger.Information("Found {UnusedImagesCount} unused images that will be deleted in AppData folder", unusedImages.Count);
+        _logger.LogInformation("Found {UnusedImagesCount} unused images that will be deleted in AppData folder", unusedImages.Count);
 
         foreach (var unusedImage in unusedImages)
         {
@@ -91,14 +92,14 @@ internal class GameSettingsManager
             {
                 if (File.Exists(unusedImage.LocalPath))
                 {
-                    _logger.Debug("Deleting unused image file {UnusedImage}", unusedImage.LocalPath);
+                    _logger.LogDebug("Deleting unused image file {UnusedImage}", unusedImage.LocalPath);
                     File.Delete(unusedImage.LocalPath);
-                    _logger.Information("Deleted unused image file {UnusedImage}", unusedImage.LocalPath);
+                    _logger.LogInformation("Deleted unused image file {UnusedImage}", unusedImage.LocalPath);
                 }
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to delete unused image file {UnusedImage}", unusedImage.LocalPath);
+                _logger.LogError(e, "Failed to delete unused image file {UnusedImage}", unusedImage.LocalPath);
             }
         }
     }
@@ -109,9 +110,11 @@ internal class GameSettingsManager
         if (useCache && _settings != null)
             return _settings;
 
+        // Assign before the first await so the [MemberNotNull] postcondition holds on every exit path
+        _settings ??= new GameServiceRoot();
+
         if (!File.Exists(SettingsFilePath))
         {
-            _settings = new GameServiceRoot();
             await SaveSettingsAsync().ConfigureAwait(false);
             return _settings;
         }
@@ -119,8 +122,8 @@ internal class GameSettingsManager
         try
         {
             var rootSettings =
-                JsonConvert.DeserializeObject<GameServiceRootUntyped>(await File.ReadAllTextAsync(SettingsFilePath)
-                    .ConfigureAwait(false)) ??
+                JsonSerializer.Deserialize<GameServiceRootUntyped>(await File.ReadAllTextAsync(SettingsFilePath)
+                    .ConfigureAwait(false), Json.Options) ??
                 new GameServiceRootUntyped();
 
             var characterOverrides = await ParseUntypedJsonAsync<JsonCharacterOverride>(rootSettings.CharacterOverrides).ConfigureAwait(false);
@@ -153,8 +156,8 @@ internal class GameSettingsManager
             foreach (var illegalCharacterName in illegalCharacterNames)
             {
                 customCharacters.Remove(illegalCharacterName.Key);
-                _logger.Warning("Illegal character name found in settings file: {Key} | Object: {Object}", illegalCharacterName.Key,
-                    JsonConvert.SerializeObject(illegalCharacterName.Value, Formatting.Indented));
+                _logger.LogWarning("Illegal character name found in settings file: {Key} | Object: {Object}", illegalCharacterName.Key,
+                    JsonSerializer.Serialize(illegalCharacterName.Value, Json.Options));
             }
 
             _settings = new GameServiceRoot
@@ -167,7 +170,7 @@ internal class GameSettingsManager
         {
             var invalidFilePath = SettingsFilePath;
             var newInvalidFilePath = Path.Combine(_settingsDirectory.FullName, GameServiceFileName + ".json.invalid");
-            _logger.Error(e, "Failed to read settings file, renaming invalid file {InvalidFilePath} to {NewInvalidFilePath}", invalidFilePath,
+            _logger.LogError(e, "Failed to read settings file, renaming invalid file {InvalidFilePath} to {NewInvalidFilePath}", invalidFilePath,
                 newInvalidFilePath);
             _settings = new GameServiceRoot();
 
@@ -181,7 +184,7 @@ internal class GameSettingsManager
                 }
                 catch (Exception exception)
                 {
-                    _logger.Error(exception, "Failed to rename invalid settings file {InvalidFilePath} to {NewInvalidFilePath}", invalidFilePath,
+                    _logger.LogError(exception, "Failed to rename invalid settings file {InvalidFilePath} to {NewInvalidFilePath}", invalidFilePath,
                         newInvalidFilePath);
                 }
             }
@@ -200,20 +203,20 @@ internal class GameSettingsManager
             {
                 if (key.IsNullOrEmpty())
                 {
-                    _logger.Warning("Empty key found in settings file");
+                    _logger.LogWarning("Empty key found in settings file");
                     continue;
                 }
 
                 try
                 {
-                    if (value is not JObject json)
+                    if (value is not JsonElement json || json.ValueKind != JsonValueKind.Object)
                     {
                         Debugger.Break();
-                        _logger.Error("Failed to parse character override for {Key}", key);
+                        _logger.LogError("Failed to parse character override for {Key}", key);
                         continue;
                     }
 
-                    var typedJson = json.ToObject<T>();
+                    var typedJson = json.Deserialize<T>(Json.Options);
 
                     if (typedJson == null)
                         continue;
@@ -221,7 +224,7 @@ internal class GameSettingsManager
                 }
                 catch (Exception e)
                 {
-                    _logger.Error(e, "Failed to parse character override for {Key}", key);
+                    _logger.LogError(e, "Failed to parse character override for {Key}", key);
                 }
             }
 
@@ -234,7 +237,7 @@ internal class GameSettingsManager
         if (_settings is null)
             return;
 
-        await File.WriteAllTextAsync(SettingsFilePath, JsonConvert.SerializeObject(_settings.ToJson(), Formatting.Indented)).ConfigureAwait(false);
+        await File.WriteAllTextAsync(SettingsFilePath, JsonSerializer.Serialize(_settings.ToJson(), Json.Options)).ConfigureAwait(false);
     }
 
     internal async Task SetCharacterOverrideAsync(InternalName id, Action<JsonCharacterOverride> setterAction)
@@ -337,10 +340,10 @@ internal class GameSettingsManager
 
 
     internal Uri CreateCustomCharacterImagePath(InternalName internalName, string fileExtension)
-        => new(Path.Combine(CustomCharacterImageFolder.FullName, $"{internalName.Id}{fileExtension}"));
+        => new(Path.Combine(_customCharacterImageFolder.FullName, $"{internalName.Id}{fileExtension}"));
 
     internal Uri CreateCharacterOverrideImagePath(InternalName internalName, string fileExtension)
-        => new(Path.Combine(CharacterOverrideImageFlder.FullName, $"{internalName.Id}{fileExtension}"));
+        => new(Path.Combine(_characterOverrideImageFolder.FullName, $"{internalName.Id}{fileExtension}"));
 
     internal Uri? GetCharacterOverrideImagePath(InternalName internalName)
     {
@@ -448,7 +451,7 @@ internal class GameSettingsManager
             if (File.Exists(imageFilePath))
                 File.Delete(imageFilePath);
             else
-                _logger.Warning("Image file for {InternalName} not found at {ImageFilePath}", internalName, imageFilePath);
+                _logger.LogWarning("Image file for {InternalName} not found at {ImageFilePath}", internalName, imageFilePath);
         }
 
 
@@ -490,60 +493,58 @@ internal class GameServiceRootUntyped
 
 internal class JsonCharacterOverride
 {
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DisplayName { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsDisabled { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Keys { get; set; }
 
     /// <summary>
     /// Full image path
     /// </summary>
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Image { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsMultiMod { get; set; }
 }
 
 internal class JsonCustomCharacter
 {
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DisplayName { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Keys { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ReleaseDate { get; set; }
 
     /// <summary>
     /// Full image path
     /// </summary>
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Image { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Rarity { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Element { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Class { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Region { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ModFilesName { get; set; }
 
-    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsMultiMod { get; set; }
 
 
@@ -570,7 +571,7 @@ internal class JsonCustomCharacter
     }
 
 
-    //[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    //[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     //public JsonCustomCharacterSkin[]? InGameSkins { get; set; }
 }
 
@@ -578,12 +579,12 @@ internal class JsonCustomCharacter
 //{
 //    public string? ModFilesName { get; set; }
 
-//    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+//    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 //    public string? Image { get; set; }
 
-//    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+//    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 //    public string? ReleaseDate { get; set; }
 
-//    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+//    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 //    public int? Rarity { get; set; }
 //}

@@ -1,16 +1,25 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json;
 
 namespace GIMI_ModManager.Core.Helpers;
 
 public static class Json
 {
-    public static async Task<T?> ToObjectAsync<T>(string value)
+    /// <summary>
+    /// Shared serializer options. Indented output and case-insensitive reading mirror the previous Newtonsoft.Json defaults.
+    /// </summary>
+    public static JsonSerializerOptions Options { get; } = new()
     {
-        return await Task.Run(() => JsonConvert.DeserializeObject<T>(value)).ConfigureAwait(false);
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    public static T? ToObject<T>(string value)
+    {
+        return JsonSerializer.Deserialize<T>(value, Options);
     }
 
-    public static async Task<string> StringifyAsync(object value)
+    public static string Stringify(object value)
     {
-        return await Task.Run(() => JsonConvert.SerializeObject(value, Formatting.Indented)).ConfigureAwait(false);
+        return JsonSerializer.Serialize(value, Options);
     }
 }

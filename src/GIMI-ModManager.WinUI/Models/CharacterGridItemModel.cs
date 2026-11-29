@@ -1,29 +1,40 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Services.Notifications;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.Models;
 
 public partial class CharacterGridItemModel : ObservableObject, IEquatable<CharacterGridItemModel>,
     IEquatable<IModdableObject>
 {
-    [ObservableProperty] public partial IModdableObject Character { get; set; }
-    [ObservableProperty] public partial Uri ImageUri { get; set; }
+    [ObservableProperty]
+    public partial IModdableObject Character { get; set; }
+    [ObservableProperty]
+    public partial Uri ImageUri { get; set; }
 
-    [ObservableProperty] public partial bool IsPinned { get; set; }
-    [ObservableProperty] public partial bool Warning { get; set; }
-    [ObservableProperty] public partial bool IsHidden { get; set; }
+    [ObservableProperty]
+    public partial bool IsPinned { get; set; }
+    [ObservableProperty]
+    public partial bool Warning { get; set; }
+    [ObservableProperty]
+    public partial bool IsHidden { get; set; }
 
-    [ObservableProperty] public partial bool Notification { get; set; }
-    [ObservableProperty] public partial AttentionType NotificationType { get; set; }
+    [ObservableProperty]
+    public partial bool Notification { get; set; }
+    [ObservableProperty]
+    public partial AttentionType NotificationType { get; set; }
 
-    [ObservableProperty] public partial int ModCount { get; set; }
+    [ObservableProperty]
+    public partial int ModCount { get; set; }
 
-    [ObservableProperty] public partial string ModCountString { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModCountString { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool HasMods { get; set; }
-    [ObservableProperty] public partial bool HasEnabledMods { get; set; }
+    [ObservableProperty]
+    public partial bool HasMods { get; set; }
+    [ObservableProperty]
+    public partial bool HasEnabledMods { get; set; }
 
     public ObservableCollection<CharacterModItem> Mods { get; } = new();
 
@@ -56,15 +67,19 @@ public partial class CharacterGridItemModel : ObservableObject, IEquatable<Chara
 
     public bool Equals(CharacterGridItemModel? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return Character.Equals(other.Character);
     }
 
     public bool Equals(IModdableObject? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return Character.InternalNameEquals(other.InternalName);
     }
 

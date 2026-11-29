@@ -134,18 +134,29 @@ public record ModSettings
 
     public bool SettingsEquals(ModSettings? other)
     {
-        if (ReferenceEquals(this, other)) return true;
-        if (ReferenceEquals(other, null)) return false;
+        if (ReferenceEquals(this, other))
+            return true;
+        if (ReferenceEquals(other, null))
+            return false;
 
-        if (Id != other.Id) return false;
-        if (CustomName != other.CustomName) return false;
-        if (Author != other.Author) return false;
-        if (Version != other.Version) return false;
-        if (ModUrl != other.ModUrl) return false;
-        if (ImagePath != other.ImagePath) return false;
-        if (CharacterSkinOverride != other.CharacterSkinOverride) return false;
-        if (MergedIniPath != other.MergedIniPath) return false;
-        if (IgnoreMergedIni != other.IgnoreMergedIni) return false;
+        if (Id != other.Id)
+            return false;
+        if (CustomName != other.CustomName)
+            return false;
+        if (Author != other.Author)
+            return false;
+        if (Version != other.Version)
+            return false;
+        if (ModUrl != other.ModUrl)
+            return false;
+        if (ImagePath != other.ImagePath)
+            return false;
+        if (CharacterSkinOverride != other.CharacterSkinOverride)
+            return false;
+        if (MergedIniPath != other.MergedIniPath)
+            return false;
+        if (IgnoreMergedIni != other.IgnoreMergedIni)
+            return false;
 
         return true;
     }

@@ -1,6 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using Windows.System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
@@ -15,26 +13,29 @@ using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using Windows.System;
 using ScrollViewer = Microsoft.UI.Xaml.Controls.ScrollViewer;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
-public partial class ModsOverviewVM(
-    ILogger logger,
-    ISkinManagerService skinManagerService,
-    IGameService gameService,
-    CommandService commandService,
-    CommandHandlerService commandHandlerService,
-    NotificationManager notificationManager)
-    : ObservableRecipient, INavigationAware
+public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
 {
-    private readonly ILogger _logger = logger.ForContext<ModsOverviewVM>();
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
-    private readonly IGameService _gameService = gameService;
-    private readonly CommandService _commandService = commandService;
-    private readonly CommandHandlerService _commandHandlerService = commandHandlerService;
-    private readonly NotificationManager _notificationManager = notificationManager;
+    [Inject]
+    public partial ILogger<ModsOverviewVM> Logger { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial CommandService CommandService { get; set; }
+    [Inject]
+    public partial CommandHandlerService CommandHandlerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
 
     public static ModOverviewPageState PageState { get; } = new();
     public TaskCompletionSource<bool> ViewModelLoading { get; } = new();
@@ -43,10 +44,12 @@ public partial class ModsOverviewVM(
 
     public ObservableCollection<ModOverviewCommandVM> CommandDefinitions { get; } = new();
 
-    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
     public BaseNode? GoToNode { get; private set; }
 
-    [ObservableProperty] public partial string TargetPath { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string TargetPath { get; set; } = string.Empty;
 
     public async void OnNavigatedTo(object parameter)
     {
@@ -125,7 +128,7 @@ public partial class ModsOverviewVM(
     private async Task LoadCommands()
     {
         var commandDefinitions =
-            await _commandHandlerService.GetCommandsThatContainSpecialVariablesAsync(SpecialVariables.TargetPath);
+            await CommandHandlerService.GetCommandsThatContainSpecialVariablesAsync(SpecialVariables.TargetPath);
         CommandDefinitions.Clear();
 
         foreach (var commandDefinition in commandDefinitions)
@@ -145,11 +148,11 @@ public partial class ModsOverviewVM(
             return;
 
 
-        var result = await Task.Run(async () => await _commandHandlerService.RunCommandAsync(commandDefinitionVM.Id,
+        var result = await Task.Run(async () => await CommandHandlerService.RunCommandAsync(commandDefinitionVM.Id,
             SpecialVariablesInput.CreateWithTargetPath(TargetPath)).ConfigureAwait(false));
 
         if (result.HasNotification)
-            _notificationManager.ShowNotification(result.Notification);
+            NotificationManager.ShowNotification(result.Notification);
     }
 
     [RelayCommand]
@@ -190,17 +193,17 @@ public partial class ModsOverviewVM(
     {
         Categories.Clear();
 
-        var categories = _gameService.GetCategories();
+        var categories = GameService.GetCategories();
 
         foreach (var category in categories)
         {
-            var modObjects = _gameService.GetModdableObjects(category);
+            var modObjects = GameService.GetModdableObjects(category);
             var categoryNode = new CategoryNode(category,
-                _skinManagerService.GetCategoryFolderPath(category).FullName);
+                SkinManagerService.GetCategoryFolderPath(category).FullName);
 
             foreach (var moddableObject in modObjects)
             {
-                var modList = _skinManagerService.GetCharacterModList(moddableObject);
+                var modList = SkinManagerService.GetCharacterModList(moddableObject);
                 var moddableObjectNode =
                     new ModdableObjectNode(moddableObject, modList.AbsModsFolderPath, categoryNode);
 
@@ -309,7 +312,7 @@ public partial class ModsOverviewVM(
             return;
         }
 
-        App.GetService<INavigationService>().NavigateToCharacterDetails(character.InternalName);
+        NavigationService.NavigateToCharacterDetails(character.InternalName);
     }
 }
 
@@ -336,15 +339,18 @@ public partial class ModOverviewCommandVM : ObservableObject
 
     public required IAsyncRelayCommand OpenFolder { get; init; }
 
-    [ObservableProperty] public partial string TargetPath { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string TargetPath { get; set; } = string.Empty;
 }
 
 public partial class BaseNode : ObservableObject
 {
     public string Id { get; }
 
-    [ObservableProperty] public partial bool IsVisible { get; set; } = true;
-    [ObservableProperty] public partial bool IsExpanded { get; set; }
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; } = true;
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; }
 
     public BaseNode(string id)
     {
@@ -375,8 +381,18 @@ public partial class CategoryNode : BaseNode, IHasChildItems<ModdableObjectNode>
 
 public partial class ModdableObjectNode : BaseNode, IHasChildItems<ModModelNode>
 {
-    [ObservableProperty] public partial IModdableObject ModdableObject { get; set; }
-    public Uri ImagePath { get; } = App.GetService<ImageHandlerService>().PlaceholderImageUri;
+    [ObservableProperty]
+    public partial IModdableObject ModdableObject { get; set; }
+    [Inject]
+    public partial ImageHandlerService ImageHandlerService { get; set; }
+
+    private Uri? _imagePath;
+
+    public Uri ImagePath
+    {
+        get => _imagePath ??= ImageHandlerService.PlaceholderImageUri;
+        private set => _imagePath = value;
+    }
 
     public CategoryNode ParentCategory { get; }
     public ObservableCollection<ModModelNode> Mods { get; } = new();

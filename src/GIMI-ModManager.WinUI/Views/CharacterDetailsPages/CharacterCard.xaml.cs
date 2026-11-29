@@ -9,8 +9,8 @@ namespace GIMI_ModManager.WinUI.Views.CharacterDetailsPages;
 
 public sealed partial class CharacterCard : UserControl
 {
-    public Grid ItemHero;
-    public StackPanel SelectSkinBox;
+    public Grid ItemHero { get; }
+    public StackPanel SelectSkinBox { get; }
 
     public CharacterCard()
     {

@@ -1,9 +1,10 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Models.Settings;
 
 internal class ModArchiveSettings
 {
-    [JsonIgnore] public const string Key = "ModArchiveSettings";
+    [JsonIgnore]
+    public const string Key = "ModArchiveSettings";
     public int MaxLocalArchiveCacheSizeGb { get; set; } = 10;
 }

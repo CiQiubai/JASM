@@ -1,9 +1,4 @@
-﻿using System.Security.Principal;
-using Windows.Graphics;
-using Windows.Win32;
-using Windows.Win32.Foundation;
-using Windows.Win32.UI.WindowsAndMessaging;
-using CommunityToolkit.WinUI;
+﻿using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.Helpers;
@@ -16,22 +11,32 @@ using GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Views;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Serilog;
+using System.Security.Principal;
+using Windows.Graphics;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace GIMI_ModManager.WinUI.Services;
 
-public class ActivationService : IActivationService
+public partial class ActivationService : IActivationService
 {
+    [Inject]
+    public partial ILogger<ActivationService> Logger { get; set; }
+
+    [Inject]
+    public partial ShellPage Shell { get; }
+
     private readonly NotificationManager _notificationManager;
     private readonly ISkinManagerService _skinManagerService;
     private readonly INavigationViewService _navigationViewService;
     private readonly ActivationHandler<LaunchActivatedEventArgs> _defaultHandler;
     private readonly IEnumerable<IActivationHandler> _activationHandlers;
     private readonly IThemeSelectorService _themeSelectorService;
-    private readonly ILogger _logger;
     private readonly ILocalSettingsService _localSettingsService;
     private readonly IGameService _gameService;
     private readonly ILanguageLocalizer _languageLocalizer;
@@ -45,7 +50,6 @@ public class ActivationService : IActivationService
     private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker;
     private readonly ModNotificationManager _modNotificationManager;
     private readonly LifeCycleService _lifeCycleService;
-    private UIElement? _shell = null;
 
     private readonly string[] _args = Environment.GetCommandLineArgs().Skip(1).ToArray();
 
@@ -56,7 +60,7 @@ public class ActivationService : IActivationService
         ThreeDMigtoProcessManager threeDMigtoProcessManager, UpdateChecker updateChecker,
         IWindowManagerService windowManagerService, AutoUpdaterService autoUpdaterService, IGameService gameService,
         ILanguageLocalizer languageLocalizer, SelectedGameService selectedGameService,
-        ModUpdateAvailableChecker modUpdateAvailableChecker, ILogger logger,
+        ModUpdateAvailableChecker modUpdateAvailableChecker,
         ModNotificationManager modNotificationManager, INavigationViewService navigationViewService,
         ISkinManagerService skinManagerService, NotificationManager notificationManager,
         LifeCycleService lifeCycleService)
@@ -80,15 +84,14 @@ public class ActivationService : IActivationService
         _skinManagerService = skinManagerService;
         _notificationManager = notificationManager;
         _lifeCycleService = lifeCycleService;
-        _logger = logger.ForContext<ActivationService>();
     }
 
     public async Task ActivateAsync(object activationArgs)
     {
 #if DEBUG
-        _logger.Information("JASM starting up in DEBUG mode...");
+        Logger.LogInformation("JASM starting up in DEBUG mode...");
 #elif RELEASE
-        _logger.Information("JASM starting up in RELEASE mode...");
+        Logger.LogInformation("JASM starting up in RELEASE mode...");
 #endif
 
         await HandleLaunchArgsAsync();
@@ -102,8 +105,7 @@ public class ActivationService : IActivationService
         // Set the MainWindow Content.
         if (App.MainWindow.Content == null)
         {
-            _shell = App.GetService<ShellPage>();
-            App.MainWindow.Content = _shell ?? new Frame();
+            App.MainWindow.Content = Shell;
         }
 
         // Handle activation via ActivationHandlers.
@@ -126,11 +128,12 @@ public class ActivationService : IActivationService
     {
         var isJasmRunningHWND = await IsJasmRunning();
 
-        if (!isJasmRunningHWND.HasValue) return;
+        if (!isJasmRunningHWND.HasValue)
+            return;
 
         var hWnd = isJasmRunningHWND.Value;
 
-        _logger.Information("JASM is already running, exiting...");
+        Logger.LogInformation("JASM is already running, exiting...");
         try
         {
             PInvoke.ShowWindow(hWnd, SHOW_WINDOW_CMD.SW_RESTORE);
@@ -140,7 +143,7 @@ public class ActivationService : IActivationService
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Could not bring JASM to foreground");
+            Logger.LogError(e, "Could not bring JASM to foreground");
             return;
         }
 
@@ -158,11 +161,12 @@ public class ActivationService : IActivationService
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Could not determine if JASM is already running. Assuming not");
+            Logger.LogError(e, "Could not determine if JASM is already running. Assuming not");
             return null;
         }
 
-        if (processHandle == null) return null;
+        if (processHandle == null)
+            return null;
 
         return new HWND(processHandle.Value);
     }
@@ -174,7 +178,7 @@ public class ActivationService : IActivationService
 
         if (activationHandler is not null)
         {
-            _logger.Debug("Handling activation: {ActivationName}",
+            Logger.LogDebug("Handling activation: {ActivationName}",
                 activationHandler?.ActivationName);
 
             await activationHandler?.HandleAsync(activationArgs)!;
@@ -182,7 +186,7 @@ public class ActivationService : IActivationService
 
         if (_defaultHandler.CanHandle(activationArgs))
         {
-            _logger.Debug("Handling activation: {ActivationName}", _defaultHandler.ActivationName);
+            Logger.LogDebug("Handling activation: {ActivationName}", _defaultHandler.ActivationName);
             await _defaultHandler.HandleAsync(activationArgs);
         }
     }
@@ -218,7 +222,7 @@ public class ActivationService : IActivationService
 
         if (screenSize.PersistWindowSize && screenSize.Width != 0 && screenSize.Height != 0)
         {
-            _logger.Debug($"Window size loaded: {screenSize.Width}x{screenSize.Height}");
+            Logger.LogDebug($"Window size loaded: {screenSize.Width}x{screenSize.Height}");
             App.MainWindow.SetWindowSize(screenSize.Width, screenSize.Height);
         }
 
@@ -237,7 +241,8 @@ public class ActivationService : IActivationService
 
     private async void OnApplicationExit(object sender, WindowEventArgs args)
     {
-        if (App.ShutdownComplete) return;
+        if (App.ShutdownComplete)
+            return;
 
         args.Handled = true;
 
@@ -250,7 +255,7 @@ public class ActivationService : IActivationService
                 var softShutdownGracePeriod = TimeSpan.FromSeconds(2);
                 await Task.Delay(softShutdownGracePeriod);
 
-                _logger.Warning(
+                Logger.LogWarning(
                     "JASM shutdown took too long (>{maxShutdownGracePeriod}s), ignoring cleanup and exiting...",
                     softShutdownGracePeriod);
                 App.ShutdownComplete = true;
@@ -268,7 +273,7 @@ public class ActivationService : IActivationService
                 var maxShutdownGracePeriod = TimeSpan.FromSeconds(5);
                 await Task.Delay(maxShutdownGracePeriod);
 
-                _logger.Fatal("JASM failed to close after {maxShutdownGracePeriod} seconds, forcing exit...",
+                Logger.LogCritical("JASM failed to close after {maxShutdownGracePeriod} seconds, forcing exit...",
                     maxShutdownGracePeriod);
                 Environment.Exit(1);
             });
@@ -320,7 +325,7 @@ public class ActivationService : IActivationService
         var launchGameArgValue = _args.ElementAtOrDefault(launchGameArgIndex + 1);
         if (launchGameArgValue.IsNullOrEmpty())
         {
-            _logger.Warning("No game specified for arg: --game <{ValidGames}>",
+            Logger.LogWarning("No game specified for arg: --game <{ValidGames}>",
                 string.Join('|', Enum.GetNames<SupportedGames>().Select(v => v.ToLower())));
             return;
         }
@@ -347,13 +352,13 @@ public class ActivationService : IActivationService
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
-                _logger.Information("Closing running instance of JASM to switch to {SelectedGame}", selectedGame);
+                Logger.LogInformation("Closing running instance of JASM to switch to {SelectedGame}", selectedGame);
                 otherProcess.CloseMainWindow();
                 await otherProcess.WaitForExitAsync(cts.Token).ConfigureAwait(false);
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to close running instance of JASM");
+                Logger.LogError(e, "Failed to close running instance of JASM");
                 return;
             }
 
@@ -365,7 +370,7 @@ public class ActivationService : IActivationService
             catch (Exception e)
             {
                 // If this errors then I don't know what to do.
-                _logger.Error(e, "Failed to save selected game");
+                Logger.LogError(e, "Failed to save selected game");
             }
 
             return;
@@ -379,12 +384,12 @@ public class ActivationService : IActivationService
         catch (Exception e)
         {
             // If this errors then I don't know what to do.
-            _logger.Error(e, "Failed to save selected game");
+            Logger.LogError(e, "Failed to save selected game");
             return;
         }
 
 
-        _logger.Information("Game selected via launch args: {SelectedGame}", selectedGame);
+        Logger.LogInformation("Game selected via launch args: {SelectedGame}", selectedGame);
     }
 
     private void ShowStartupPopups()
@@ -403,11 +408,13 @@ public class ActivationService : IActivationService
         var identity = WindowsIdentity.GetCurrent();
         var principal = new WindowsPrincipal(identity);
 
-        if (!principal.IsInRole(WindowsBuiltInRole.Administrator)) return;
+        if (!principal.IsInRole(WindowsBuiltInRole.Administrator))
+            return;
 
         var ignoreWarning = await _localSettingsService.ReadSettingAsync<bool>(IgnoreAdminWarningKey);
 
-        if (ignoreWarning) return;
+        if (ignoreWarning)
+            return;
 
         var stackPanel = new StackPanel();
         var textWarning = new TextBlock()
@@ -442,7 +449,8 @@ public class ActivationService : IActivationService
 
         var result = await _windowManagerService.ShowDialogAsync(dialog);
 
-        if (result == ContentDialogResult.Secondary) Application.Current.Exit();
+        if (result == ContentDialogResult.Secondary)
+            Application.Current.Exit();
 
         if (doNotShowAgain.IsChecked == true)
             await _localSettingsService.SaveSettingAsync(IgnoreAdminWarningKey, true);
@@ -459,7 +467,8 @@ public class ActivationService : IActivationService
 
         var ignoreWarning = await _localSettingsService.ReadOrCreateSettingAsync<bool>(IgnoreNewFolderStructureKey);
 
-        if (ignoreWarning) return;
+        if (ignoreWarning)
+            return;
 
         var stackPanel = new StackPanel();
         var textWarning = new TextBlock()

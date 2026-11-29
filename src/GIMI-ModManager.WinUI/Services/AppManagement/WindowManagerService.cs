@@ -1,22 +1,24 @@
 ﻿using CommunityToolkit.WinUI;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models.Settings;
+using Microsoft.Extensions.Logging;
 using Microsoft.Graphics.Display;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Serilog;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement;
 
-public class WindowManagerService : IWindowManagerService
+public partial class WindowManagerService : IWindowManagerService
 {
-    private readonly ILogger _logger;
+    [Inject]
+    public partial ILogger<WindowManagerService> Logger { get; set; }
+
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly List<Tuple<WindowEx, object>> _windows = new();
     private readonly List<WindowEx> _windowDialogOpen = new();
 
-    private object _windowLock = new();
+    private Lock _windowLock = new();
 
     public IReadOnlyCollection<WindowEx> Windows => _windows.Select(x => x.Item1).ToArray().AsReadOnly();
 
@@ -37,7 +39,8 @@ public class WindowManagerService : IWindowManagerService
         {
             _windows.RemoveAll(x =>
             {
-                if (!x.Item1.Equals(window)) return false;
+                if (!x.Item1.Equals(window))
+                    return false;
 
                 DisposeWindow(window);
                 return true;
@@ -45,10 +48,9 @@ public class WindowManagerService : IWindowManagerService
         }
     }
 
-    public WindowManagerService(ILogger logger, IThemeSelectorService themeSelectorService)
+    public WindowManagerService(IThemeSelectorService themeSelectorService)
     {
         _themeSelectorService = themeSelectorService;
-        _logger = logger.ForContext<WindowManagerService>();
     }
 
     public void ShowWindow(WindowEx window)
@@ -78,7 +80,7 @@ public class WindowManagerService : IWindowManagerService
         var display = WindowsDisplayAPI.Display.GetDisplays().FirstOrDefault(d => d.IsGDIPrimary)?.CurrentSetting;
         if (display is null)
         {
-            _logger?.Error("Could not get display information.");
+            Logger.LogError("Could not get display information.");
             return;
         }
 
@@ -97,7 +99,7 @@ public class WindowManagerService : IWindowManagerService
         }
         catch (Exception e)
         {
-            _logger?.Error(e, "Could not close window.");
+            Logger.LogError(e, "Could not close window.");
         }
     }
 
@@ -228,7 +230,7 @@ public class WindowManagerService : IWindowManagerService
                 }
                 catch (Exception e)
                 {
-                    _logger?.Error(e, "Could not close window.");
+                    Logger.LogError(e, "Could not close window.");
                 }
         }
 

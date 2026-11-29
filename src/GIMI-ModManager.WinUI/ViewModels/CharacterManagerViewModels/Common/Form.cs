@@ -10,7 +10,8 @@ public abstract partial class Form : ObservableObject
 
     public bool IsValid => IsInitialized && Fields.All(f => f.IsValid);
 
-    [ObservableProperty] public partial bool AnyFieldDirty { get; set; }
+    [ObservableProperty]
+    public partial bool AnyFieldDirty { get; set; }
 
     public List<BaseInputField> Fields { get; } = [];
 
@@ -36,7 +37,8 @@ public abstract partial class Form : ObservableObject
 
     public virtual void OnValueChanged(BaseInputField field)
     {
-        if (!IsInitialized) return;
+        if (!IsInitialized)
+            return;
         var oldValidValue = IsValid;
 
         AnyFieldDirty = Fields.Any(f => f.IsDirty);
@@ -49,7 +51,8 @@ public abstract partial class Form : ObservableObject
 
     public virtual void ValidateAllFields()
     {
-        if (!IsInitialized) return;
+        if (!IsInitialized)
+            return;
         foreach (var field in Fields)
         {
             field.Validate(this);

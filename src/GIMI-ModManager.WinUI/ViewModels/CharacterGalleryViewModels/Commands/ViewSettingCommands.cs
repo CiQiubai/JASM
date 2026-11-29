@@ -13,12 +13,12 @@ public partial class CharacterGalleryViewModel
     [RelayCommand(CanExecute = nameof(CanToggleSingleSelection))]
     private async Task ToggleSingleSelection()
     {
-        var settings = await _localSettingsService
+        var settings = await LocalSettingsService
             .ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
 
         settings.IsSingleSelection = !settings.IsSingleSelection;
 
-        await _localSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
+        await LocalSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
 
         IsSingleSelection = settings.IsSingleSelection;
     }
@@ -31,13 +31,13 @@ public partial class CharacterGalleryViewModel
     [RelayCommand(CanExecute = nameof(CanSetHeightWidth))]
     private async Task SetHeightWidth(SetHeightWidth setHeightWidth)
     {
-        var settings = await _localSettingsService
+        var settings = await LocalSettingsService
             .ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
 
         settings.ItemHeight = setHeightWidth.Height;
         settings.ItemDesiredWidth = setHeightWidth.Width;
 
-        await _localSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
+        await LocalSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
 
 
         GridItemHeight = settings.ItemHeight;

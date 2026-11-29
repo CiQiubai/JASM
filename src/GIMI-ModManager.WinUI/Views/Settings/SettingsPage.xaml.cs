@@ -8,11 +8,11 @@ namespace GIMI_ModManager.WinUI.Views;
 // TODO: Set the URL for your privacy policy by updating SettingsPage_PrivacyTermsLink.NavigateUri in Resources.resw.
 public sealed partial class SettingsPage : Page
 {
-    public SettingsViewModel ViewModel { get; }
+    [Inject]
+    public partial SettingsViewModel ViewModel { get; }
 
     public SettingsPage()
     {
-        ViewModel = App.GetService<SettingsViewModel>();
         InitializeComponent();
     }
 
@@ -25,14 +25,16 @@ public sealed partial class SettingsPage : Page
 
     private async void LanguageSelectorComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.AddedItems.Count == 0) return;
+        if (e.AddedItems.Count == 0)
+            return;
         var item = (string)e.AddedItems[0];
         await ViewModel.SelectLanguageCommand.ExecuteAsync(item).ConfigureAwait(false);
     }
 
     private async void GameSelectorComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.AddedItems.Count == 0) return;
+        if (e.AddedItems.Count == 0)
+            return;
         var item = (string)e.AddedItems[0];
         await ViewModel.SelectGameCommand.ExecuteAsync(item).ConfigureAwait(false);
     }

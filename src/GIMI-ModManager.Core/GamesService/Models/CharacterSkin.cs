@@ -1,6 +1,6 @@
-﻿using System.Diagnostics;
-using GIMI_ModManager.Core.GamesService.Interfaces;
+﻿using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.JsonModels;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.Core.GamesService.Models;
 
@@ -61,15 +61,19 @@ public class CharacterSkin : ICharacterSkin
 
     public bool Equals(INameable? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalName.Equals(other.InternalName);
     }
 
     public bool Equals(ICharacterSkin? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalName.Equals(other.InternalName);
     }
 }

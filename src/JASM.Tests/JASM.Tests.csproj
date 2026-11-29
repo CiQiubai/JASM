@@ -8,6 +8,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
+    <!-- The referenced GIMI-ModManager.Core assembly is built for x64, so match it to avoid MSB3270 -->
+    <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,10 +21,12 @@
     <PackageReference Include="Microsoft.Testing.Platform.MSBuild" Version="2.5.3" />
     <PackageReference Include="Microsoft.Testing.Extensions.Telemetry" Version="2.5.3" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport.Abstractions" Version="2.5.3" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\GIMI-ModManager.Core\GIMI-ModManager.Core.csproj" />
+    <ProjectReference Include="..\JASM.SourceGenerators\JASM.SourceGenerators.csproj" />
   </ItemGroup>
 
 </Project>

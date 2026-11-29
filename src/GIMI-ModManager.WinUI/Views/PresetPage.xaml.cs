@@ -1,18 +1,22 @@
-﻿using Windows.ApplicationModel.DataTransfer;
-using Windows.System;
-using GIMI_ModManager.WinUI.Services.AppManagement;
+﻿using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.ViewModels;
 using GIMI_ModManager.WinUI.Views.Controls;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class PresetPage : Page
 {
-    public PresetViewModel ViewModel { get; } = App.GetService<PresetViewModel>();
+    [Inject]
+    public partial PresetViewModel ViewModel { get; }
+
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; }
 
     public PresetPage()
     {
@@ -75,7 +79,7 @@ public sealed partial class PresetPage : Page
             }
         };
 
-        await App.GetService<IWindowManagerService>().ShowDialogAsync(dialog).ConfigureAwait(false);
+        await WindowManagerService.ShowDialogAsync(dialog).ConfigureAwait(false);
     }
 
     private void DragHandleIcon_OnPointerEntered(object sender, PointerRoutedEventArgs e) =>

@@ -1,7 +1,7 @@
 ﻿using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
+using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.Core.Services;
 
@@ -12,13 +12,14 @@ namespace GIMI_ModManager.Core.Services;
 /// </summary>
 public class ModCrawlerService
 {
-    private readonly IGameService _gameService;
-    private readonly ILogger _logger;
+    private static readonly ILogger<ModCrawlerService> _logger =
+        AppContext.GetRequiredService<ILogger<ModCrawlerService>>();
 
-    public ModCrawlerService(ILogger logger, IGameService gameService)
+    private readonly IGameService _gameService;
+
+    public ModCrawlerService(IGameService gameService)
     {
         _gameService = gameService;
-        _logger = logger.ForContext<ModCrawlerService>();
     }
 
 
@@ -26,16 +27,18 @@ public class ModCrawlerService
         string absPath, ICollection<IModdableObject>? searchOnlyModdableObjects = null)
     {
         var folder = new DirectoryInfo(absPath);
-        if (!folder.Exists) throw new DirectoryNotFoundException($"Could not find folder {folder.FullName}");
+        if (!folder.Exists)
+            throw new DirectoryNotFoundException($"Could not find folder {folder.FullName}");
 
         var moddableObjects = searchOnlyModdableObjects ?? _gameService.GetAllModdableObjects();
 
         foreach (var file in folder.EnumerateFiles("*", SearchOption.AllDirectories))
         {
             var moddableObject = moddableObjects.FirstOrDefault(mo => IsOfModType(file, mo));
-            if (moddableObject is null) continue;
+            if (moddableObject is null)
+                continue;
 
-            _logger.Verbose("Detected moddableObject {moddableObject} for file {file}", moddableObject.InternalName,
+            _logger.LogTrace("Detected moddableObject {moddableObject} for file {file}", moddableObject.InternalName,
                 file.FullName);
 
             yield return moddableObject;
@@ -45,7 +48,8 @@ public class ModCrawlerService
     public IEnumerable<ICharacterSkin> GetSubSkinsRecursive(string absPath)
     {
         var folder = new DirectoryInfo(absPath);
-        if (!folder.Exists) throw new DirectoryNotFoundException($"Could not find folder {folder.FullName}");
+        if (!folder.Exists)
+            throw new DirectoryNotFoundException($"Could not find folder {folder.FullName}");
 
 
         var subSkins = _gameService.GetCharacters().SelectMany(character => character.Skins)
@@ -54,9 +58,10 @@ public class ModCrawlerService
         foreach (var file in RecursiveGetFiles(folder))
         {
             var subSkin = subSkins.FirstOrDefault(skin => IsOfSkinType(file, skin));
-            if (subSkin is null) continue;
+            if (subSkin is null)
+                continue;
 
-            _logger.Verbose("Detected subSkin {subSkin} for folder {folder}", subSkin.InternalName, folder.FullName);
+            _logger.LogTrace("Detected subSkin {subSkin} for folder {folder}", subSkin.InternalName, folder.FullName);
 
             yield return subSkin;
         }
@@ -66,7 +71,8 @@ public class ModCrawlerService
         CancellationToken cancellationToken = default)
     {
         var folder = new DirectoryInfo(absPath);
-        if (!folder.Exists) throw new DirectoryNotFoundException($"Could not find folder {folder.FullName}");
+        if (!folder.Exists)
+            throw new DirectoryNotFoundException($"Could not find folder {folder.FullName}");
 
 
         var characters = _gameService.GetCharacters();
@@ -85,9 +91,10 @@ public class ModCrawlerService
         {
             cancellationToken.ThrowIfCancellationRequested();
             var subSkin = subSkins.FirstOrDefault(skin => IsOfSkinType(file, skin));
-            if (subSkin is null) continue;
+            if (subSkin is null)
+                continue;
 
-            _logger.Verbose("Detected subSkin {subSkin} for folder {folder}", subSkin.InternalName, folder.FullName);
+            _logger.LogTrace("Detected subSkin {subSkin} for folder {folder}", subSkin.InternalName, folder.FullName);
 
             return subSkin;
         }
@@ -102,11 +109,12 @@ public class ModCrawlerService
     private bool IsOfModType(FileInfo file, IModdableObject moddableObject)
         => StartsWithModFilesName(file, moddableObject.ModFilesName);
 
-    public static readonly string[] ModExtensions = { ".buf", ".dds", ".ib" };
+    public static string[] ModExtensions { get; } = [".buf", ".dds", ".ib"];
 
     private bool StartsWithModFilesName(FileInfo file, string modFilesName)
     {
-        if (modFilesName.IsNullOrEmpty()) return false;
+        if (modFilesName.IsNullOrEmpty())
+            return false;
 
         var fileExtensionMatch = ModExtensions.Any(extension =>
             file.Extension.Equals(extension, StringComparison.OrdinalIgnoreCase));
@@ -116,7 +124,7 @@ public class ModCrawlerService
                       file.Name.Trim().StartsWith(modFilesName, StringComparison.OrdinalIgnoreCase);
 
         if (isMatch)
-            _logger.Verbose("Mod Match: {FileName} ~= {ModFilesName}", file.Name, modFilesName);
+            _logger.LogTrace("Mod Match: {FileName} ~= {ModFilesName}", file.Name, modFilesName);
 
         return isMatch;
     }

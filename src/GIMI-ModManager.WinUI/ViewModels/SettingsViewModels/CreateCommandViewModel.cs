@@ -1,6 +1,3 @@
-using Windows.Storage.Pickers;
-using Windows.Win32;
-using Windows.Win32.Foundation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Helpers;
@@ -9,29 +6,31 @@ using GIMI_ModManager.Core.Services.CommandService.Models;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Views.Settings;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using Windows.Storage.Pickers;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
 public partial class CreateCommandViewModel : ObservableObject
 {
-    private readonly ILogger _logger;
-    private readonly CommandService _commandService;
-    private readonly NotificationManager _notificationManager;
-    private readonly SelectedGameService _selectedGameService;
+    [Inject]
+    public partial ILogger<CreateCommandViewModel> Logger { get; set; }
+    [Inject]
+    public partial CommandService CommandService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial SelectedGameService SelectedGameService { get; set; }
 
     private CreateCommandOptions? _createOptions;
 
     public event EventHandler? CloseRequested;
     public bool IsEditingCommand => _createOptions?.IsEditingCommand == true;
 
-    public CreateCommandViewModel(ILogger logger, CommandService commandService,
-        NotificationManager notificationManager, SelectedGameService selectedGameService)
+    partial void OnInjected()
     {
-        _commandService = commandService;
-        _notificationManager = notificationManager;
-        _selectedGameService = selectedGameService;
-        _logger = logger.ForContext<CreateCommandViewModel>();
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is not nameof(EffectiveWorkingDirectory))
@@ -48,34 +47,47 @@ public partial class CreateCommandViewModel : ObservableObject
         ValidateCommand();
     }
 
-    [ObservableProperty] public partial string CommandDisplayName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string CommandDisplayName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string Command { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string Command { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string Arguments { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string Arguments { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool CanEditWorkingDirectory { get; set; } = true;
+    [ObservableProperty]
+    public partial bool CanEditWorkingDirectory { get; set; } = true;
 
-    [ObservableProperty] public partial string WorkingDirectory { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string WorkingDirectory { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string EffectiveWorkingDirectory { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string EffectiveWorkingDirectory { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool RunAsAdmin { get; set; }
+    [ObservableProperty]
+    public partial bool RunAsAdmin { get; set; }
 
-    [ObservableProperty] public partial bool CanToggleUseShellExecute { get; set; } = true;
-    [ObservableProperty] public partial bool UseShellExecute { get; set; }
+    [ObservableProperty]
+    public partial bool CanToggleUseShellExecute { get; set; } = true;
+    [ObservableProperty]
+    public partial bool UseShellExecute { get; set; }
 
-    [ObservableProperty] public partial bool CanToggleCreateWindow { get; set; } = true;
+    [ObservableProperty]
+    public partial bool CanToggleCreateWindow { get; set; } = true;
 
-    [ObservableProperty] public partial bool CreateWindow { get; set; } = true;
+    [ObservableProperty]
+    public partial bool CreateWindow { get; set; } = true;
 
-    [ObservableProperty] public partial bool KillProcessOnMainAppExit { get; set; }
+    [ObservableProperty]
+    public partial bool KillProcessOnMainAppExit { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateCommandCommand))]
     public partial bool IsValidCommand { get; set; }
 
-    [ObservableProperty] public partial string CommandPreview { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string CommandPreview { get; set; } = string.Empty;
 
 
     public async Task Initialize(CreateCommandOptions? options = null)
@@ -99,7 +111,7 @@ public partial class CreateCommandViewModel : ObservableObject
         }
         else if (options.GameStartCommand)
         {
-            CommandDisplayName = $"Start {await _selectedGameService.GetSelectedGameAsync()}";
+            CommandDisplayName = $"Start {await SelectedGameService.GetSelectedGameAsync()}";
         }
         else if (options.GameModelImporterCommand)
         {
@@ -240,7 +252,7 @@ public partial class CreateCommandViewModel : ObservableObject
         var file = await filePicker.PickSingleFileAsync();
         if (file is null)
         {
-            _logger.Debug("User cancelled file picker.");
+            Logger.LogDebug("User cancelled file picker.");
             return;
         }
 
@@ -289,7 +301,7 @@ public partial class CreateCommandViewModel : ObservableObject
 
         if (folder is null)
         {
-            _logger.Debug("User cancelled folder picker.");
+            Logger.LogDebug("User cancelled folder picker.");
             return;
         }
 
@@ -306,7 +318,7 @@ public partial class CreateCommandViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _notificationManager.ShowNotification(
+            NotificationManager.ShowNotification(
                 IsEditingCommand ? "Failed to update command." : "Failed to create command.", e.Message,
                 TimeSpan.FromSeconds(5));
 
@@ -337,27 +349,27 @@ public partial class CreateCommandViewModel : ObservableObject
 
         if (_createOptions?.IsEditingCommand == true)
         {
-            await _commandService.UpdateCommandDefinitionAsync(_createOptions.CommandDefinition.Id, createOptions)
+            await CommandService.UpdateCommandDefinitionAsync(_createOptions.CommandDefinition.Id, createOptions)
                 .ConfigureAwait(false);
             CloseRequested?.Invoke(this, EventArgs.Empty);
 
-            _notificationManager.ShowNotification($"Command '{createOptions.CommandDisplayName}' updated successfully.",
+            NotificationManager.ShowNotification($"Command '{createOptions.CommandDisplayName}' updated successfully.",
                 "", TimeSpan.FromSeconds(3));
 
-            await _commandService.SetSpecialCommands(_createOptions.CommandDefinition.Id,
+            await CommandService.SetSpecialCommands(_createOptions.CommandDefinition.Id,
                 _createOptions.GameStartCommand, _createOptions.GameModelImporterCommand);
         }
         else
         {
-            await _commandService.SaveCommandDefinitionAsync(createOptions).ConfigureAwait(false);
+            await CommandService.SaveCommandDefinitionAsync(createOptions).ConfigureAwait(false);
             CloseRequested?.Invoke(this, EventArgs.Empty);
 
-            _notificationManager.ShowNotification($"Command '{createOptions.CommandDisplayName}' created successfully.",
+            NotificationManager.ShowNotification($"Command '{createOptions.CommandDisplayName}' created successfully.",
                 "",
                 TimeSpan.FromSeconds(3));
 
             if (_createOptions is not null)
-                await _commandService.SetSpecialCommands(createOptions.Id, _createOptions.GameStartCommand,
+                await CommandService.SetSpecialCommands(createOptions.Id, _createOptions.GameStartCommand,
                     _createOptions.GameModelImporterCommand);
         }
     }

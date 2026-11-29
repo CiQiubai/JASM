@@ -18,7 +18,8 @@ namespace GIMI_ModManager.WinUI.Views;
 /// </summary>
 public sealed partial class CharacterGalleryPage : Page
 {
-    public CharacterGalleryViewModel ViewModel { get; } = App.GetService<CharacterGalleryViewModel>();
+    [Inject]
+    public partial CharacterGalleryViewModel ViewModel { get; }
 
     public CharacterGalleryPage()
     {

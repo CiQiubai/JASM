@@ -1,8 +1,8 @@
-﻿using System.Diagnostics;
-using GIMI_ModManager.Core.GamesService.Interfaces;
+﻿using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.JsonModels;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.Core.GamesService.Models;
 
@@ -24,7 +24,8 @@ public class Character : ICharacter, IEquatable<Character>
         set
         {
             _imageUri = value;
-            if (Skins.Count == 0) return;
+            if (Skins.Count == 0)
+                return;
             Skins.First(sk => sk.IsDefault).ImageUri = value;
         }
     }
@@ -64,7 +65,8 @@ public class Character : ICharacter, IEquatable<Character>
         character.Skins.Add(CreateDefaultSkin(character));
 
 
-        if (jsonCharacter.InGameSkins == null) return new CharacterBuilder(character, jsonCharacter);
+        if (jsonCharacter.InGameSkins == null)
+            return new CharacterBuilder(character, jsonCharacter);
 
         // Add additional skins
         foreach (var jsonCharacterInGameSkin in jsonCharacter.InGameSkins)
@@ -211,22 +213,28 @@ public class Character : ICharacter, IEquatable<Character>
 
     public bool Equals(Character? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return string.Equals(InternalName, other.InternalName, StringComparison.OrdinalIgnoreCase);
     }
 
     public bool Equals(ICharacter? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return string.Equals(InternalName, other.InternalName, StringComparison.OrdinalIgnoreCase);
     }
 
     public bool Equals(IModdableObject? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return string.Equals(InternalName, other.InternalName, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -266,6 +274,9 @@ internal sealed class CharacterBuilder
     private readonly string? _image;
     private readonly JsonCharacterSkin[]? _jsonCharacterSkins;
 
+    private static readonly ILogger<CharacterBuilder> _logger =
+        AppContext.GetRequiredService<ILogger<CharacterBuilder>>();
+
     private bool _regionSet;
     private bool _classSet;
     private bool _elementSet;
@@ -300,13 +311,13 @@ internal sealed class CharacterBuilder
                 connectedRegions.Add(region);
             }
             else
-                Log.Debug("Region {Region} not found in regions list", internalRegionName);
+                _logger.LogDebug("Region {Region} not found in regions list", internalRegionName);
         }
 
         _character.Regions = connectedRegions;
 
         if (connectedRegions.Count == 0)
-            Log.Debug("No regions found for character {Character}", _character.DisplayName);
+            _logger.LogDebug("No regions found for character {Character}", _character.DisplayName);
 
         _regionSet = true;
         return this;
@@ -342,13 +353,14 @@ internal sealed class CharacterBuilder
 
     private Uri? GetImage(string imageFolder, string? image)
     {
-        if (image.IsNullOrEmpty()) return null;
+        if (image.IsNullOrEmpty())
+            return null;
 
         var imagePath = Path.Combine(imageFolder, image);
         if (File.Exists(imagePath))
             return new Uri(imagePath);
 
-        Log.Debug("Image {Image} for {Name} {CharacterName} is invalid", image, _character.DisplayName,
+        _logger.LogDebug("Image {Image} for {Name} {CharacterName} is invalid", image, _character.DisplayName,
             _character.InternalName);
         return null;
     }

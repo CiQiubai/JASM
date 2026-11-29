@@ -69,7 +69,8 @@ public partial class CreateCharacterForm : Form
 
     public override void OnValueChanged(BaseInputField field)
     {
-        if (!IsInitialized) return;
+        if (!IsInitialized)
+            return;
         var oldValidValue = IsValid;
 
         AnyFieldDirty = Fields.Any(f => f.IsDirty);

@@ -11,18 +11,18 @@ public interface INameable : IEquatable<INameable>
     /// Is displayed to the user.
     /// Can also be customized by user
     /// </summary>
-    public string DisplayName { get; internal set; }
+    string DisplayName { get; internal set; }
 
     /// <summary>
     /// Should not be changed. Is used to identify the object
     /// </summary>
-    public InternalName InternalName { get; internal init; }
+    InternalName InternalName { get; internal init; }
 
     /// <summary>
     /// InternalName comparison is case-insensitive, use this when comparing different INameable objects
     /// </summary>
-    public bool InternalNameEquals(string? other) => InternalName.Equals(other);
+    bool InternalNameEquals(string? other) => InternalName.Equals(other);
 
     /// <inheritdoc cref="InternalNameEquals(string?)"/>
-    public bool InternalNameEquals(INameable other) => InternalNameEquals(other.InternalName);
+    bool InternalNameEquals(INameable other) => InternalNameEquals(other.InternalName);
 }

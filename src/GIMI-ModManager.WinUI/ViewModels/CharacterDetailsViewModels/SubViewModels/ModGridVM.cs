@@ -1,12 +1,8 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Threading.Channels;
-using Windows.System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using CommunityToolkit.WinUI.UI.Controls;
 using CommunityToolkit.WinUI;
+using CommunityToolkit.WinUI.UI.Controls;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
@@ -19,38 +15,43 @@ using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Views;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Threading.Channels;
+using Windows.System;
 using DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 
-public partial class ModGridVM(
-    ISkinManagerService skinManagerService,
-    CharacterSkinService characterSkinService,
-    NotificationManager notificationService,
-    ModPresetService presetService,
-    ILocalSettingsService localSettingsService,
-    ModNotificationManager modNotificationManager,
-    ModSettingsService modSettingsService,
-    IWindowManagerService windowManagerService)
+public partial class ModGridVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
-    private readonly ISkinManagerService _skinManagerService = skinManagerService;
-    private readonly CharacterSkinService _characterSkinService = characterSkinService;
-    private readonly NotificationManager _notificationService = notificationService;
-    private readonly ModPresetService _presetService = presetService;
-    private readonly ILocalSettingsService _localSettingsService = localSettingsService;
-    private readonly ModNotificationManager _modNotificationManager = modNotificationManager;
-    private readonly ModSettingsService _modSettingsService = modSettingsService;
-    private readonly IWindowManagerService _windowManagerService = windowManagerService;
-    private readonly ILogger _logger = Log.ForContext<ModGridVM>();
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial CharacterSkinService CharacterSkinService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial ModPresetService ModPresetService { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial ModNotificationManager ModNotificationManager { get; set; }
+    [Inject]
+    public partial ModSettingsService ModSettingsService { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ILogger<ModGridVM> Logger { get; set; }
 
     private DispatcherQueue _dispatcherQueue = null!;
     private CancellationToken _navigationCt = default;
     private ICharacterModList _modList = null!;
     private ModDetailsPageContext _context = null!;
     private readonly AsyncLock _modRefreshLock = new();
-    public BusySetter BusySetter { get; set; }
+    public BusySetter BusySetter { get; set; } = null!;
     public bool IsDescendingSort { get; private set; } = true;
     public ModGridSortingMethod CurrentSortingMethod { get; private set; } = new(ModRowSorter.IsEnabledSorter);
 
@@ -61,12 +62,15 @@ public partial class ModGridVM(
 
     public bool IsNotBusy => !IsBusy;
 
-    [ObservableProperty] public partial DataGridSelectionMode GridSelectionMode { get; set; } = DataGridSelectionMode.Extended;
+    [ObservableProperty]
+    public partial DataGridSelectionMode GridSelectionMode { get; set; } = DataGridSelectionMode.Extended;
     private bool SingleSelect => GridSelectionMode == DataGridSelectionMode.Single;
 
-    [ObservableProperty] public partial bool IsModFolderNameColumnVisible { get; set; }
+    [ObservableProperty]
+    public partial bool IsModFolderNameColumnVisible { get; set; }
 
-    [ObservableProperty] public partial bool ShowMultipleModsActiveWarning { get; set; }
+    [ObservableProperty]
+    public partial bool ShowMultipleModsActiveWarning { get; set; }
 
     public bool IsInitialized { get; private set; }
 
@@ -113,7 +117,7 @@ public partial class ModGridVM(
             }
             catch (Exception e)
             {
-                _notificationService.ShowNotification("Error refreshing mods", e.Message, null);
+                NotificationManager.ShowNotification("Error refreshing mods", e.Message, null);
             }
         }
     }
@@ -123,13 +127,13 @@ public partial class ModGridVM(
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _navigationCt = navigationCt;
         _context = context;
-        _modList = _skinManagerService.GetCharacterModList(_context.ShownModObject);
-        var settings = await _localSettingsService.ReadCharacterDetailsSettingsAsync();
+        _modList = SkinManagerService.GetCharacterModList(_context.ShownModObject);
+        var settings = await LocalSettingsService.ReadCharacterDetailsSettingsAsync();
         GridSelectionMode = settings.SingleSelect ? DataGridSelectionMode.Single : DataGridSelectionMode.Extended;
         IsModFolderNameColumnVisible = settings.ModFolderNameColumnVisible;
         await InitModsAsync();
         _modList.ModsChanged += ModListOnModsChanged;
-        _modNotificationManager.OnModNotification += _modNotificationManager_OnModNotification;
+        ModNotificationManager.OnModNotification += _modNotificationManager_OnModNotification;
         Messenger.RegisterAll(this);
         _ = _dispatcherQueue.EnqueueAsync(ModRefreshLoopAsync);
         IsBusy = false;
@@ -144,14 +148,14 @@ public partial class ModGridVM(
         _modRefreshChannel.Writer.TryComplete();
         Messenger.UnregisterAll(this);
         _modList.ModsChanged -= ModListOnModsChanged;
-        _modNotificationManager.OnModNotification -= _modNotificationManager_OnModNotification;
+        ModNotificationManager.OnModNotification -= _modNotificationManager_OnModNotification;
         try
         {
             _modRefreshLock.Dispose();
         }
         catch (Exception e)
         {
-            _logger.Warning(e, "Failed to dispose mod refresh lock");
+            Logger.LogWarning(e, "Failed to dispose mod refresh lock");
         }
     }
 
@@ -163,7 +167,7 @@ public partial class ModGridVM(
 
         await Task.Run(async () =>
         {
-            var refreshResult = await _skinManagerService
+            var refreshResult = await SkinManagerService
                 .RefreshModsAsync(_context.ShownModObject.InternalName, ct: _navigationCt)
                 .ConfigureAwait(false);
 
@@ -178,7 +182,7 @@ public partial class ModGridVM(
                         current +
                         $"Mod: '{duplicateMod.ExistingFolderName}' was renamed to '{duplicateMod.RenamedFolderName}' to avoid conflicts.\n");
 
-                _notificationService.ShowNotification("Duplicate Mods Detected",
+                NotificationManager.ShowNotification("Duplicate Mods Detected",
                     message,
                     TimeSpan.FromSeconds(10));
             }
@@ -232,7 +236,7 @@ public partial class ModGridVM(
     {
         if (_context.IsCharacter && _context.Skins.Count > 1)
         {
-            _modsBackend = await _characterSkinService
+            _modsBackend = await CharacterSkinService
                 .GetCharacterSkinEntriesForSkinAsync(_context.SelectedSkin, useSettingsCache: true,
                     cancellationToken: _navigationCt)
                 .ToListAsync().ConfigureAwait(false);
@@ -242,7 +246,7 @@ public partial class ModGridVM(
             _modsBackend = _modList.Mods.ToList();
         }
 
-        _modToPresetMapping = await _presetService
+        _modToPresetMapping = await ModPresetService
             .FindPresetsForModsAsync(_modsBackend.Select(m => m.Id))
             .ConfigureAwait(false);
 
@@ -271,7 +275,7 @@ public partial class ModGridVM(
             ? presets.Select(p => p.Name)
             : [];
 
-        var modNotifications = await _modNotificationManager.GetNotificationsForModAsync(characterSkinEntry.Id);
+        var modNotifications = await ModNotificationManager.GetNotificationsForModAsync(characterSkinEntry.Id);
 
         return new ModRowVM(characterSkinEntry, skinModSettings, presetNames, modNotifications)
         {
@@ -293,7 +297,7 @@ public partial class ModGridVM(
             ? presets.Select(p => p.Name)
             : [];
 
-        var modNotifications = await _modNotificationManager.GetNotificationsForModAsync(characterSkinEntry.Id);
+        var modNotifications = await ModNotificationManager.GetNotificationsForModAsync(characterSkinEntry.Id);
 
 
         existingMod.UpdateModel(characterSkinEntry, skinModSettings, presetNames, modNotifications);
@@ -383,7 +387,7 @@ public partial class ModGridVM(
                 }
                 catch (Exception e)
                 {
-                    _notificationService.ShowNotification("An error occured disabling mod", e.Message, TimeSpan.FromSeconds(5));
+                    NotificationManager.ShowNotification("An error occured disabling mod", e.Message, TimeSpan.FromSeconds(5));
                 }
 
 
@@ -400,7 +404,7 @@ public partial class ModGridVM(
         }
         catch (Exception e)
         {
-            _notificationService.ShowNotification("An error occured toggling mod", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification("An error occured toggling mod", e.Message, TimeSpan.FromSeconds(5));
         }
 
         RefreshMultipleModsActiveWarning();
@@ -422,21 +426,21 @@ public partial class ModGridVM(
 
 
         var result = await Task.Run(
-            async () => await _modSettingsService.SaveSettingsAsync(mod.Id, updateSettingsRequest, CancellationToken.None).ConfigureAwait(false),
+            async () => await ModSettingsService.SaveSettingsAsync(mod.Id, updateSettingsRequest, CancellationToken.None).ConfigureAwait(false),
             CancellationToken.None);
 
         if (result.IsError)
         {
             if (result.HasNotification)
-                _notificationService.ShowNotification(result.Notification);
+                NotificationManager.ShowNotification(result.Notification);
             else
-                _notificationService.ShowNotification("An error occured saving mod settings", result.Exception?.ToString() ?? result.ErrorMessage ?? "",
+                NotificationManager.ShowNotification("An error occured saving mod settings", result.Exception?.ToString() ?? result.ErrorMessage ?? "",
                     TimeSpan.FromSeconds(6));
         }
 
         if (result.IsSuccess)
         {
-            _notificationService.ShowNotification("Mod settings saved", messageBody, TimeSpan.FromSeconds(3));
+            NotificationManager.ShowNotification("Mod settings saved", messageBody, TimeSpan.FromSeconds(3));
         }
 
         await UpdateModVmAsync(mod, true, CancellationToken.None);
@@ -452,7 +456,7 @@ public partial class ModGridVM(
     {
         if (modNotification is not ModRowVM_ModNotificationVM notification)
         {
-            _logger.Warning("OpenNewModsWindowAsync called with null modModel.");
+            Logger.LogWarning("OpenNewModsWindowAsync called with null modModel.");
             return;
         }
 
@@ -463,7 +467,7 @@ public partial class ModGridVM(
             return;
         }
 
-        var existingWindow = _windowManagerService.GetWindow(notification.Id);
+        var existingWindow = WindowManagerService.GetWindow(notification.Id);
         if (existingWindow is not null)
         {
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
@@ -482,7 +486,7 @@ public partial class ModGridVM(
             Title =
                 $"New Mod Files Available: {ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(skinEntry.Mod.Name)}"
         };
-        _windowManagerService.CreateWindow(modWindow, identifier: notification.Id);
+        WindowManagerService.CreateWindow(modWindow, identifier: notification.Id);
         await Task.Delay(100);
         modWindow.BringToFront();
     }
@@ -492,7 +496,7 @@ public partial class ModGridVM(
         if (!IsInitialized)
             return;
 
-        _notificationService.ShowNotification(
+        NotificationManager.ShowNotification(
             $"Folder Activity Detected in {_context.ShownModObject.DisplayName}'s Mod Folder",
             "Files/Folders were changed in the characters mod folder and mods have been refreshed.",
             TimeSpan.FromSeconds(5));

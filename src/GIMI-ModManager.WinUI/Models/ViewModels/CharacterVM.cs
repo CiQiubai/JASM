@@ -1,23 +1,26 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.WinUI.Services;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.Models.ViewModels;
 
 public partial class CharacterVM : ObservableObject, IEquatable<CharacterVM>
 {
-    public static readonly Uri PlaceholderImagePath =
-        new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets\\ModPanePlaceholder.webp"));
+    public static Uri PlaceholderImagePath => ImageHandlerService.StaticPlaceholderImageUri;
 
     public string InternalName { get; private set; } = string.Empty;
 
 
-    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string DisplayName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial ObservableCollection<string> Keys { get; set; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<string> Keys { get; set; } = new();
     public DateTime ReleaseDate { get; set; } = DateTime.MinValue;
-    [ObservableProperty] public partial Uri ImageUri { get; set; } = PlaceholderImagePath;
+    [ObservableProperty]
+    public partial Uri ImageUri { get; set; } = PlaceholderImagePath;
     public int Rarity { get; set; } = -1;
     public string Element { get; set; } = string.Empty;
     public string Class { get; set; } = string.Empty;
@@ -57,8 +60,10 @@ public partial class CharacterVM : ObservableObject, IEquatable<CharacterVM>
 
     public bool Equals(CharacterVM? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return string.Equals(InternalName, other.InternalName, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -85,14 +90,16 @@ public partial class CharacterVM : ObservableObject, IEquatable<CharacterVM>
 
 public partial class SkinVM : ObservableObject
 {
-    public static readonly Uri PlaceholderImagePath =
-        new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets\\ModPanePlaceholder.webp"));
+    public static Uri PlaceholderImagePath => ImageHandlerService.StaticPlaceholderImageUri;
 
     public string InternalName { get; init; } = string.Empty;
 
-    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ModFilesPrefix { get; set; } = string.Empty;
-    [ObservableProperty] public partial Uri ImageUri { get; set; } = PlaceholderImagePath;
+    [ObservableProperty]
+    public partial string DisplayName { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ModFilesPrefix { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial Uri ImageUri { get; set; } = PlaceholderImagePath;
     public bool IsDefault { get; private set; }
 
     public static SkinVM FromSkin(ICharacterSkin skin)
@@ -121,16 +128,20 @@ public partial class SkinVM : ObservableObject
 
     public bool InternalNameEquals(SkinVM? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return InternalNameEquals(other.InternalName);
     }
 
 
     public bool InternalNameEquals(string? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(null, other))
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
 
         // We need to check for the default prefix as well, for older versions of the mod manager
         // that didn't have the prefix in the internal name

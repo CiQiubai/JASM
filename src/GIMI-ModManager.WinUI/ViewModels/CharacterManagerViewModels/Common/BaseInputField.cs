@@ -1,5 +1,5 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 
@@ -7,7 +7,8 @@ public abstract partial class BaseInputField : ObservableObject
 {
     public string FieldName { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool IsDirty { get; set; }
+    [ObservableProperty]
+    public partial bool IsDirty { get; set; }
 
     public ObservableCollection<ValidationResult> ValidationResults { get; } = new();
 

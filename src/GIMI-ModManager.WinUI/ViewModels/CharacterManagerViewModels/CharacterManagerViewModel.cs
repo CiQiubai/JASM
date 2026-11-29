@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
@@ -7,16 +6,21 @@ using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.ViewModels;
 using GIMI_ModManager.WinUI.Services;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class CharacterManagerViewModel : ObservableRecipient, INavigationAware
 {
-    private readonly IGameService _gameService;
-    private readonly ImageHandlerService _imageHandlerService;
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ImageHandlerService ImageHandlerService { get; set; }
 
-    [ObservableProperty] public partial ICharacter? SelectedCharacter { get; set; }
-    [ObservableProperty] public partial string SearchBoxText { get; set; }
+    [ObservableProperty]
+    public partial ICharacter? SelectedCharacter { get; set; }
+    [ObservableProperty]
+    public partial string SearchBoxText { get; set; }
 
     private List<ICharacter> _characters = new();
 
@@ -25,14 +29,6 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
     public ObservableCollection<CharacterSearchResult> Suggestions { get; } = new();
 
     public event EventHandler<SetSelectionArgs>? SetSelection;
-
-    public CharacterManagerViewModel(IGameService gameService,
-        ImageHandlerService imageHandlerService)
-    {
-        _gameService = gameService;
-        _imageHandlerService = imageHandlerService;
-    }
-
 
     private void SetCharacter(ICharacter character)
     {
@@ -82,7 +78,7 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
 
     public void OnNavigatedTo(object parameter)
     {
-        _characters = _gameService.GetCharacters().Concat(_gameService.GetDisabledCharacters()).ToList();
+        _characters = GameService.GetCharacters().Concat(GameService.GetDisabledCharacters()).ToList();
 
         ICharacter? character = null;
         var internalName = (parameter as InternalName)?.Id ?? parameter as string ?? (parameter as ICharacter)?.InternalName.Id;
@@ -97,9 +93,11 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
         }
 
 
-        if (_lastSelectedCharacter is null) return;
+        if (_lastSelectedCharacter is null)
+            return;
         character = _characters.FirstOrDefault(c => c.InternalNameEquals(_lastSelectedCharacter));
-        if (character is null) return;
+        if (character is null)
+            return;
         SetCharacter(character);
     }
 
@@ -118,7 +116,7 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
         }
 
 
-        var suitableCharacters = _gameService.QueryCharacters(query, minScore: 100, includeDisabledCharacters: true)
+        var suitableCharacters = GameService.QueryCharacters(query, minScore: 100, includeDisabledCharacters: true)
             .OrderByDescending(kv => kv.Value)
             .ToArray();
 
@@ -127,13 +125,13 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
             Suggestions.Add(new CharacterSearchResult
             {
                 Name = "No results found",
-                ImagePath = _imageHandlerService.PlaceholderImagePath
+                ImagePath = ImageHandlerService.PlaceholderImagePath
             });
             return;
         }
 
         foreach (var character in suitableCharacters.Select(kv => kv.Key))
-            Suggestions.Add(CharacterSearchResult.FromCharacter(character, _imageHandlerService.PlaceholderImagePath));
+            Suggestions.Add(CharacterSearchResult.FromCharacter(character, ImageHandlerService.PlaceholderImagePath));
     }
 
 

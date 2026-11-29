@@ -136,14 +136,6 @@ public interface IDateSupport
     public DateTime? ReleaseDate { get; internal set; }
 }
 
-public interface IUi : IModdableObject
-{
-}
-
-public interface IGliders : IModdableObject
-{
-}
-
 public interface IWeapon : IModdableObject, IRarity
 {
     public IGameClass GameClass { get; }

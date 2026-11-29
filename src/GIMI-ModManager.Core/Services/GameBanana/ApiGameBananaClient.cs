@@ -1,22 +1,23 @@
-﻿using System.Diagnostics;
-using System.Net;
-using System.Text.Json;
-using GIMI_ModManager.Core.Services.GameBanana.ApiModels;
+﻿using GIMI_ModManager.Core.Services.GameBanana.ApiModels;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
 using Polly;
 using Polly.RateLimiting;
 using Polly.Registry;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Net;
+using System.Text.Json;
 
 namespace GIMI_ModManager.Core.Services.GameBanana;
 
 public sealed class ApiGameBananaClient(
-    ILogger logger,
     HttpClient httpClient,
     ResiliencePipelineProvider<string> resiliencePipelineProvider)
     : IApiGameBananaClient
 {
-    private readonly ILogger _logger = logger.ForContext<ApiGameBananaClient>();
+    private static readonly ILogger<ApiGameBananaClient> _logger =
+        AppContext.GetRequiredService<ILogger<ApiGameBananaClient>>();
+
     private readonly HttpClient _httpClient = httpClient;
     private readonly ResiliencePipeline _resiliencePipeline = resiliencePipelineProvider.GetPipeline(HttpClientName);
     public const string HttpClientName = nameof(IApiGameBananaClient);
@@ -34,7 +35,7 @@ public sealed class ApiGameBananaClient(
             if (key.Contains("Deprecation", StringComparison.OrdinalIgnoreCase) ||
                 key.Contains("Deprecated", StringComparison.OrdinalIgnoreCase))
             {
-                _logger.Warning("GameBanana API is deprecated: {Key}={Value}", key, value);
+                _logger.LogWarning("GameBanana API is deprecated: {Key}={Value}", key, value);
                 Debugger.Break();
                 break;
             }
@@ -51,7 +52,7 @@ public sealed class ApiGameBananaClient(
 
         using var response = await SendRequest(modPageApiUrl, cancellationToken).ConfigureAwait(false);
 
-        _logger.Debug("Got response from GameBanana: {response}", response.StatusCode);
+        _logger.LogDebug("Got response from GameBanana: {response}", response.StatusCode);
         await using var contentStream =
             await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
 
@@ -62,7 +63,7 @@ public sealed class ApiGameBananaClient(
 
         if (apiResponse == null)
         {
-            _logger.Error("Failed to deserialize GameBanana response: {content}", contentStream);
+            _logger.LogError("Failed to deserialize GameBanana response: {content}", contentStream);
             throw new HttpRequestException(
                 $"Failed to deserialize GameBanana response. Reason: {response?.ReasonPhrase}");
         }
@@ -79,7 +80,7 @@ public sealed class ApiGameBananaClient(
 
         using var response = await SendRequest(requestUrl, cancellationToken).ConfigureAwait(false);
 
-        _logger.Debug("Got response from GameBanana: {response}", response.StatusCode);
+        _logger.LogDebug("Got response from GameBanana: {response}", response.StatusCode);
         await using var contentStream =
             await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
 
@@ -90,22 +91,12 @@ public sealed class ApiGameBananaClient(
 
         if (apiResponse == null)
         {
-            _logger.Error("Failed to deserialize GameBanana response: {content}", contentStream);
+            _logger.LogError("Failed to deserialize GameBanana response: {content}", contentStream);
             throw new HttpRequestException(
                 $"Failed to deserialize GameBanana response. Reason: {response?.ReasonPhrase}");
         }
 
         return apiResponse;
-    }
-
-    public async Task<ApiModFileInfo?> GetModFileInfoAsync(GbModId modId, GbModFileId modFileId,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(modFileId);
-
-        var modFilesInfo = await GetModFilesInfoAsync(modId, cancellationToken).ConfigureAwait(false);
-
-        return modFilesInfo?.Files.FirstOrDefault(x => x.FileId.ToString() == modFileId);
     }
 
     public async Task<bool> ModFileExists(GbModFileId modFileId, CancellationToken cancellationToken = default)
@@ -171,7 +162,7 @@ public sealed class ApiGameBananaClient(
                 progress.Report((int)Math.Round((decimal)fileSize / (decimal)totalSizeBytes * 100));
             }
         }
-        catch (Exception e)
+        catch (Exception)
         {
 #if DEBUG
             throw;
@@ -215,7 +206,7 @@ public sealed class ApiGameBananaClient(
         }
         catch (RateLimiterRejectedException e)
         {
-            _logger.Debug("Rate limit exceeded, retrying after {retryAfter}", e.RetryAfter);
+            _logger.LogDebug("Rate limit exceeded, retrying after {retryAfter}", e.RetryAfter);
             var delay = e.RetryAfter ?? TimeSpan.FromSeconds(2);
 
             await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
@@ -225,13 +216,13 @@ public sealed class ApiGameBananaClient(
 
         if (!response.IsSuccessStatusCode)
         {
-            _logger.Error("Failed to get mod info from GameBanana: {response} | Url: {Url}", response,
+            _logger.LogError("Failed to get mod info from GameBanana: {response} | Url: {Url}", response,
                 downloadsApiUrl);
             throw new HttpRequestException(
                 $"Failed to get mod info from GameBanana. Reason: {response?.ReasonPhrase ?? "Unknown"} | Url: {downloadsApiUrl}");
         }
 
-        _logger.Debug("Response received {0} | {1}", DateTime.Now, downloadsApiUrl);
+        _logger.LogDebug("Response received {Time} | {Url}", DateTime.Now, downloadsApiUrl);
 
         return response;
     }

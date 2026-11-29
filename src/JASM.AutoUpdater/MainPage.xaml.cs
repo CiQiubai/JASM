@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 
 namespace JASM.AutoUpdater;
@@ -10,6 +11,6 @@ public sealed partial class MainPage : Page
     {
         InitializeComponent();
 
-        ViewModel = new MainPageVM(currentJasmVersion);
+        ViewModel = new MainPageVM(currentJasmVersion, App.LoggerFactory.CreateLogger<MainPageVM>());
     }
 }

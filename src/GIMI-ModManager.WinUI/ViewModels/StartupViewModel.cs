@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
@@ -17,30 +16,48 @@ using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.Validators.PreConfigured;
 using GIMI_ModManager.WinUI.ViewModels.SubVms;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
 public partial class StartupViewModel : ObservableRecipient, INavigationAware
 {
-    private readonly INavigationService _navigationService;
-    private readonly ILogger _logger = Log.ForContext<StartupViewModel>();
-    private readonly ILocalSettingsService _localSettingsService;
-    private readonly IWindowManagerService _windowManagerService;
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly IGameService _gameService;
-    private readonly ModPresetService _modPresetService;
-    private readonly UserPreferencesService _userPreferencesService;
-    private readonly SelectedGameService _selectedGameService;
-    private readonly ModArchiveRepository _modArchiveRepository;
-    private readonly CommandService _commandService;
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial ILogger<StartupViewModel> Logger { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ModPresetService ModPresetService { get; set; }
+    [Inject]
+    public partial UserPreferencesService UserPreferencesService { get; set; }
+    [Inject]
+    public partial SelectedGameService SelectedGameService { get; set; }
+    [Inject]
+    public partial ModArchiveRepository ModArchiveRepository { get; set; }
+    [Inject]
+    public partial CommandService CommandService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
 
 
-    public PathPicker PathToGIMIFolderPicker { get; }
+    public PathPicker PathToGIMIFolderPicker { get; private set; } = null!;
 
-    public PathPicker PathToModsFolderPicker { get; }
-    [ObservableProperty] public partial bool ReorganizeModsOnStartup { get; set; }
-    [ObservableProperty] public partial bool DisableMods { get; set; }
+    public PathPicker PathToModsFolderPicker { get; private set; } = null!;
+
+    [ObservableProperty]
+    public partial bool ReorganizeModsOnStartup { get; set; }
+
+    [ObservableProperty]
+    public partial bool DisableMods { get; set; }
 
     [ObservableProperty]
     public partial GameComboBoxEntryVM SelectedGame { get; set; } = new GameComboBoxEntryVM(SupportedGames.Genshin)
@@ -50,31 +67,22 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         GameIconPath = null!
     };
 
-    [ObservableProperty] public partial string ModelImporterName { get; set; } = "Genshin-Impact-Model-Importer";
-    [ObservableProperty] public partial string ModelImporterShortName { get; set; } = "GIMI";
-    [ObservableProperty] public partial Uri GameBananaUrl { get; set; } = new("https://gamebanana.com/games/8552");
+    [ObservableProperty]
+    public partial string ModelImporterName { get; set; } = "Genshin-Impact-Model-Importer";
 
-    [ObservableProperty] public partial Uri ModelImporterUrl { get; set; } = new("https://github.com/SilentNightSound");
+    [ObservableProperty]
+    public partial string ModelImporterShortName { get; set; } = "GIMI";
+
+    [ObservableProperty]
+    public partial Uri GameBananaUrl { get; set; } = new("https://gamebanana.com/games/8552");
+
+    [ObservableProperty]
+    public partial Uri ModelImporterUrl { get; set; } = new("https://github.com/SilentNightSound");
 
     public ObservableCollection<GameComboBoxEntryVM> Games { get; } = new();
 
-    public StartupViewModel(INavigationService navigationService, ILocalSettingsService localSettingsService,
-        IWindowManagerService windowManagerService, ISkinManagerService skinManagerService,
-        SelectedGameService selectedGameService, IGameService gameService, ModPresetService modPresetService,
-        UserPreferencesService userPreferencesService, ModArchiveRepository modArchiveRepository,
-        CommandService commandService)
+    partial void OnInjected()
     {
-        _navigationService = navigationService;
-        _localSettingsService = localSettingsService;
-        _windowManagerService = windowManagerService;
-        _skinManagerService = skinManagerService;
-        _selectedGameService = selectedGameService;
-        _gameService = gameService;
-        _modPresetService = modPresetService;
-        _userPreferencesService = userPreferencesService;
-        _modArchiveRepository = modArchiveRepository;
-        _commandService = commandService;
-
         PathToGIMIFolderPicker = new PathPicker([]);
 
         PathToModsFolderPicker =
@@ -100,53 +108,53 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
             UnloadedModsFolderPath = null
         };
 
-        await _selectedGameService.SetSelectedGame(SelectedGame.Value.ToString());
+        await SelectedGameService.SetSelectedGame(SelectedGame.Value.ToString());
 
-        await _gameService.InitializeAsync(
-            Path.Combine(App.ASSET_DIR, "Games", await _selectedGameService.GetSelectedGameAsync()),
-            _localSettingsService.ApplicationDataFolder);
+        await GameService.InitializeAsync(
+            Path.Combine(App.ASSET_DIR, "Games", await SelectedGameService.GetSelectedGameAsync()),
+            LocalSettingsService.ApplicationDataFolder);
 
-        await _localSettingsService.SaveSettingAsync(ModManagerOptions.Section,
+        await LocalSettingsService.SaveSettingAsync(ModManagerOptions.Section,
             modManagerOptions);
-        _logger.Information("Saved startup settings: {@ModManagerOptions}", modManagerOptions);
+        Logger.LogInformation("Saved startup settings: {@ModManagerOptions}", modManagerOptions);
 
-        await _skinManagerService.InitializeAsync(modManagerOptions.ModsFolderPath!, null,
+        await SkinManagerService.InitializeAsync(modManagerOptions.ModsFolderPath!, null,
             modManagerOptions.GimiRootFolderPath);
 
         var modArchiveSettings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ModArchiveSettings>(ModArchiveSettings.Key);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ModArchiveSettings>(ModArchiveSettings.Key);
 
         var tasks = new List<Task>
         {
-            _userPreferencesService.InitializeAsync(),
-            _modPresetService.InitializeAsync(_localSettingsService.ApplicationDataFolder),
-            _modArchiveRepository.InitializeAsync(_localSettingsService.ApplicationDataFolder,
+            UserPreferencesService.InitializeAsync(),
+            ModPresetService.InitializeAsync(LocalSettingsService.ApplicationDataFolder),
+            ModArchiveRepository.InitializeAsync(LocalSettingsService.ApplicationDataFolder,
                 o => o.MaxDirectorySizeGb = modArchiveSettings.MaxLocalArchiveCacheSizeGb),
-            _commandService.InitializeAsync(_localSettingsService.ApplicationDataFolder)
+            CommandService.InitializeAsync(LocalSettingsService.ApplicationDataFolder)
         };
 
         await Task.WhenAll(tasks);
 
-        await _localSettingsService.SaveSettingAsync(ActivationService.IgnoreNewFolderStructureKey, true);
+        await LocalSettingsService.SaveSettingAsync(ActivationService.IgnoreNewFolderStructureKey, true);
 
         if (ReorganizeModsOnStartup)
         {
-            await Task.Run(() => _skinManagerService.ReorganizeModsAsync(disableMods: DisableMods));
+            await Task.Run(() => SkinManagerService.ReorganizeModsAsync(disableMods: DisableMods));
         }
 
 
-        _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!, null, true);
-        _windowManagerService.ResizeWindowPercent(_windowManagerService.MainWindow, 80, 80);
-        _windowManagerService.MainWindow.CenterOnScreen();
-        App.GetService<NotificationManager>().ShowNotification("Startup settings saved",
-            $"Startup settings saved successfully to '{_localSettingsService.GameScopedSettingsLocation}'",
+        NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!, null, true);
+        WindowManagerService.ResizeWindowPercent(WindowManagerService.MainWindow, 80, 80);
+        WindowManagerService.MainWindow.CenterOnScreen();
+        NotificationManager.ShowNotification("Startup settings saved",
+            $"Startup settings saved successfully to '{LocalSettingsService.GameScopedSettingsLocation}'",
             TimeSpan.FromSeconds(7));
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
         Task.Run(async () =>
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
         {
             await Task.Delay(TimeSpan.FromSeconds(7));
-            App.GetService<NotificationManager>().ShowNotification("JASM is still in alpha",
+            NotificationManager.ShowNotification("JASM is still in alpha",
                 "There will be bugs and things will most likely break. Anyway, hope you enjoy using Just Another Skin Manager!",
                 TimeSpan.FromSeconds(20));
         });
@@ -169,15 +177,15 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
 
     public async void OnNavigatedTo(object parameter)
     {
-        _windowManagerService.ResizeWindowPercent(_windowManagerService.MainWindow, 50, 60);
-        _windowManagerService.MainWindow.CenterOnScreen();
+        WindowManagerService.ResizeWindowPercent(WindowManagerService.MainWindow, 50, 60);
+        WindowManagerService.MainWindow.CenterOnScreen();
 
         var settings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
 
         await SetGameComboBoxValues();
 
-        SetSelectedGame(await _selectedGameService.GetSelectedGameAsync());
+        SetSelectedGame(await SelectedGameService.GetSelectedGameAsync());
         await SetGameInfo(SelectedGame.Value.ToString());
         SetPaths(settings);
         ReorganizeModsOnStartup = true;
@@ -189,11 +197,11 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         if (game.IsNullOrEmpty())
             return;
 
-        await _selectedGameService.SetSelectedGame(game);
+        await SelectedGameService.SetSelectedGame(game);
         SetSelectedGame(game);
 
         var settings =
-            await _localSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
+            await LocalSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
 
         await SetGameInfo(game);
         SetPaths(settings);
@@ -202,11 +210,11 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
 
     private async Task SetGameInfo(string game)
     {
-        var gameInfo = await GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(game));
+        var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(game));
 
         if (gameInfo is null)
         {
-            _logger.Error("Game info for {Game} is null", game);
+            Logger.LogError("Game info for {Game} is null", game);
             return;
         }
 
@@ -221,7 +229,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     {
         foreach (var supportedGame in Enum.GetValues<SupportedGames>())
         {
-            var gameInfo = await GameService.GetGameInfoAsync(supportedGame);
+            var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(supportedGame);
             if (gameInfo is null)
                 continue;
 

@@ -1,7 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-
-namespace GIMI_ModManager.WinUI
+﻿namespace GIMI_ModManager.WinUI
 {
     internal static class Program
     {

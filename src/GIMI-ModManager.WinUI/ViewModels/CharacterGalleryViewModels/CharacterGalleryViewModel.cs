@@ -1,7 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
@@ -15,21 +12,36 @@ using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.Models.CustomControlTemplates;
 using GIMI_ModManager.WinUI.Models.Settings;
 using GIMI_ModManager.WinUI.Services;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.ModHandling;
-using Serilog;
+using GIMI_ModManager.WinUI.Services.Notifications;
+using Microsoft.Extensions.Logging;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
 public partial class CharacterGalleryViewModel : ObservableRecipient, INavigationAware
 {
-    private readonly ISkinManagerService _skinManagerService;
-    private readonly ILocalSettingsService _localSettingsService;
-    private readonly CharacterSkinService _characterSkinService;
-    private readonly ElevatorService _elevatorService;
-    private readonly INavigationService _navigationService;
-    private readonly IGameService _gameService;
-    private readonly ILogger _logger;
-
+    [Inject]
+    public partial ISkinManagerService SkinManagerService { get; set; }
+    [Inject]
+    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    [Inject]
+    public partial CharacterSkinService CharacterSkinService { get; set; }
+    [Inject]
+    public partial ElevatorService ElevatorService { get; set; }
+    [Inject]
+    public partial INavigationService NavigationService { get; set; }
+    [Inject]
+    public partial IGameService GameService { get; set; }
+    [Inject]
+    public partial ILogger<CharacterGalleryViewModel> Logger { get; set; }
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+    [Inject]
+    public partial NotificationManager NotificationManager { get; set; }
 
     private ICategory? _category;
     private IModdableObject? _moddableObject;
@@ -44,8 +56,10 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
 
     public ObservableCollection<SelectableModdableObjectVm> ModdableObjectVms { get; } = new();
 
-    [ObservableProperty] public partial string SelectedSortingMethod { get; set; }
-    [ObservableProperty] public partial bool SortByDescending { get; set; }
+    [ObservableProperty]
+    public partial string SelectedSortingMethod { get; set; }
+    [ObservableProperty]
+    public partial bool SortByDescending { get; set; }
 
     public bool MultipleCharacterSkins => CharacterSkins.Count > 1;
 
@@ -64,11 +78,14 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     public Uri ModdableObjectImagePath =>
         _selectedSkin?.ImageUri ?? _moddableObject?.ImageUri ?? ModModel.PlaceholderImagePath;
 
-    [ObservableProperty] public partial int GridItemWidth { get; set; }
+    [ObservableProperty]
+    public partial int GridItemWidth { get; set; }
 
-    [ObservableProperty] public partial int GridItemHeight { get; set; }
+    [ObservableProperty]
+    public partial int GridItemHeight { get; set; }
 
-    [ObservableProperty] public partial bool IsSingleSelection { get; set; }
+    [ObservableProperty]
+    public partial bool IsSingleSelection { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleViewCommand), nameof(ToggleModCommand),
@@ -78,10 +95,12 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     public partial bool IsBusy { get; set; }
 
     private bool _isNavigating;
-    [ObservableProperty] public partial string IsInitializingMods { get; set; } = "true";
+    [ObservableProperty]
+    public partial string IsInitializingMods { get; set; } = "true";
 
 
-    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
 
 
     [MemberNotNullWhen(false, nameof(_category), nameof(_moddableObject), nameof(_modList))]
@@ -90,34 +109,22 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         get => _isNavigating || _category is null || _moddableObject is null || _modList is null;
         set
         {
-            if (value == _isNavigating) return;
+            if (value == _isNavigating)
+                return;
             _isNavigating = value;
             OnPropertyChanged(string.Empty);
         }
     }
 
     private Task<CharacterGallerySettings> ReadCharacterGallerySettings() =>
-        _localSettingsService.ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
+        LocalSettingsService.ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
 
     private Task SaveCharacterGallerySettings(CharacterGallerySettings settings) =>
-        _localSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
+        LocalSettingsService.SaveSettingAsync(CharacterGallerySettings.Key, settings);
 
-    public CharacterGalleryViewModel(IGameService gameService,
-        INavigationService navigationService,
-        ISkinManagerService skinManagerService,
-        ILocalSettingsService localSettingsService,
-        CharacterSkinService characterSkinService,
-        ElevatorService elevatorService, ILogger logger)
+    partial void OnInjected()
     {
-        _skinManagerService = skinManagerService;
-        _localSettingsService = localSettingsService;
-        _characterSkinService = characterSkinService;
-        _elevatorService = elevatorService;
-        _logger = logger.ForContext<CharacterGalleryViewModel>();
-        _navigationService = navigationService;
-        _gameService = gameService;
-
-        var settings = _localSettingsService.ReadSetting<CharacterGallerySettings>(CharacterGallerySettings.Key) ??
+        var settings = LocalSettingsService.ReadSetting<CharacterGallerySettings>(CharacterGallerySettings.Key) ??
                        new CharacterGallerySettings();
         GridItemHeight = settings.ItemHeight;
         GridItemWidth = settings.ItemDesiredWidth;
@@ -150,7 +157,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         }
 
 
-        var moddableObject = _gameService.GetModdableObjectByIdentifier(internalName);
+        var moddableObject = GameService.GetModdableObjectByIdentifier(internalName);
 
         if (moddableObject is null)
         {
@@ -179,7 +186,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         List<SelectableModdableObjectVm> moddableObjectVms = [];
         await Task.Run(() =>
         {
-            var moddableObjects = _gameService.GetModdableObjects(_category).AsEnumerable();
+            var moddableObjects = GameService.GetModdableObjects(_category).AsEnumerable();
 
             // Check for date support
             if (typeof(IDateSupport).IsAssignableFrom(_category.ModdableObjectType))
@@ -194,14 +201,14 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
                 if (modObject.InternalNameEquals(_moddableObject))
                     vm.IsSelected = true;
 
-                var modList = _skinManagerService.GetCharacterModList(modObject);
+                var modList = SkinManagerService.GetCharacterModList(modObject);
                 if (!vm.IsSelected && modList.Mods.Count == 0)
                     continue;
 
                 moddableObjectVms.Add(vm);
             }
 
-            _modList = _skinManagerService.GetCharacterModList(_moddableObject);
+            _modList = SkinManagerService.GetCharacterModList(_moddableObject);
         });
 
         moddableObjectVms.ForEach(ModdableObjectVms.Add);
@@ -226,7 +233,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
             {
                 var selectedSkin = _selectedSkin!;
 
-                var skinEntries = _characterSkinService.GetCharacterSkinEntriesForSkinAsync(selectedSkin);
+                var skinEntries = CharacterSkinService.GetCharacterSkinEntriesForSkinAsync(selectedSkin);
 
                 await foreach (var skinEntry in skinEntries.ConfigureAwait(false))
                 {
@@ -362,7 +369,8 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
             var oldIndex = Mods.IndexOf(mod);
 
 
-            if (newIndex == Mods.IndexOf(mod)) continue;
+            if (newIndex == Mods.IndexOf(mod))
+                continue;
             if (oldIndex < 0 || oldIndex >= Mods.Count || newIndex < 0 || newIndex >= Mods.Count)
                 throw new ArgumentOutOfRangeException();
 
@@ -424,10 +432,10 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
             await Task.Delay(500);
             App.MainWindow.DispatcherQueue.TryEnqueue(() =>
             {
-                if (_navigationService.CanGoBack)
-                    _navigationService.GoBack();
+                if (NavigationService.CanGoBack)
+                    NavigationService.GoBack();
                 else
-                    _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
+                    NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!);
             });
         });
     }

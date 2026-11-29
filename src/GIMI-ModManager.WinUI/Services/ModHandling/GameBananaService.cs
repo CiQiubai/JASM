@@ -1,17 +1,18 @@
-﻿using System.Text.Json.Serialization;
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Services.GameBanana;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public class GameBananaService(
-    ILogger logger,
+public partial class GameBananaService(
     ISkinManagerService skinManagerService,
     GameBananaCoreService gameBananaCoreService)
 {
-    private readonly ILogger _logger = logger.ForContext<GameBananaService>();
+    [Inject]
+    public partial ILogger<GameBananaService> Logger { get; set; }
+
     private readonly ISkinManagerService _skinManagerService = skinManagerService;
     private readonly GameBananaCoreService _gameBananaCoreService = gameBananaCoreService;
 
@@ -88,7 +89,8 @@ public class GameBananaService(
     private string? GetModIdFromUri(Uri modUrl)
     {
         var segments = modUrl.Segments;
-        if (segments.Length < 2) return null;
+        if (segments.Length < 2)
+            return null;
 
 
         if (!modUrl.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) ||
@@ -108,6 +110,7 @@ public record ModsRetrievedResult
     public required DateTime CheckTime { get; init; }
     public required DateTime LastCheck { get; init; }
     public required Uri SitePageUrl { get; init; } = null!;
-    [JsonIgnore] public bool AnyNewMods => ModFiles.Any(m => m.DateAdded > LastCheck);
+    [JsonIgnore]
+    public bool AnyNewMods => ModFiles.Any(m => m.DateAdded > LastCheck);
     public required IReadOnlyList<ModFileInfo> ModFiles { get; init; }
 }

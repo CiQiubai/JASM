@@ -5,8 +5,11 @@ using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Xaml.Interactivity;
 namespace GIMI_ModManager.WinUI.Behaviors;
 
-public class NavigationViewHeaderBehavior : Behavior<NavigationView>
+public partial class NavigationViewHeaderBehavior : Behavior<NavigationView>
 {
+    [Inject]
+    public partial INavigationService NavigationService { get; }
+
     private static NavigationViewHeaderBehavior? _current;
 
     private Page? _currentPage;
@@ -50,8 +53,7 @@ public class NavigationViewHeaderBehavior : Behavior<NavigationView>
     {
         base.OnAttached();
 
-        var navigationService = App.GetService<INavigationService>();
-        navigationService.Navigated += OnNavigated;
+        NavigationService.Navigated += OnNavigated;
 
         _current = this;
     }
@@ -60,8 +62,7 @@ public class NavigationViewHeaderBehavior : Behavior<NavigationView>
     {
         base.OnDetaching();
 
-        var navigationService = App.GetService<INavigationService>();
-        navigationService.Navigated -= OnNavigated;
+        NavigationService.Navigated -= OnNavigated;
     }
 
     private void OnNavigated(object sender, NavigationEventArgs e)

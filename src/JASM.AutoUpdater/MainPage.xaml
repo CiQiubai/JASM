@@ -182,13 +182,13 @@
                             <TextBlock
                                 HorizontalAlignment="Left"
                                 IsTextSelectionEnabled="True"
-                                Text="{x:Bind Message, Mode=OneWay}"
+                                Text="{x:Bind Message, Mode=OneTime}"
                                 TextWrapping="WrapWholeWords" />
 
                             <TextBlock
                                 Grid.Row="1"
                                 IsTextSelectionEnabled="True"
-                                Text="{x:Bind Footer, Mode=OneWay}"
+                                Text="{x:Bind Footer, Mode=OneTime}"
                                 TextWrapping="WrapWholeWords" />
 
                             <TextBlock
@@ -196,7 +196,7 @@
                                 Margin="0,0,8,0"
                                 HorizontalAlignment="Right"
                                 IsTextSelectionEnabled="True"
-                                Text="{x:Bind TimeStamp, Mode=OneWay}" />
+                                Text="{x:Bind TimeStamp, Mode=OneTime}" />
 
                         </Grid>
                     </DataTemplate>

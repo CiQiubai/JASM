@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="3dmigotoFolderSelector.Title" xml:space="preserve">
+	<value>3dmigoto folder</value>
+  </data>
+  <data name="ChangeLanguageDialogText" xml:space="preserve">
+	<value>Changing the language requires a restart of the application.
+This is required to ensure that the application is configured correctly for the selected language.
+
+Do you want to change the language?</value>
+  </data>
+  <data name="ElevatorSectionHeader.Text" xml:space="preserve">
+	<value>Elevator</value>
+  </data>
+  <data name="ElevatorStatusTitle.Text" xml:space="preserve">
+	<value>Elevator status</value>
+  </data>
+  <data name="FolderSectionHeader.Text" xml:space="preserve">
+	<value>Folders</value>
+  </data>
+  <data name="GameSelectorComboBox.Header" xml:space="preserve">
+	<value>Select game:</value>
+  </data>
+  <data name="GameSelectorSectionHeader.Text" xml:space="preserve">
+	<value>Game</value>
+  </data>
+  <data name="GameSelectorTitle.Text" xml:space="preserve">
+	<value>JASM supports Genshin Impact and Honkai: Star Rail</value>
+  </data>
+  <data name="LanguageSelectionSectionHeader.Text" xml:space="preserve">
+	<value>Language</value>
+  </data>
+  <data name="LanguageSelectorComboBox.Header" xml:space="preserve">
+	<value>Select Display Language:</value>
+  </data>
+  <data name="LanguageSelectorTitle.Text" xml:space="preserve">
+	<value>Language options are currently limited. We are continuing to improve.</value>
+  </data>
+  <data name="ModsFolderSelector.Title" xml:space="preserve">
+	<value>Mods folder</value>
+  </data>
+  <data name="ModUpdateCheckerCheckBox.Content" xml:space="preserve">
+	<value>Automatically check mods for updates</value>
+  </data>
+  <data name="ModUpdateCheckerDescription.Text" xml:space="preserve">
+	<value>The mod update checker checks for mod updates on startup and periodically in the background.
+When enabled it checks every 240 minutes, but only for mods that haven't been checked for at least 60 minutes.
+Manual checks always check GameBanana directly.</value>
+  </data>
+  <data name="ModUpdateCheckerNextText.Text" xml:space="preserve">
+	<value>Next check:</value>
+  </data>
+  <data name="ModUpdateCheckerSectionHeader.Text" xml:space="preserve">
+	<value>Mod update check</value>
+  </data>
+  <data name="StartElevatorButton.Content" xml:space="preserve">
+	<value>Start Elevator</value>
+  </data>
+  <data name="StartElevatorDialogDontShowContent" xml:space="preserve">
+	<value>Don't Show this Again</value>
+  </data>
+  <data name="StartElevatorDialogText" xml:space="preserve">
+	<value>Press Start to launch the Elevator. The Elevator is an elevated (admin) process that is used for communication with the Genshin game process.
+
+While the Elevator is active, you can press F10 within this App to refresh active mods in Genshin.
+
+Enabling and disabling mods will also automatically refresh active mods in Genshin The Elevator process should automatically close when this program is closed.
+
+After pressing Start, a User Account Control (UAC) prompt will appear to confirm the elevation.
+
+(This requires that Genshin and that 3Dmigoto is running, when pressing F10
+
+Check the FAQ on the JASM github to download it separately as it gets flagged as malware.</value>
+  </data>
+  <data name="StartElevatorDialogTitle" xml:space="preserve">
+	<value>Start Elevator Process?</value>
+  </data>
+</root>

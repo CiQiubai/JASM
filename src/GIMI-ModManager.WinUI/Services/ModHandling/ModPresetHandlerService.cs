@@ -5,19 +5,20 @@ using GIMI_ModManager.Core.Services.ModPresetService.Models;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models.Settings;
 using GIMI_ModManager.WinUI.Services.Notifications;
-using Serilog;
+using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public sealed class ModPresetHandlerService(
-    ILogger logger,
+public sealed partial class ModPresetHandlerService(
     ModPresetService modPresetService,
     UserPreferencesService preferencesService,
     NotificationManager notificationManager,
     ElevatorService elevatorService,
     ILocalSettingsService localSettingsService)
 {
-    private readonly ILogger _logger = logger.ForContext<ModPresetHandlerService>();
+    [Inject]
+    public partial ILogger<ModPresetHandlerService> Logger { get; set; }
+
     private readonly ModPresetService _modPresetService = modPresetService;
     private readonly UserPreferencesService _userPreferencesService = preferencesService;
     private readonly NotificationManager _notificationManager = notificationManager;
@@ -34,15 +35,18 @@ public sealed class ModPresetHandlerService(
         {
             return await InternalModPresetAsync(presetName, cancellationToken).ConfigureAwait(false);
         }
+#if DEBUG
+        catch (Exception)
+        {
+            throw;
+        }
+#else
         catch (Exception e)
         {
-#if DEBUG
-            throw;
-#endif
-
-            _logger.Error(e, "An error occured when applying preset {PresetName}", presetName);
+            Logger.LogError(e, "An error occured when applying preset {PresetName}", presetName);
             return Result.Error(new SimpleNotification("Failed to apply preset", e.Message, null));
         }
+#endif
     }
 
 
@@ -121,15 +125,18 @@ public sealed class ModPresetHandlerService(
         {
             return await InternalSaveActivePreferencesAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
+#if DEBUG
+        catch (Exception)
+        {
+            throw;
+        }
+#else
         catch (Exception e)
         {
-#if DEBUG
-            throw;
-#endif
-
-            _logger.Error(e, "An error occured when saving active preferences");
+            Logger.LogError(e, "An error occured when saving active preferences");
             return Result.Error(new SimpleNotification("Failed to save active preferences", e.Message, null));
         }
+#endif
     }
 
     private async Task<Result> InternalSaveActivePreferencesAsync(CancellationToken cancellationToken)
@@ -148,15 +155,18 @@ public sealed class ModPresetHandlerService(
             return await InternalApplyActivePreferencesAsync(cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
+#if DEBUG
+        catch (Exception)
+        {
+            throw;
+        }
+#else
         catch (Exception e)
         {
-#if DEBUG
-            throw;
-#endif
-
-            _logger.Error(e, "An error occured when applying active preferences");
+            Logger.LogError(e, "An error occured when applying active preferences");
             return Result.Error(new SimpleNotification("Failed to apply saved preferences", e.Message, null));
         }
+#endif
     }
 
     private async Task<Result> InternalApplyActivePreferencesAsync(CancellationToken cancellationToken)

@@ -1,17 +1,17 @@
-﻿#nullable enable
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using GIMI_ModManager.Core.Contracts.Entities;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Entities.Mods.SkinMod;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
-using Serilog;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.Core.Entities;
 
 public sealed class CharacterModList : ICharacterModList
 {
-    private readonly ILogger? _logger;
+    private static readonly ILogger<CharacterModList> _logger =
+        AppContext.GetRequiredService<ILogger<CharacterModList>>();
 
     public IReadOnlyCollection<CharacterSkinEntry> Mods
     {
@@ -33,7 +33,7 @@ public sealed class CharacterModList : ICharacterModList
 
     public IModdableObject Character { get; }
 
-    private readonly object _modsLock = new();
+    private readonly Lock _modsLock = new();
 
     [MemberNotNullWhen(true, nameof(_watcher))]
     public bool IsCharacterFolderCreated()
@@ -49,13 +49,11 @@ public sealed class CharacterModList : ICharacterModList
         return modFolderExists;
     }
 
-    internal CharacterModList(IModdableObject character, string absPath, ILogger? logger = null)
+    internal CharacterModList(IModdableObject character, string absPath)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(absPath);
 
-
-        _logger = logger?.ForContext<CharacterModList>();
         Character = character;
         AbsModsFolderPath = absPath;
 
@@ -134,6 +132,7 @@ public sealed class CharacterModList : ICharacterModList
     }
 
 
+    [MemberNotNull(nameof(_watcher))]
     public void InstantiateCharacterFolder()
     {
         lock (_modsLock)
@@ -146,17 +145,17 @@ public sealed class CharacterModList : ICharacterModList
             _watcher = CreateModWatcher();
         }
 
-        _logger?.Debug("Created {CharacterName} mod folder", Character.InternalName);
+        _logger.LogDebug("Created {CharacterName} mod folder", Character.InternalName);
     }
 
     private void OnWatcherError(object sender, ErrorEventArgs e)
     {
-        _logger?.Error(e.GetException(), "Error in FileSystemWatcher");
+        _logger.LogError(e.GetException(), "Error in FileSystemWatcher");
     }
 
     private void OnModDeleted(object sender, FileSystemEventArgs e)
     {
-        _logger?.Information("Mod {ModName} in {characterFolder} folder was deleted", e.Name, Character.InternalName);
+        _logger.LogInformation("Mod {ModName} in {characterFolder} folder was deleted", e.Name, Character.InternalName);
         Task.Run(() =>
         {
             if (_mods.Any(mod => mod.Mod.FullPath == e.FullPath))
@@ -167,7 +166,7 @@ public sealed class CharacterModList : ICharacterModList
             }
             else
             {
-                _logger?.Warning("Deleted folder {Folder} was not tracked in mod list", e.FullPath);
+                _logger.LogWarning("Deleted folder {Folder} was not tracked in mod list", e.FullPath);
             }
 
             ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Deleted));
@@ -176,24 +175,25 @@ public sealed class CharacterModList : ICharacterModList
 
     private void OnModCreated(object sender, FileSystemEventArgs e)
     {
-        _logger?.Information("Mod {ModName} was created in {characterFolder} created", e.Name, Character.InternalName);
+        _logger.LogInformation("Mod {ModName} was created in {characterFolder} created", e.Name, Character.InternalName);
 
         Task.Run(async () =>
         {
             ISkinMod newSkinMod = null!;
             try
             {
-                newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), true).ConfigureAwait(false);
+                newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), true)
+                    .ConfigureAwait(false);
             }
             catch (Exception exception)
             {
-                _logger?.Error(exception, "Error initializing mod");
+                _logger.LogError(exception, "Error initializing mod");
                 return;
             }
 
 
             if (ModAlreadyAdded(newSkinMod))
-                _logger?.Warning("Created folder {Folder} was already tracked in {characterFolder} mod list", e.Name,
+                _logger.LogWarning("Created folder {Folder} was already tracked in {characterFolder} mod list", e.Name,
                     Character.InternalName);
             else
                 TrackMod(newSkinMod);
@@ -203,7 +203,7 @@ public sealed class CharacterModList : ICharacterModList
 
     private void OnModRenamed(object sender, RenamedEventArgs e)
     {
-        _logger?.Information("Mod {ModName} renamed to {NewName}", e.OldFullPath, e.FullPath);
+        _logger.LogInformation("Mod {ModName} renamed to {NewName}", e.OldFullPath, e.FullPath);
 
         Task.Run(async () =>
         {
@@ -212,12 +212,13 @@ public sealed class CharacterModList : ICharacterModList
                 ISkinMod newSkinMod = null!;
                 try
                 {
-                    newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath)).ConfigureAwait(false);
+                    newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath))
+                        .ConfigureAwait(false);
                     await newSkinMod.Settings.ReadSettingsAsync().ConfigureAwait(false);
                 }
                 catch (Exception exception)
                 {
-                    _logger?.Error(exception, "Error initializing mod");
+                    _logger.LogError(exception, "Error initializing mod");
                     return;
                 }
 
@@ -227,7 +228,7 @@ public sealed class CharacterModList : ICharacterModList
             }
             else
             {
-                _logger?.Warning("Renamed folder {Folder} was not tracked in mod list", e.OldFullPath);
+                _logger.LogWarning("Renamed folder {Folder} was not tracked in mod list", e.OldFullPath);
             }
 
             ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Renamed, e.OldFullPath));
@@ -241,7 +242,7 @@ public sealed class CharacterModList : ICharacterModList
         {
             if (ModAlreadyAdded(mod))
             {
-                _logger?.Warning("Mod {ModName} was already tracked in {CharacterName} modList", mod.Name,
+                _logger.LogWarning("Mod {ModName} was already tracked in {CharacterName} modList", mod.Name,
                     Character.InternalName);
                 return;
             }
@@ -249,7 +250,7 @@ public sealed class CharacterModList : ICharacterModList
             _mods.Add(ModFolderHelpers.FolderHasDisabledPrefix(mod.Name)
                 ? new CharacterSkinEntry(mod, this, false)
                 : new CharacterSkinEntry(mod, this, true));
-            _logger?.Verbose("Tracking {ModName} in {CharacterName} modList", mod.Name, Character.InternalName);
+            _logger.LogTrace("Tracking {ModName} in {CharacterName} modList", mod.Name, Character.InternalName);
             Debug.Assert(_mods.DistinctBy(m => m.Id).Count() == _mods.Count);
         }
     }
@@ -261,14 +262,14 @@ public sealed class CharacterModList : ICharacterModList
         {
             if (!ModAlreadyAdded(mod))
             {
-                _logger?.Warning("Mod {ModName} was not tracked in {CharacterName} modList", mod.Name,
+                _logger.LogWarning("Mod {ModName} was not tracked in {CharacterName} modList", mod.Name,
                     Character.DisplayName);
                 return;
             }
 
             _mods.Remove(_mods.First(m => m.Mod.Equals(mod)));
 
-            _logger?.Verbose("Stopped tracking {ModName} in {CharacterName} modList", mod.Name, Character.InternalName);
+            _logger.LogTrace("Stopped tracking {ModName} in {CharacterName} modList", mod.Name, Character.InternalName);
             Debug.Assert(_mods.DistinctBy(m => m.Id).Count() == _mods.Count);
         }
     }
@@ -277,7 +278,7 @@ public sealed class CharacterModList : ICharacterModList
     {
         try
         {
-            _watcher.EnableRaisingEvents = false;
+            _watcher?.EnableRaisingEvents = false;
 
             var mod = _mods.First(m => m.Id == modId).Mod;
 
@@ -299,7 +300,7 @@ public sealed class CharacterModList : ICharacterModList
         }
         finally
         {
-            _watcher.EnableRaisingEvents = true;
+            _watcher?.EnableRaisingEvents = true;
         }
     }
 
@@ -307,7 +308,7 @@ public sealed class CharacterModList : ICharacterModList
     {
         try
         {
-            _watcher.EnableRaisingEvents = false;
+            _watcher?.EnableRaisingEvents = false;
             var mod = _mods.First(m => m.Id == modId).Mod;
 
             if (!ModAlreadyAdded(mod))
@@ -326,7 +327,7 @@ public sealed class CharacterModList : ICharacterModList
         }
         finally
         {
-            _watcher.EnableRaisingEvents = true;
+            _watcher?.EnableRaisingEvents = true;
         }
     }
 
@@ -430,7 +431,7 @@ public sealed class CharacterModList : ICharacterModList
 
         using var disable = DisableWatcher();
         mod.Delete(moveToRecycleBin);
-        _logger?.Information("{Operation} mod {ModName} from {CharacterName} modList",
+        _logger.LogInformation("{Operation} mod {ModName} from {CharacterName} modList",
             moveToRecycleBin ? "Recycled" : "Deleted", mod.Name, Character.InternalName);
     }
 

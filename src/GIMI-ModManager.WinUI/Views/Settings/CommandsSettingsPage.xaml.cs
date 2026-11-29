@@ -8,7 +8,8 @@ namespace GIMI_ModManager.WinUI.Views.Settings;
 
 public sealed partial class CommandsSettingsPage : Page
 {
-    public CommandsSettingsViewModel ViewModel { get; } = App.GetService<CommandsSettingsViewModel>();
+    [Inject]
+    public partial CommandsSettingsViewModel ViewModel { get; }
 
     public CommandsSettingsPage()
     {

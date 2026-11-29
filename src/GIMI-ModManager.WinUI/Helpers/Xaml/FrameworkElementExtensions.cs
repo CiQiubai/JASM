@@ -1,6 +1,6 @@
-﻿using System.Diagnostics;
-using CommunityToolkit.WinUI.UI.Controls;
+﻿using CommunityToolkit.WinUI.UI.Controls;
 using Microsoft.UI.Xaml;
+using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.Helpers.Xaml;
 
@@ -25,7 +25,7 @@ public static class FrameworkElementExtensions
             {
                 element.Loaded -= OnLoaded;
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 // ignored
             }
@@ -43,21 +43,6 @@ public static class FrameworkElementExtensions
     }
 
     private const int PollingTime = 100;
-
-    public static async Task AwaitItemsSourceLoaded(this DataGrid dataGrid, TimeSpan timeout)
-    {
-        if (dataGrid.ItemsSource is not null)
-            return;
-
-        var startTime = DateTime.Now;
-
-        do
-        {
-            await Task.Delay(PollingTime);
-            if (startTime.Add(timeout) > DateTime.Now)
-                return;
-        } while (dataGrid.ItemsSource is null);
-    }
 
     public static async Task AwaitItemsSourceLoaded(this DataGrid dataGrid, CancellationToken cancellationToken)
     {

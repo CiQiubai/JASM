@@ -1,26 +1,30 @@
-﻿using System.Diagnostics;
-using System.IO.Pipes;
-using System.Security.Principal;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
+using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
-using Serilog;
+using System.Diagnostics;
+using System.IO.Pipes;
+using System.Security.Principal;
 
 namespace GIMI_ModManager.WinUI.Services;
 
 public partial class ElevatorService : ObservableRecipient
 {
+    [Inject]
+    public partial ILogger<ElevatorService> Logger { get; set; }
+
     private readonly ISkinManagerService _skinManagerService;
     public const string ElevatorPipeName = "MyPipess";
     public const string ElevatorProcessName = "Elevator.exe";
-    private readonly ILogger _logger;
     private Task? _refreshTask;
-    private readonly object _refreshLock = new();
+    private readonly Lock _refreshLock = new();
 
-    [ObservableProperty] public partial ElevatorStatus ElevatorStatus { get; set; } = ElevatorStatus.NotRunning;
-    [ObservableProperty] public partial bool CanStartElevator { get; set; }
+    [ObservableProperty]
+    public partial ElevatorStatus ElevatorStatus { get; set; } = ElevatorStatus.NotRunning;
+    [ObservableProperty]
+    public partial bool CanStartElevator { get; set; }
     private Process? _elevatorProcess;
 
     public string? ErrorMessage { get; private set; }
@@ -29,26 +33,26 @@ public partial class ElevatorService : ObservableRecipient
 
     private bool _isInitialized;
 
-    public ElevatorService(ILogger logger, ISkinManagerService skinManagerService)
+    public ElevatorService(ISkinManagerService skinManagerService)
     {
         _skinManagerService = skinManagerService;
-        _logger = logger.ForContext<ElevatorService>();
     }
 
     public void Initialize()
     {
-        if (_isInitialized) throw new InvalidOperationException("ElevatorService is already initialized");
-        _logger.Debug("Initializing ElevatorService");
+        if (_isInitialized)
+            throw new InvalidOperationException("ElevatorService is already initialized");
+        Logger.LogDebug("Initializing ElevatorService");
         var elevatorPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ElevatorProcessName);
         if (Path.Exists(elevatorPath))
         {
-            _logger.Debug(ElevatorProcessName + " found at: " + elevatorPath);
+            Logger.LogDebug(ElevatorProcessName + " found at: " + elevatorPath);
             App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = true);
             _isInitialized = true;
             return;
         }
 
-        _logger.Warning("Elevator.exe not found");
+        Logger.LogWarning("Elevator.exe not found");
         ErrorMessage = "Elevator.exe not found";
         ElevatorStatus = ElevatorStatus.InitializingFailed;
         App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = false);
@@ -58,7 +62,7 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_elevatorProcess is { HasExited: false })
         {
-            _logger.Information("Elevator.exe is already running");
+            Logger.LogInformation("Elevator.exe is already running");
             return false;
         }
 
@@ -78,7 +82,7 @@ public partial class ElevatorService : ObservableRecipient
         {
             App.MainWindow.DispatcherQueue.TryEnqueue(() => ElevatorStatus = ElevatorStatus.InitializingFailed);
             ErrorMessage = "Failed to start Elevator.exe";
-            _logger.Error("Failed to start Elevator.exe");
+            Logger.LogError("Failed to start Elevator.exe");
             return false;
         }
 
@@ -92,12 +96,13 @@ public partial class ElevatorService : ObservableRecipient
                 ElevatorStatus = ElevatorStatus.NotRunning;
                 CanStartElevator = true;
             });
-            _logger.Information("Elevator.exe exited with exit code: {ExitCode}", _elevatorProcess.ExitCode);
+            Logger.LogInformation("Elevator.exe exited with exit code: {ExitCode}", _elevatorProcess.ExitCode);
         };
 
         App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = false);
 
-        if (_exitHandlerRegistered) return true;
+        if (_exitHandlerRegistered)
+            return true;
 
 
         App.MainWindow.Closed += MainWindowExitHandler;
@@ -110,9 +115,9 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_elevatorProcess is { HasExited: false })
         {
-            _logger.Information("Killing Elevator.exe");
+            Logger.LogInformation("Killing Elevator.exe");
             _elevatorProcess.Kill();
-            _logger.Debug("Elevator.exe killed");
+            Logger.LogDebug("Elevator.exe killed");
         }
     }
 
@@ -120,7 +125,7 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_elevatorProcess is null || _elevatorProcess.HasExited)
         {
-            _logger.Debug("Elevator.exe is not running");
+            Logger.LogDebug("Elevator.exe is not running");
             return Task.CompletedTask;
         }
 
@@ -201,11 +206,11 @@ public partial class ElevatorService : ObservableRecipient
             await using var pipeClient = new NamedPipeClientStream(".", ElevatorPipeName, PipeDirection.Out);
             await pipeClient.ConnectAsync(TimeSpan.FromSeconds(5), default);
             await using var writer = new StreamWriter(pipeClient);
-            _logger.Debug("Sending command: {Command}", nameof(InternalRefreshGenshinMods));
+            Logger.LogDebug("Sending command: {Command}", nameof(InternalRefreshGenshinMods));
             await writer.WriteLineAsync("0");
             await writer.FlushAsync();
-            _logger.Debug("Done");
-            App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+            Logger.LogDebug("Done");
+            await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
             {
                 await Task.Delay(500);
                 App.MainWindow.SetForegroundWindow();
@@ -214,7 +219,7 @@ public partial class ElevatorService : ObservableRecipient
         }
         catch (TimeoutException e)
         {
-            _logger.Error(e, "Failed to Refresh Genshin Mods");
+            Logger.LogError(e, "Failed to Refresh Genshin Mods");
         }
     }
 

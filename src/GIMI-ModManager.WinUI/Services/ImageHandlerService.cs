@@ -1,9 +1,9 @@
-﻿using Windows.ApplicationModel.DataTransfer;
+﻿using GIMI_ModManager.Core.Helpers;
+using Microsoft.UI.Xaml;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
-using GIMI_ModManager.Core.Helpers;
-using Microsoft.UI.Xaml;
 
 namespace GIMI_ModManager.WinUI.Services;
 
@@ -11,7 +11,7 @@ public class ImageHandlerService
 {
     private readonly string _tmpFolder = Path.Combine(App.TMP_DIR, "Images");
 
-    public readonly Uri PlaceholderImageUri = StaticPlaceholderImageUri;
+    public Uri PlaceholderImageUri => StaticPlaceholderImageUri;
 
     public static Uri StaticPlaceholderImageUri { get; } = new(Path.Combine(App.ASSET_DIR, "ModPanePlaceholder.webp"));
 
@@ -22,7 +22,7 @@ public class ImageHandlerService
         _httpClientFactory = httpClientFactory;
     }
 
-    public string PlaceholderImagePath => PlaceholderImageUri.LocalPath;
+    public string PlaceholderImagePath => StaticPlaceholderImageUri.LocalPath;
 
     public async Task<IStorageFile?> PickImageAsync(bool copyToTmpFolder = true, Window? window = null)
     {
@@ -38,7 +38,8 @@ public class ImageHandlerService
 
         var file = await filePicker.PickSingleFileAsync();
 
-        if (file == null) return null;
+        if (file == null)
+            return null;
 
         if (copyToTmpFolder)
             file = await CopyImageToTmpFolder(file);
@@ -185,7 +186,8 @@ public class ImageHandlerService
     {
         var tmpFolder = new DirectoryInfo(_tmpFolder);
 
-        if (!tmpFolder.Exists) tmpFolder.Create();
+        if (!tmpFolder.Exists)
+            tmpFolder.Create();
 
         var tmpFile = Path.Combine(tmpFolder.FullName,
             $"STREAM_DOWNLOAD_{Guid.NewGuid():N}{extensionWithDot}");
@@ -200,10 +202,12 @@ public class ImageHandlerService
     {
         var tmpFolder = new DirectoryInfo(_tmpFolder);
 
-        if (!tmpFolder.Exists) tmpFolder.Create();
+        if (!tmpFolder.Exists)
+            tmpFolder.Create();
 
         var tmpFile = new FileInfo(Path.Combine(tmpFolder.FullName, file.Name));
-        if (tmpFile.Exists) tmpFile.Delete();
+        if (tmpFile.Exists)
+            tmpFile.Delete();
 
         var tmpImage = await file.CopyAsync(await StorageFolder.GetFolderFromPathAsync(tmpFolder.FullName));
         var extension = tmpImage.FileType;

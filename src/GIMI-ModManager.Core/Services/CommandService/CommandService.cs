@@ -1,16 +1,17 @@
-﻿using System.Collections.Concurrent;
+﻿using GIMI_ModManager.Core.Services.CommandService.JsonModels;
+using GIMI_ModManager.Core.Services.CommandService.Models;
+using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
-using GIMI_ModManager.Core.Services.CommandService.JsonModels;
-using GIMI_ModManager.Core.Services.CommandService.Models;
-using Serilog;
 using static GIMI_ModManager.Core.Services.CommandService.RunningCommandChangedEventArgs;
 
 namespace GIMI_ModManager.Core.Services.CommandService;
 
-public sealed class CommandService(ILogger logger)
+public sealed class CommandService
 {
-    private readonly ILogger _logger = logger.ForContext<CommandService>();
+    private static readonly ILogger<CommandService> _logger =
+        AppContext.GetRequiredService<ILogger<CommandService>>();
 
     private List<CommandDefinition> _commands = new();
 
@@ -25,7 +26,7 @@ public sealed class CommandService(ILogger logger)
 
     public bool IsInitialized { get; private set; }
 
-    public event EventHandler<RunningCommandChangedEventArgs> RunningCommandsChanged;
+    public event EventHandler<RunningCommandChangedEventArgs>? RunningCommandsChanged;
 
     public async Task InitializeAsync(string appDataDirectoryPath)
     {
@@ -54,7 +55,7 @@ public sealed class CommandService(ILogger logger)
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to read command root json. Creating new one");
+                _logger.LogError(e, "Failed to read command root json. Creating new one");
                 File.Move(_jsonCommandFilePath, _jsonCommandFilePath + ".invalid", overwrite: true);
                 await File.WriteAllTextAsync(_jsonCommandFilePath,
                         JsonSerializer.Serialize(new JsonCommandRoot(), _jsonOptions))
@@ -63,7 +64,7 @@ public sealed class CommandService(ILogger logger)
         }
         else
         {
-            _logger.Information("No command root json found, creating new one");
+            _logger.LogInformation("No command root json found, creating new one");
             await File.WriteAllTextAsync(_jsonCommandFilePath,
                     JsonSerializer.Serialize(new JsonCommandRoot(), _jsonOptions))
                 .ConfigureAwait(false);
@@ -220,7 +221,7 @@ public sealed class CommandService(ILogger logger)
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to update command, reverting...");
+            _logger.LogError(e, "Failed to update command, reverting...");
             _commands.Remove(newCommandDefinition);
             _commands.Add(existingCommand);
         }
@@ -231,7 +232,7 @@ public sealed class CommandService(ILogger logger)
         }
         catch (Exception e)
         {
-            _logger.Error(e, "Failed to revert command update");
+            _logger.LogError(e, "Failed to revert command update");
             throw;
         }
 

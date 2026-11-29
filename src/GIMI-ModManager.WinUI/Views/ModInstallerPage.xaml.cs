@@ -1,5 +1,3 @@
-using Windows.Storage;
-using Windows.System;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Services.ModHandling;
@@ -7,13 +5,16 @@ using GIMI_ModManager.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Windows.Storage;
+using Windows.System;
 
 namespace GIMI_ModManager.WinUI.Views;
 
 public sealed partial class ModInstallerPage : Page, IDisposable
 {
     public event EventHandler<CloseRequestedArgs>? CloseRequested;
-    public ModInstallerVM ViewModel { get; } = App.GetService<ModInstallerVM>();
+    [Inject]
+    public partial ModInstallerVM ViewModel { get; }
 
     public ModInstallerPage(ICharacterModList characterModList, DirectoryInfo modToInstall,
         ICharacterSkin? inGameSkin = null, InstallOptions? options = null)
@@ -37,17 +38,22 @@ public sealed partial class ModInstallerPage : Page, IDisposable
 
     private async void RootFolder_DoubleClicked(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (sender is not TreeViewItem treeView) return;
-        if (treeView.DataContext is not RootFolder rootFolder) return;
-        if (!Directory.Exists(rootFolder.Path)) return;
+        if (sender is not TreeViewItem treeView)
+            return;
+        if (treeView.DataContext is not RootFolder rootFolder)
+            return;
+        if (!Directory.Exists(rootFolder.Path))
+            return;
 
         await Launcher.LaunchFolderAsync(await StorageFolder.GetFolderFromPathAsync(rootFolder.Path));
     }
 
     private void FrameworkElement_OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is not TreeViewItem treeView) return;
-        if (treeView.DataContext is not FileSystemItem fileSystemItem) return;
+        if (sender is not TreeViewItem treeView)
+            return;
+        if (treeView.DataContext is not FileSystemItem fileSystemItem)
+            return;
 
         if (fileSystemItem.IsFolder)
             treeView.ContextFlyout = FolderFlyout;
@@ -59,9 +65,12 @@ public sealed partial class ModInstallerPage : Page, IDisposable
 
     private async void FileSystemItem_DoubleClicked(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (sender is not Grid grid) return;
-        if (grid.DataContext is not FileSystemItem fileSystemItem || fileSystemItem.IsFile) return;
-        if (!Directory.Exists(fileSystemItem.Path)) return;
+        if (sender is not Grid grid)
+            return;
+        if (grid.DataContext is not FileSystemItem fileSystemItem || fileSystemItem.IsFile)
+            return;
+        if (!Directory.Exists(fileSystemItem.Path))
+            return;
 
         await Launcher.LaunchFolderAsync(await StorageFolder.GetFolderFromPathAsync(fileSystemItem.Path));
     }
@@ -70,7 +79,8 @@ public sealed partial class ModInstallerPage : Page, IDisposable
     {
         if (e.Key == VirtualKey.Enter)
         {
-            if (sender is not TextBox textBox) return;
+            if (sender is not TextBox textBox)
+                return;
             ViewModel.ModUrl = textBox.Text.Trim();
         }
     }
@@ -83,8 +93,8 @@ public sealed partial class ModInstallerPage : Page, IDisposable
 
 class ExplorerItemTemplateSelector : DataTemplateSelector
 {
-    public DataTemplate RootFolderTemplate { get; set; }
-    public DataTemplate FileSystemItem { get; set; }
+    public DataTemplate RootFolderTemplate { get; set; } = null!;
+    public DataTemplate FileSystemItem { get; set; } = null!;
 
     protected override DataTemplate SelectTemplateCore(object item)
     {
