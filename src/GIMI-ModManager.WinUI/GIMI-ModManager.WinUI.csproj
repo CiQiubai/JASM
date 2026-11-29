@@ -33,8 +33,8 @@
 		<PackageReference Include="CommunityToolkit.WinUI.Converters" Version="8.2.251219" />
 		<!-- No 8.x port exists for DataGrid; this package only depends on the Windows App SDK, so it can stay on 7.1.2 alone -->
 		<PackageReference Include="CommunityToolkit.WinUI.UI.Controls.DataGrid" Version="7.1.2" />
+		<PackageReference Include="ErrorOr" Version="2.1.1" />
 		<PackageReference Include="FluentValidation" Version="12.2.0" />
-		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
@@ -53,7 +53,6 @@
 		<PackageReference Include="Serilog.Extensions.Hosting" Version="11.0.0" />
 		<PackageReference Include="Serilog.Settings.Configuration" Version="11.0.0" />
 		<PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
-		<PackageReference Include="Serilog.Sinks.EventLog" Version="4.0.0" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
 		<PackageReference Include="WindowsDisplayAPI" Version="1.3.0.13" />
 		<PackageReference Include="WinUI3Localizer" Version="2.3.0" />

@@ -27,10 +27,8 @@
 		</AssemblyAttribute>
 	</ItemGroup>
   <ItemGroup>
-    <PackageReference Include="ErrorOr" Version="2.1.1" />
     <PackageReference Include="FuzzySharp" Version="2.0.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="OneOf" Version="3.0.271" />
     <PackageReference Include="Polly" Version="8.9.1" />
