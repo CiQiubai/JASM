@@ -308,6 +308,11 @@
                             Content="Reorganize Mods" />
                         <Button
                             Margin="40,0,0,0"
+                            Command="{x:Bind ViewModel.RefreshModsCommand}"
+                            Content="Refresh Mods"
+                            ToolTipService.ToolTip="Rescan the Mods folder and reload all mod metadata from disk. Does not move any folders." />
+                        <Button
+                            Margin="40,0,0,0"
                             Command="{x:Bind ViewModel.ShowCleanModsFolderDialogCommand}"
                             Content="Clean Mods folder" />
 

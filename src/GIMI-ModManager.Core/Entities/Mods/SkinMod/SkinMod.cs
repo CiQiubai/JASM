@@ -1,5 +1,6 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Helpers;
+using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.Core.Entities.Mods.SkinMod;
 
@@ -37,24 +38,27 @@ public class SkinMod : Mod, ISkinMod
     }
 
 
-    public static Task<ISkinMod> CreateModAsync(string fullPath, bool forceGenerateNewId = false)
+    public static Task<ISkinMod> CreateModAsync(string fullPath, bool forceGenerateNewId = false,
+        ILoggerFactory? loggerFactory = null)
     {
         if (!Path.IsPathFullyQualified(fullPath))
             throw new ArgumentException("Path must be absolute.", nameof(fullPath));
 
         var modDirectory = new DirectoryInfo(fullPath);
 
-        return CreateModAsync(modDirectory, forceGenerateNewId);
+        return CreateModAsync(modDirectory, forceGenerateNewId, loggerFactory);
     }
 
-    public static async Task<ISkinMod> CreateModAsync(DirectoryInfo modFolder, bool forceGenerateNewId = false)
+    public static async Task<ISkinMod> CreateModAsync(DirectoryInfo modFolder, bool forceGenerateNewId = false,
+        ILoggerFactory? loggerFactory = null)
     {
         if (!modFolder.Exists)
             throw new DirectoryNotFoundException($"Directory not found at path: {modFolder.FullName}");
 
 
         var skinMod = new SkinMod(modFolder);
-        skinMod.Settings = new SkinModSettingsManager(skinMod);
+        skinMod.Settings = new SkinModSettingsManager(skinMod,
+            loggerFactory?.CreateLogger<SkinModSettingsManager>());
 
         skinMod.Id = await skinMod.Settings.InitializeAsync().ConfigureAwait(false);
 

@@ -1,6 +1,4 @@
-﻿using GIMI_ModManager.WinUI.Contracts.Services;
-using GIMI_ModManager.WinUI.Models.Settings;
-using GIMI_ModManager.WinUI.Services;
+﻿using GIMI_ModManager.WinUI.Models.Settings;
 
 namespace GIMI_ModManager.WinUI.Helpers;
 

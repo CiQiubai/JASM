@@ -1,12 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using FluentValidation;
+using GIMI_ModManager.WinUI.Validators;
 using Microsoft.UI.Xaml.Controls;
 using System.Collections.ObjectModel;
 using Windows.Storage.Pickers;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SubVms;
 
-public partial class PathPicker : ObservableRecipient
+public partial class PathPicker : ObservableRecipient, IPathValidatable
 {
     [ObservableProperty]
     public partial string? Path { get; set; } = null;
@@ -18,9 +19,9 @@ public partial class PathPicker : ObservableRecipient
 
     public ObservableCollection<InfoMessage> ValidationMessages { get; } = new();
 
-    private readonly List<AbstractValidator<PathPicker>> _validators = new();
+    private readonly List<AbstractValidator<IPathValidatable>> _validators = new();
 
-    public ReadOnlyCollection<AbstractValidator<PathPicker>> Validators => _validators.AsReadOnly();
+    public ReadOnlyCollection<AbstractValidator<IPathValidatable>> Validators => _validators.AsReadOnly();
 
     public event EventHandler? IsValidChanged;
 
@@ -29,17 +30,17 @@ public partial class PathPicker : ObservableRecipient
         IsValidChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public PathPicker(params AbstractValidator<PathPicker>[] validators)
+    public PathPicker(params AbstractValidator<IPathValidatable>[] validators)
     {
         _validators.AddRange(validators);
     }
 
-    public PathPicker(IEnumerable<AbstractValidator<PathPicker>> validators)
+    public PathPicker(IEnumerable<AbstractValidator<IPathValidatable>> validators)
     {
         _validators.AddRange(validators);
     }
 
-    public void SetValidators(IEnumerable<AbstractValidator<PathPicker>> validators)
+    public void SetValidators(IEnumerable<AbstractValidator<IPathValidatable>> validators)
     {
         _validators.Clear();
         _validators.AddRange(validators);

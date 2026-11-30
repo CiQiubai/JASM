@@ -6,9 +6,6 @@ namespace GIMI_ModManager.Core.GamesService;
 
 internal static class MapperHelpers
 {
-    private static readonly ILogger _logger =
-        AppContext.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(MapperHelpers).FullName!);
-
     private static Uri? CombinePaths(string path1, string path2)
     {
         var imagePath = Path.Combine(path1, path2);
@@ -20,7 +17,7 @@ internal static class MapperHelpers
     }
 
     internal static Uri? GetImageUri(InternalName internalName, string? imageFolderPath,
-        ICategory? category = null, string? jsonImageFileName = null)
+        ICategory? category = null, string? jsonImageFileName = null, ILogger? logger = null)
     {
         if (string.IsNullOrWhiteSpace(imageFolderPath))
             return null;
@@ -53,7 +50,7 @@ internal static class MapperHelpers
             return imageUri;
         }
 
-        _logger.LogWarning("Image for {InternalName} not found at {ImageUri}", internalName, imageUri);
+        logger?.LogWarning("Image for {InternalName} not found at {ImageUri}", internalName, imageUri);
 
         return null;
     }

@@ -1,5 +1,4 @@
 ﻿using GIMI_ModManager.Core.Entities;
-using GIMI_ModManager.Core.GamesService.Interfaces;
 
 namespace GIMI_ModManager.Core.Contracts.Entities;
 

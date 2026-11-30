@@ -143,7 +143,7 @@ public class JsonSerializationTests : IDisposable
 
     private async Task<IGameService> InitGameServiceAsync(string? settingsDirectory = null)
     {
-        var gameService = new GameService(new MockLocalizer());
+        var gameService = new GameService(new MockLocalizer(), new MockLoggerFactory());
 
         await gameService.InitializeAsync(new InitializationOptions
         {

@@ -13,10 +13,13 @@ using System.Text.Json;
 namespace GIMI_ModManager.Core.Services.ModPresetService;
 
 public sealed class ModPresetService(
-    ISkinManagerService skinManagerService) : IDisposable
+    ISkinManagerService skinManagerService,
+    ILogger<ModPresetService> logger,
+    TimeProvider? timeProvider = null) : IDisposable
 {
-    private static readonly ILogger<ModPresetService> _logger =
-        AppContext.GetRequiredService<ILogger<ModPresetService>>();
+    private readonly ILogger<ModPresetService> _logger = logger;
+
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
     private readonly ISkinManagerService _skinManagerService = skinManagerService;
 
@@ -206,7 +209,7 @@ public sealed class ModPresetService(
         var updatedModEntry = ModPresetEntry.FromSkinMod(newMod, newModSettings);
 
 
-        updatedModEntry.AddedAt = DateTime.Now;
+        updatedModEntry.AddedAt = _timeProvider.GetLocalNow().DateTime;
         if (oldModPreferences is not null)
             updatedModEntry.UpdatePreferences(oldModPreferences);
 

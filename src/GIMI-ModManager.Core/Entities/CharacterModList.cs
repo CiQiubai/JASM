@@ -1,6 +1,5 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Entities.Mods.SkinMod;
-using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
@@ -10,8 +9,8 @@ namespace GIMI_ModManager.Core.Entities;
 
 public sealed class CharacterModList : ICharacterModList
 {
-    private static readonly ILogger<CharacterModList> _logger =
-        AppContext.GetRequiredService<ILogger<CharacterModList>>();
+    private readonly ILogger<CharacterModList> _logger;
+    private readonly ILoggerFactory _loggerFactory;
 
     public IReadOnlyCollection<CharacterSkinEntry> Mods
     {
@@ -49,13 +48,15 @@ public sealed class CharacterModList : ICharacterModList
         return modFolderExists;
     }
 
-    internal CharacterModList(IModdableObject character, string absPath)
+    internal CharacterModList(IModdableObject character, string absPath, ILoggerFactory loggerFactory)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(absPath);
 
         Character = character;
         AbsModsFolderPath = absPath;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<CharacterModList>();
 
         _selfWatcher = new FileSystemWatcher(Directory.GetParent(absPath)!.FullName);
         _selfWatcher.NotifyFilter = NotifyFilters.DirectoryName;
@@ -182,7 +183,7 @@ public sealed class CharacterModList : ICharacterModList
             ISkinMod newSkinMod = null!;
             try
             {
-                newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), true)
+                newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), true, _loggerFactory)
                     .ConfigureAwait(false);
             }
             catch (Exception exception)
@@ -212,7 +213,7 @@ public sealed class CharacterModList : ICharacterModList
                 ISkinMod newSkinMod = null!;
                 try
                 {
-                    newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath))
+                    newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), false, _loggerFactory)
                         .ConfigureAwait(false);
                     await newSkinMod.Settings.ReadSettingsAsync().ConfigureAwait(false);
                 }

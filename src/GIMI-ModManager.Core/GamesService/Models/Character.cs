@@ -2,6 +2,7 @@
 using GIMI_ModManager.Core.GamesService.JsonModels;
 using GIMI_ModManager.Core.Helpers;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics;
 
 namespace GIMI_ModManager.Core.GamesService.Models;
@@ -274,14 +275,14 @@ internal sealed class CharacterBuilder
     private readonly string? _image;
     private readonly JsonCharacterSkin[]? _jsonCharacterSkins;
 
-    private static readonly ILogger<CharacterBuilder> _logger =
-        AppContext.GetRequiredService<ILogger<CharacterBuilder>>();
+    private readonly ILogger<CharacterBuilder> _logger;
 
     private bool _regionSet;
     private bool _classSet;
     private bool _elementSet;
 
-    public CharacterBuilder(Character character, JsonCharacter jsonCharacter)
+    public CharacterBuilder(Character character, JsonCharacter jsonCharacter,
+        ILogger<CharacterBuilder>? logger = null)
     {
         _character = character;
         _regions = jsonCharacter.Region;
@@ -289,6 +290,7 @@ internal sealed class CharacterBuilder
         _element = jsonCharacter.Element;
         _image = jsonCharacter.Image;
         _jsonCharacterSkins = jsonCharacter.InGameSkins;
+        _logger = logger ?? NullLogger<CharacterBuilder>.Instance;
     }
 
     public CharacterBuilder SetRegion(IReadOnlyCollection<IRegion> regions)

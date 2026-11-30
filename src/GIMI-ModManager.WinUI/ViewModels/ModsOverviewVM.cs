@@ -199,7 +199,7 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
         {
             var modObjects = GameService.GetModdableObjects(category);
             var categoryNode = new CategoryNode(category,
-                SkinManagerService.GetCategoryFolderPath(category).FullName);
+                SkinManagerService.GetCategoryFolderPath(category.InternalName).FullName);
 
             foreach (var moddableObject in modObjects)
             {

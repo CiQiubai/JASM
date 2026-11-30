@@ -1,10 +1,6 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Entities;
-using GIMI_ModManager.Core.GamesService;
-using GIMI_ModManager.Core.GamesService.Interfaces;
-using GIMI_ModManager.Core.GamesService.Models;
-using GIMI_ModManager.Core.Services;
 
 namespace GIMI_ModManager.Core.Contracts.Services;
 
@@ -15,7 +11,7 @@ public interface ISkinManagerService : IDisposable
     public string ThreeMigotoRootfolder { get; }
     public IReadOnlyCollection<ICharacterModList> CharacterModLists { get; }
     bool IsInitialized { get; }
-    public DirectoryInfo GetCategoryFolderPath(ICategory category);
+    public DirectoryInfo GetCategoryFolderPath(InternalName categoryInternalName);
     public ICharacterModList GetCharacterModList(string internalName);
     public ICharacterModList GetCharacterModList(IModdableObject character);
     public ICharacterModList? GetCharacterModListOrDefault(string internalName);
@@ -84,49 +80,4 @@ public interface ISkinManagerService : IDisposable
     public ICollection<DirectoryInfo> CleanCharacterFolders();
 
     public IList<CharacterSkinEntry> GetAllMods(GetOptions getOptions = GetOptions.All);
-}
-
-public enum SetModStatus
-{
-    KeepCurrent,
-    EnableAllMods,
-    DisableAllMods
-}
-
-public readonly struct RefreshResult
-{
-    public RefreshResult(IReadOnlyCollection<string> modsUntracked, IReadOnlyCollection<ISkinMod> modsTracked,
-        IReadOnlyCollection<DuplicateMods> modsDuplicate, IReadOnlyCollection<string> errors)
-    {
-        ModsUntracked = modsUntracked;
-        ModsTracked = modsTracked;
-        ModsDuplicate = modsDuplicate;
-        Errors = errors;
-    }
-
-    public IReadOnlyCollection<string> ModsUntracked { get; }
-    public IReadOnlyCollection<ISkinMod> ModsTracked { get; }
-
-    public IReadOnlyCollection<string> Errors { get; }
-
-    public IReadOnlyCollection<DuplicateMods> ModsDuplicate { get; }
-
-    public readonly struct DuplicateMods
-    {
-        public DuplicateMods(string existingFolderName, string renamedFolderName)
-        {
-            ExistingFolderName = existingFolderName;
-            RenamedFolderName = renamedFolderName;
-        }
-
-        public string ExistingFolderName { get; }
-        public string RenamedFolderName { get; }
-    }
-}
-
-public enum GetOptions
-{
-    All,
-    Enabled,
-    Disabled
 }

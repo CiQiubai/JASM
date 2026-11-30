@@ -405,6 +405,40 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         }
     }
 
+    /// <summary>
+    /// Forces a full rescan of every character mod folder and re-reads every mod's settings file from disk.
+    /// This is the non-destructive counterpart to <see cref="ReorganizeModsAsync"/>: it never moves folders,
+    /// it only discards the in-memory mod index and rebuilds it from the file system.
+    /// </summary>
+    [RelayCommand]
+    private async Task RefreshModsAsync()
+    {
+        NavigationViewService.IsEnabled = false;
+
+        try
+        {
+            var result = await Task.Run(() => SkinManagerService.RefreshModsAsync());
+
+            var message = $"{result.ModsTracked.Count} new mod(s) found, {result.ModsUntracked.Count} no longer present.";
+
+            if (result.ModsDuplicate.Any())
+                message += $"\n{result.ModsDuplicate.Count} duplicate folder(s) were renamed.";
+
+            if (result.Errors.Any())
+                message += $"\n{result.Errors.Count} folder(s) could not be read. See logs for details.";
+
+            NotificationManager.ShowNotification("Mods refreshed", message, TimeSpan.FromSeconds(5));
+
+            Logger.LogInformation(
+                "Manual mod refresh: {Tracked} tracked, {Untracked} untracked, {Duplicate} duplicates, {Errors} errors",
+                result.ModsTracked.Count, result.ModsUntracked.Count, result.ModsDuplicate.Count, result.Errors.Count);
+        }
+        finally
+        {
+            NavigationViewService.IsEnabled = true;
+        }
+    }
+
 
     private async Task RestartAppAsync(int delay = 2)
     {

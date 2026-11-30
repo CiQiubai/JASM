@@ -12,14 +12,14 @@ namespace GIMI_ModManager.Core.Services;
 /// </summary>
 public class ModCrawlerService
 {
-    private static readonly ILogger<ModCrawlerService> _logger =
-        AppContext.GetRequiredService<ILogger<ModCrawlerService>>();
+    private readonly ILogger<ModCrawlerService> _logger;
 
     private readonly IGameService _gameService;
 
-    public ModCrawlerService(IGameService gameService)
+    public ModCrawlerService(IGameService gameService, ILogger<ModCrawlerService> logger)
     {
         _gameService = gameService;
+        _logger = logger;
     }
 
 

@@ -2,7 +2,6 @@
 using GIMI_ModManager.Core.Services.GameBanana.ApiModels;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 
 namespace GIMI_ModManager.Core.Services.GameBanana;
@@ -12,15 +11,13 @@ namespace GIMI_ModManager.Core.Services.GameBanana;
 /// </summary>
 public sealed class GameBananaCoreService(
     IServiceProvider serviceProvider,
-    ModArchiveRepository modArchiveRepository)
+    ModArchiveRepository modArchiveRepository,
+    TimeProvider? timeProvider = null)
 {
-    private static readonly ILogger<GameBananaCoreService> _logger =
-        AppContext.GetRequiredService<ILogger<GameBananaCoreService>>();
-
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly ModArchiveRepository _modArchiveRepository = modArchiveRepository;
 
-    private readonly ApiGameBananaCache _cache = new(cacheDuration: TimeSpan.FromMinutes(10));
+    private readonly ApiGameBananaCache _cache = new(TimeSpan.FromMinutes(10), timeProvider ?? TimeProvider.System);
     private readonly ConcurrentDictionary<Uri, DownloadHandle> _downloadHandles = new();
 
 

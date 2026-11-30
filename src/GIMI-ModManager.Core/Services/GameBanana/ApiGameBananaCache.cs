@@ -7,6 +7,7 @@ internal sealed class ApiGameBananaCache
     private readonly ConcurrentDictionary<string, CacheEntry<object>> _cache = new();
 
     private readonly TimeSpan _cacheDuration = TimeSpan.FromMinutes(5);
+    private readonly TimeProvider _timeProvider = TimeProvider.System;
 
     internal ApiGameBananaCache()
     {
@@ -15,6 +16,12 @@ internal sealed class ApiGameBananaCache
     internal ApiGameBananaCache(TimeSpan cacheDuration)
     {
         _cacheDuration = cacheDuration;
+    }
+
+    internal ApiGameBananaCache(TimeSpan cacheDuration, TimeProvider timeProvider)
+    {
+        _cacheDuration = cacheDuration;
+        _timeProvider = timeProvider;
     }
 
     public T? Get<T>(string key) where T : class
@@ -52,7 +59,7 @@ internal sealed class ApiGameBananaCache
         ClearExpiredEntries();
         key = CreateKey(key, typeof(T));
 
-        _cache[key] = new CacheEntry<object>(value, cacheDuration ?? _cacheDuration);
+        _cache[key] = new CacheEntry<object>(value, cacheDuration ?? _cacheDuration, _timeProvider);
     }
 
 
@@ -78,16 +85,19 @@ internal sealed class ApiGameBananaCache
 internal sealed class CacheEntry<T>
 {
     public T Value { get; }
-    public DateTime Creation { get; }
-    public DateTime Expiration => Creation.Add(CacheDuration);
-    public bool IsExpired => DateTime.Now > Expiration;
+    public DateTimeOffset Creation { get; }
+    public DateTimeOffset Expiration => Creation.Add(CacheDuration);
+    public bool IsExpired => _timeProvider.GetUtcNow() > Expiration;
 
     public TimeSpan CacheDuration { get; }
 
-    public CacheEntry(T value, TimeSpan cacheDuration)
+    private readonly TimeProvider _timeProvider;
+
+    public CacheEntry(T value, TimeSpan cacheDuration, TimeProvider? timeProvider = null)
     {
+        _timeProvider = timeProvider ?? TimeProvider.System;
         Value = value;
-        Creation = DateTime.Now;
+        Creation = _timeProvider.GetUtcNow();
         CacheDuration = cacheDuration;
     }
 }

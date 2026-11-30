@@ -8,20 +8,22 @@ using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Results;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
+using GIMI_ModManager.Core.Entities.Mods;
 using GIMI_ModManager.Core.Entities.Mods.SkinMod;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.Helpers;
 using Microsoft.Extensions.Logging;
-using static GIMI_ModManager.Core.Contracts.Services.RefreshResult;
+using static GIMI_ModManager.Core.Contracts.Results.RefreshResult;
 
 namespace GIMI_ModManager.Core.Services;
 
 public sealed class SkinManagerService : ISkinManagerService
 {
-    private static readonly ILogger<SkinManagerService> _logger =
-        AppContext.GetRequiredService<ILogger<SkinManagerService>>();
+    private readonly ILogger<SkinManagerService> _logger;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly TimeProvider _timeProvider;
 
     private readonly IGameService _gameService;
     private readonly ModCrawlerService _modCrawlerService;
@@ -51,10 +53,17 @@ public sealed class SkinManagerService : ISkinManagerService
     private readonly Lock _modListLock = new();
     public bool IsInitialized { get; private set; }
 
-    public SkinManagerService(IGameService gameService, ModCrawlerService modCrawlerService)
+    public SkinManagerService(
+        IGameService gameService,
+        ModCrawlerService modCrawlerService,
+        ILoggerFactory loggerFactory,
+        TimeProvider? timeProvider = null)
     {
         _gameService = gameService;
         _modCrawlerService = modCrawlerService;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<SkinManagerService>();
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public string UnloadedModsFolderPath => _unloadedModsFolder.FullName;
@@ -88,7 +97,8 @@ public sealed class SkinManagerService : ISkinManagerService
         {
             var modObjectFolder = new DirectoryInfo(GetCharacterModFolderPath(modObject));
 
-            var characterModList = new CharacterModList(modObject, modObjectFolder.FullName);
+            var characterModList =
+                new CharacterModList(modObject, modObjectFolder.FullName, _loggerFactory);
             AddNewModList(characterModList);
 
             if (!modObjectFolder.Exists)
@@ -105,7 +115,8 @@ public sealed class SkinManagerService : ISkinManagerService
 
                     if (!modsFound.TryAdd(mod.Id, mod))
                     {
-                        mod = await SkinMod.CreateModAsync(modFolder.FullName, true).ConfigureAwait(false);
+                        mod = await SkinMod.CreateModAsync(modFolder.FullName, true, _loggerFactory)
+                            .ConfigureAwait(false);
 
 
                         // If this fails, the mod will be skipped, very unlikely that a duplicate ID will be generated
@@ -131,7 +142,7 @@ public sealed class SkinManagerService : ISkinManagerService
     {
         try
         {
-            return await SkinMod.CreateModAsync(modFolder.FullName).ConfigureAwait(false);
+            return await SkinMod.CreateModAsync(modFolder.FullName, false, _loggerFactory).ConfigureAwait(false);
         }
         catch (JsonException e)
         {
@@ -149,7 +160,7 @@ public sealed class SkinManagerService : ISkinManagerService
             invalidJasmConfigFile.MoveTo(Path.Combine(modFolder.FullName,
                 invalidJasmConfigFile.Name + ".invalid"));
 
-            return await SkinMod.CreateModAsync(modFolder.FullName).ConfigureAwait(false);
+            return await SkinMod.CreateModAsync(modFolder.FullName, false, _loggerFactory).ConfigureAwait(false);
         }
     }
 
@@ -242,14 +253,14 @@ public sealed class SkinManagerService : ISkinManagerService
 
                 try
                 {
-                    var newMod = await SkinMod.CreateModAsync(modDirectory.FullName)
+                    var newMod = await SkinMod.CreateModAsync(modDirectory.FullName, false, _loggerFactory)
                         .ConfigureAwait(false);
 
                     if (GetModById(newMod.Id) is not null)
                     {
                         _logger.LogDebug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
                             newMod.Name);
-                        newMod = await SkinMod.CreateModAsync(modDirectory.FullName, true)
+                        newMod = await SkinMod.CreateModAsync(modDirectory.FullName, true, _loggerFactory)
                             .ConfigureAwait(false);
                     }
 
@@ -368,7 +379,8 @@ public sealed class SkinManagerService : ISkinManagerService
 
     public Task EnableModListAsync(IModdableObject moddableObject)
     {
-        var modList = new CharacterModList(moddableObject, GetCharacterModFolderPath(moddableObject));
+        var modList = new CharacterModList(moddableObject, GetCharacterModFolderPath(moddableObject),
+            _loggerFactory);
 
         AddNewModList(modList);
 
@@ -428,7 +440,7 @@ public sealed class SkinManagerService : ISkinManagerService
             throw new ArgumentException("Value cannot be an empty collection.", nameof(characterModLists));
         ArgumentNullException.ThrowIfNull(exportPath);
 
-        var exportFolderResultName = $"JASM_MOD_EXPORT_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}";
+        var exportFolderResultName = $"JASM_MOD_EXPORT_{_timeProvider.GetLocalNow():yyyy-MM-dd_HH-mm-ss}";
 
         var exportFolder = new DirectoryInfo(Path.Combine(exportPath, exportFolderResultName));
         exportFolder.Create();
@@ -685,14 +697,14 @@ public sealed class SkinManagerService : ISkinManagerService
 
         foreach (var category in categories)
         {
-            var categoryFolder = GetCategoryFolderPath(category);
+            var categoryFolder = GetCategoryFolderPath(category.InternalName);
             categoryFolder.Create();
         }
     }
 
-    public DirectoryInfo GetCategoryFolderPath(ICategory category)
+    public DirectoryInfo GetCategoryFolderPath(InternalName categoryInternalName)
     {
-        return new DirectoryInfo(Path.Combine(_activeModsFolder.FullName, category.InternalName));
+        return new DirectoryInfo(Path.Combine(_activeModsFolder.FullName, categoryInternalName));
     }
 
 
@@ -784,7 +796,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
                     try
                     {
-                        AddMod(await SkinMod.CreateModAsync(modFolder), existingModList, true);
+                        AddMod(await SkinMod.CreateModAsync(modFolder, false, _loggerFactory), existingModList, true);
                         _logger.LogInformation("Moved mod '{ModName}' to '{CharacterFolder}' mod folder",
                             modFolder.Name, existingModList.Character.InternalName);
                         movedMods++;
@@ -844,12 +856,12 @@ public sealed class SkinManagerService : ISkinManagerService
             ISkinMod? mod = null;
             try
             {
-                mod = await SkinMod.CreateModAsync(folder);
+                mod = await SkinMod.CreateModAsync(folder, false, _loggerFactory);
                 if (GetModById(mod.Id) is not null)
                 {
                     _logger.LogDebug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
                         mod.Name);
-                    mod = await SkinMod.CreateModAsync(folder, true);
+                    mod = await SkinMod.CreateModAsync(folder, true, _loggerFactory);
                 }
             }
             catch (Exception e)
@@ -1097,7 +1109,7 @@ public sealed class SkinManagerService : ISkinManagerService
     {
         while (true)
         {
-            await Task.Delay(1000).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromSeconds(1), _timeProvider).ConfigureAwait(false);
             var mods = _characterModLists.SelectMany(x => x.Mods).Select(x => x.Mod);
             var duplicateIds = mods.GroupBy(x => x.Id).Where(x => x.Count() > 1).ToArray();
 
@@ -1119,18 +1131,4 @@ public sealed class SkinManagerService : ISkinManagerService
 
 public class UserIniChanged : EventArgs
 {
-}
-
-public sealed class ExportProgress : EventArgs
-{
-    public ExportProgress(double progress, string? modName, string operation)
-    {
-        Progress = (int)Math.Round(progress);
-        ModName = modName;
-        Operation = operation;
-    }
-
-    public int Progress { get; }
-    public string? ModName { get; }
-    public string Operation { get; }
 }

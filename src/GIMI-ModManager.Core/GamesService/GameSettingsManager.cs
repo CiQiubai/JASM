@@ -11,8 +11,7 @@ namespace GIMI_ModManager.Core.GamesService;
 
 internal class GameSettingsManager
 {
-    private static readonly ILogger<GameSettingsManager> _logger =
-        AppContext.GetRequiredService<ILogger<GameSettingsManager>>();
+    private readonly ILogger<GameSettingsManager> _logger;
 
     internal string SettingsFilePath { get; }
     private readonly DirectoryInfo _settingsDirectory;
@@ -23,9 +22,10 @@ internal class GameSettingsManager
     private const string GameServiceFileName = "GameService";
     private GameServiceRoot? _settings;
 
-    internal GameSettingsManager(DirectoryInfo settingsDirectory)
+    internal GameSettingsManager(DirectoryInfo settingsDirectory, ILogger<GameSettingsManager> logger)
     {
         _settingsDirectory = settingsDirectory;
+        _logger = logger;
         SettingsFilePath = Path.Combine(settingsDirectory.FullName, GameServiceFileName + ".json");
         _customImageFolder = new DirectoryInfo(Path.Combine(settingsDirectory.FullName, "CustomImages"));
         _customImageFolder.Create();

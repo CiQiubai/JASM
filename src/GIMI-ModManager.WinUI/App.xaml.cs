@@ -72,6 +72,8 @@ public partial class App : Application
 
     public static bool UnhandledExceptionHandled { get; set; }
 
+    private readonly IHost _host;
+
     public App(string[] args)
     {
         InitializeComponent();
@@ -105,6 +107,19 @@ public partial class App : Application
         services.AddTransient<IActivationHandler, FirstTimeStartupActivationHandler>();
 
         // Services
+        // Clock seam: Core services take TimeProvider instead of calling DateTime.Now, which is what
+        // makes retry delays and timestamps controllable from tests.
+        services.AddSingleton(TimeProvider.System);
+
+        // Debug builds get their own settings folder so a dev build never shares state with an
+        // installed copy. The build-configuration switch lives here, in the composition root.
+        var settingsFolderSuffix =
+#if DEBUG
+            "_Debug";
+#else
+            string.Empty;
+#endif
+        services.AddSingleton(new LocalSettingsServiceOptions { FolderSuffix = settingsFolderSuffix });
         services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
         services.AddSingleton<IThemeSelectorService, ThemeSelectorService>();
         services.AddSingleton<INavigationViewService, NavigationViewService>();
@@ -116,6 +131,8 @@ public partial class App : Application
         services.AddSingleton<IWindowManagerService, WindowManagerService>();
         services.AddSingleton<NotificationManager>();
         services.AddSingleton<ModNotificationManager>();
+        services.AddSingleton<IGbModPageWindowFactory, GbModPageWindowFactory>();
+        services.AddSingleton<IModInstallerWindowFactory, ModInstallerWindowFactory>();
         services.AddTransient<ModDragAndDropService>();
         services.AddSingleton<CharacterSkinService>();
 
@@ -215,14 +232,16 @@ public partial class App : Application
                 client.DefaultRequestHeaders.Add("Accept", "application/json");
             })
             .AddHttpMessageHandler<HttpLoggerHandler>()
-            .AddResilienceHandler("JasmDefaultHttpClient", (builder, _) =>
+            .AddResilienceHandler("JasmDefaultHttpClient", (builder, context) =>
             {
+                var httpOptions = context.ServiceProvider.GetRequiredService<IOptions<JasmHttpOptions>>().Value;
+
                 builder.AddRetry(new HttpRetryStrategyOptions
                 {
                     BackoffType = DelayBackoffType.Exponential,
                     UseJitter = true,
-                    MaxRetryAttempts = 3,
-                    Delay = TimeSpan.FromMilliseconds(500)
+                    MaxRetryAttempts = httpOptions.MaxRetryAttempts,
+                    Delay = TimeSpan.FromMilliseconds(httpOptions.RetryDelayMilliseconds)
                 });
             });
 
@@ -271,15 +290,20 @@ public partial class App : Application
         services.AddTransient<CreateCharacterViewModel>();
 
         // Configuration
-        services.Configure<LocalSettingsOptions>(
-            hostBuilder.Configuration.GetSection(nameof(LocalSettingsOptions)));
+        services.AddOptions<JasmHttpOptions>()
+            .Bind(hostBuilder.Configuration.GetSection(JasmHttpOptions.Section))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddSingleton<ModRandomizationService>();
 
-        var ctx = new _AppContext(hostBuilder.Build());
-        ctx.SetCurrentAppContext();
+        _host = hostBuilder.Build();
 
-        InjectServiceLocator.Services = ctx.Services;
+        // The host is never started, so ValidateOnStart would never run on its own.
+        // Reading the value once applies the data-annotation validation eagerly.
+        _ = _host.Services.GetRequiredService<IOptions<JasmHttpOptions>>().Value;
+
+        InjectServiceLocator.Services = _host.Services;
 
         UnhandledException += App_UnhandledException;
     }
@@ -326,7 +350,7 @@ public partial class App : Application
         _errorWindowsOpen++;
         window.CenterOnScreen();
 
-        GIMI_ModManager.Core.AppContext.GetRequiredService<NotificationManager>()
+        _host.Services.GetRequiredService<NotificationManager>()
             .ShowNotification("An error occured!",
                 "JASM may be in an unstable state could crash at any moment. It is suggested to restart the app.",
                 TimeSpan.FromMinutes(60));
@@ -343,22 +367,9 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         Environment.SetEnvironmentVariable("WEBVIEW2_USE_VISUAL_HOSTING_FOR_OWNED_WINDOWS", "1");
-        await GIMI_ModManager.Core.AppContext.GetRequiredService<ILanguageLocalizer>().InitializeAsync();
-        NotImplemented.NotificationManager = GIMI_ModManager.Core.AppContext.GetRequiredService<NotificationManager>();
+        await _host.Services.GetRequiredService<ILanguageLocalizer>().InitializeAsync();
+        NotImplemented.NotificationManager = _host.Services.GetRequiredService<NotificationManager>();
         base.OnLaunched(args);
-        await GIMI_ModManager.Core.AppContext.GetRequiredService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);
-    }
-
-    private class _AppContext : GIMI_ModManager.Core.AppContext
-    {
-        public _AppContext(IHost host) : base(host)
-        {
-
-        }
-
-        public void SetCurrentAppContext()
-        {
-            Initialization(this);
-        }
+        await _host.Services.GetRequiredService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);
     }
 }

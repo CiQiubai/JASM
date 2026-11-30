@@ -1,9 +1,7 @@
 ﻿using FluentValidation;
-using PathPicker = GIMI_ModManager.WinUI.ViewModels.SubVms.PathPicker;
-
 namespace GIMI_ModManager.WinUI.Validators;
 
-public class NotEmpty : AbstractValidator<PathPicker>
+public class NotEmpty : AbstractValidator<IPathValidatable>
 {
     public NotEmpty(bool warning = false)
     {

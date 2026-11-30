@@ -1,9 +1,7 @@
 ﻿using FluentValidation;
-using PathPicker = GIMI_ModManager.WinUI.ViewModels.SubVms.PathPicker;
-
 namespace GIMI_ModManager.WinUI.Validators;
 
-public class FileExists : AbstractValidator<PathPicker>
+public class FileExists : AbstractValidator<IPathValidatable>
 {
     public FileExists(string message = "File does not exist", bool warning = false)
     {

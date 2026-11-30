@@ -7,8 +7,7 @@ namespace GIMI_ModManager.Core.Services.GameBanana;
 
 public sealed class ModArchiveRepository
 {
-    private static readonly ILogger<ModArchiveRepository> _logger =
-        AppContext.GetRequiredService<ILogger<ModArchiveRepository>>();
+    private readonly ILogger<ModArchiveRepository> _logger;
 
     private readonly ArchiveService _archiveService;
 
@@ -24,9 +23,10 @@ public sealed class ModArchiveRepository
 
     private int _maxDirectorySizeGb;
 
-    public ModArchiveRepository(ArchiveService archiveService)
+    public ModArchiveRepository(ArchiveService archiveService, ILogger<ModArchiveRepository> logger)
     {
         _archiveService = archiveService;
+        _logger = logger;
     }
 
     public Uri ArchiveDirectory => new(_modArchiveDirectory.FullName);

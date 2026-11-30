@@ -1,15 +1,17 @@
 ﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
+using GIMI_ModManager.Core.Entities.Mods;
 using GIMI_ModManager.Core.Helpers;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.Core.Services;
 
-public class UserPreferencesService(ISkinManagerService skinManagerService)
+public class UserPreferencesService(
+    ISkinManagerService skinManagerService,
+    ILogger<UserPreferencesService> logger)
 {
-    private static readonly ILogger<UserPreferencesService> _logger =
-        AppContext.GetRequiredService<ILogger<UserPreferencesService>>();
+    private readonly ILogger<UserPreferencesService> _logger = logger;
 
     private readonly ISkinManagerService _skinManagerService = skinManagerService;
 

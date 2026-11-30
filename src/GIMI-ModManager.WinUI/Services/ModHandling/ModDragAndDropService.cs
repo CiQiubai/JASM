@@ -1,7 +1,6 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
-using GIMI_ModManager.WinUI.Views;
 using Microsoft.Extensions.Logging;
 using Windows.Storage;
 using Windows.Win32;
@@ -17,6 +16,7 @@ public partial class ModDragAndDropService
 
     private readonly ModInstallerService _modInstallerService;
     private readonly IWindowManagerService _windowManagerService;
+    private readonly IGbModPageWindowFactory _gbModPageWindowFactory;
 
 
     private readonly Notifications.NotificationManager _notificationManager;
@@ -24,11 +24,13 @@ public partial class ModDragAndDropService
     public event EventHandler<DragAndDropFinishedArgs>? DragAndDropFinished;
 
     public ModDragAndDropService(Notifications.NotificationManager notificationManager,
-        ModInstallerService modInstallerService, IWindowManagerService windowManagerService)
+        ModInstallerService modInstallerService, IWindowManagerService windowManagerService,
+        IGbModPageWindowFactory gbModPageWindowFactory)
     {
         _notificationManager = notificationManager;
         _modInstallerService = modInstallerService;
         _windowManagerService = windowManagerService;
+        _gbModPageWindowFactory = gbModPageWindowFactory;
     }
 
     // Drag and drop directly from 7zip is REALLY STRANGE, I don't know why 7zip 'usually' deletes the files before we can copy them
@@ -209,8 +211,7 @@ public partial class ModDragAndDropService
         }
 
 
-        var modWindow = new GbModPageWindow(uri, modList.Character);
-        _windowManagerService.CreateWindow(modWindow, identifier: windowKey);
+        var modWindow = _gbModPageWindowFactory.Create(uri, modList.Character, windowKey);
         await Task.Delay(100);
         modWindow.BringToFront();
     }

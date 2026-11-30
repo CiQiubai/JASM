@@ -18,11 +18,9 @@ namespace GIMI_ModManager.Core.GamesService;
 
 public class GameService : IGameService
 {
-    private static readonly ILoggerFactory _loggerFactory =
-        AppContext.GetRequiredService<ILoggerFactory>();
+    private readonly ILoggerFactory _loggerFactory;
 
-    private static readonly ILogger<GameService> _logger =
-        AppContext.GetRequiredService<ILogger<GameService>>();
+    private readonly ILogger<GameService> _logger;
 
     private readonly ILanguageLocalizer _localizer;
 
@@ -65,9 +63,11 @@ public class GameService : IGameService
         WriteIndented = true
     };
 
-    public GameService(ILanguageLocalizer localizer)
+    public GameService(ILanguageLocalizer localizer, ILoggerFactory loggerFactory)
     {
         _localizer = localizer;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<GameService>();
         _localizer.LanguageChanged += LanguageChangedHandler;
     }
 
@@ -101,7 +101,7 @@ public class GameService : IGameService
         settingsDirectory.Create();
 
         _gameSettingsManager =
-            new GameSettingsManager(settingsDirectory);
+            new GameSettingsManager(settingsDirectory, _loggerFactory.CreateLogger<GameSettingsManager>());
 
         await InitializeGameInfoAsync().ConfigureAwait(false);
 
@@ -778,7 +778,7 @@ public class GameService : IGameService
                 await File.ReadAllTextAsync(regionsFilePath).ConfigureAwait(false),
                 _jsonSerializerOptions) ?? throw new InvalidOperationException("Regions file is empty");
 
-        Regions = Regions.InitializeRegions(regions);
+        Regions = Regions.InitializeRegions(regions, _loggerFactory.CreateLogger<Regions>());
 
         if (LanguageOverrideAvailable())
             await MapDisplayNames(regionFileName, Regions.AllRegions).ConfigureAwait(false);
@@ -917,7 +917,7 @@ public class GameService : IGameService
 
         var classes = await SerializeAsync<JsonClasses>(classFileName).ConfigureAwait(false);
 
-        Classes = new Classes("Classes");
+        Classes = new Classes("Classes", _loggerFactory.CreateLogger<Classes>());
 
         Classes.Initialize(classes, _assetsDirectory.FullName);
 
@@ -931,7 +931,7 @@ public class GameService : IGameService
 
         var elements = await SerializeAsync<JsonElement>(elementsFileName).ConfigureAwait(false);
 
-        Elements = new Elements("Elements");
+        Elements = new Elements("Elements", _loggerFactory.CreateLogger<Elements>());
 
         Elements.Initialize(elements, _assetsDirectory.FullName);
 
@@ -1330,15 +1330,15 @@ public class Regions
     private readonly List<Region> _regions;
     public IReadOnlyCollection<IRegion> AllRegions => _regions;
 
-    private static readonly ILogger<Regions> _logger =
-        AppContext.GetRequiredService<ILogger<Regions>>();
+    private readonly ILogger<Regions> _logger;
 
-    private Regions(List<Region> regions)
+    private Regions(List<Region> regions, ILogger<Regions> logger)
     {
         _regions = regions;
+        _logger = logger;
     }
 
-    internal static Regions InitializeRegions(IEnumerable<JsonRegion> regions)
+    internal static Regions InitializeRegions(IEnumerable<JsonRegion> regions, ILogger<Regions> logger)
     {
         var regionsList = new List<Region>();
         foreach (var region in regions)
@@ -1350,7 +1350,7 @@ public class Regions
             regionsList.Add(new Region(region.InternalName, region.DisplayName));
         }
 
-        return new Regions(regionsList);
+        return new Regions(regionsList, logger);
     }
 
     internal void InitializeLanguageOverrides(IEnumerable<JsonRegion> regions)
@@ -1379,7 +1379,7 @@ internal class Classes : BaseMapper<Class>
 {
     public IReadOnlyList<IGameClass> AllClasses => _values;
 
-    public Classes(string name) : base(name)
+    public Classes(string name, ILogger logger) : base(name, logger)
     {
         _values.Add(new Class()
         {
@@ -1393,7 +1393,7 @@ internal class Elements : BaseMapper<Element>
 {
     public IReadOnlyList<IGameElement> AllElements => _values;
 
-    public Elements(string name) : base(name)
+    public Elements(string name, ILogger logger) : base(name, logger)
     {
         _values.Add(new Element()
         {
@@ -1408,13 +1408,13 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
     public string Name { get; }
     protected readonly List<T> _values;
 
-    private static readonly ILogger<BaseMapper<T>> _logger =
-        AppContext.GetRequiredService<ILogger<BaseMapper<T>>>();
+    private readonly ILogger _logger;
 
-    protected BaseMapper(string name)
+    protected BaseMapper(string name, ILogger logger)
     {
         _values = new List<T>();
         Name = name;
+        _logger = logger;
     }
 
     internal void Initialize(IEnumerable<JsonBaseNameable> newValues, string assetsDirectory)

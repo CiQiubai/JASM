@@ -1,14 +1,13 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
-using GIMI_ModManager.WinUI.Services;
 using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.Models.ViewModels;
 
 public partial class CharacterVM : ObservableObject, IEquatable<CharacterVM>
 {
-    public static Uri PlaceholderImagePath => ImageHandlerService.StaticPlaceholderImageUri;
+    public static Uri PlaceholderImagePath => PlaceholderImage.Uri;
 
     public string InternalName { get; private set; } = string.Empty;
 
@@ -90,7 +89,7 @@ public partial class CharacterVM : ObservableObject, IEquatable<CharacterVM>
 
 public partial class SkinVM : ObservableObject
 {
-    public static Uri PlaceholderImagePath => ImageHandlerService.StaticPlaceholderImageUri;
+    public static Uri PlaceholderImagePath => PlaceholderImage.Uri;
 
     public string InternalName { get; init; } = string.Empty;
 

@@ -1,4 +1,4 @@
-﻿namespace GIMI_ModManager.Core.GamesService.Interfaces;
+namespace GIMI_ModManager.Core.Contracts.Entities;
 
 /// <summary>
 /// Base Interface for all categories.

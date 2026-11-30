@@ -3,6 +3,7 @@ using BenchmarkDotNet.Engines;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.Services;
+using Microsoft.Extensions.Logging;
 
 namespace JASM.Benchmark;
 
@@ -30,7 +31,8 @@ public class SkinManagerService_Benchmarks
     [IterationSetup]
     public void Setup()
     {
-        var gameService = new GameService(new MockLocalizer());
+        var loggerFactory = new MockLoggerFactory();
+        var gameService = new GameService(new MockLocalizer(), loggerFactory);
 
         gameService.InitializeAsync(new InitializationOptions
         {
@@ -38,9 +40,9 @@ public class SkinManagerService_Benchmarks
             LocalSettingsDirectory = _tmpFolder.FullName
         }).GetAwaiter().GetResult();
 
-        var crawlerService = new ModCrawlerService(gameService);
+        var crawlerService = new ModCrawlerService(gameService, loggerFactory.CreateLogger<ModCrawlerService>());
 
-        _skinManagerService = new SkinManagerService(gameService, crawlerService);
+        _skinManagerService = new SkinManagerService(gameService, crawlerService, loggerFactory);
     }
 
 
@@ -73,6 +75,7 @@ public class SkinManagerService_Benchmarks_Alternative
 
     private GameService _gameService = null!;
     private ModCrawlerService _crawlerService = null!;
+    private readonly MockLoggerFactory _loggerFactory = new();
 
 
     [GlobalSetup]
@@ -90,7 +93,7 @@ public class SkinManagerService_Benchmarks_Alternative
     [IterationSetup]
     public void Setup()
     {
-        _gameService = new GameService(new MockLocalizer());
+        _gameService = new GameService(new MockLocalizer(), _loggerFactory);
 
         _gameService.InitializeAsync(new InitializationOptions
         {
@@ -98,7 +101,7 @@ public class SkinManagerService_Benchmarks_Alternative
             LocalSettingsDirectory = _tmpFolder.FullName
         }).GetAwaiter().GetResult();
 
-        _crawlerService = new ModCrawlerService(_gameService);
+        _crawlerService = new ModCrawlerService(_gameService, _loggerFactory.CreateLogger<ModCrawlerService>());
     }
 
 
@@ -113,7 +116,7 @@ public class SkinManagerService_Benchmarks_Alternative
     [Benchmark]
     public async Task InitializeAsync()
     {
-        _skinManagerService = new SkinManagerService(_gameService, _crawlerService);
+        _skinManagerService = new SkinManagerService(_gameService, _crawlerService, _loggerFactory);
         await _skinManagerService.InitializeAsync(Values.ActiveModsFolderPath, null, Values.ThreeMigotoRootfolder).ConfigureAwait(false);
         _skinManagerService.Dispose();
     }

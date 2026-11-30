@@ -6,6 +6,7 @@ using GIMI_ModManager.Core.Entities.Mods.FileModels;
 using GIMI_ModManager.Core.Entities.Mods.Helpers;
 using GIMI_ModManager.Core.Helpers;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -33,13 +34,16 @@ public class SkinModSettingsManager
         WriteIndented = true
     };
 
-    private static readonly ILogger<SkinModSettingsManager> _logger =
-        AppContext.GetRequiredService<ILogger<SkinModSettingsManager>>();
+    private readonly ILogger<SkinModSettingsManager> _logger;
+    private readonly TimeProvider _timeProvider;
 
 
-    internal SkinModSettingsManager(ISkinMod skinMod)
+    internal SkinModSettingsManager(ISkinMod skinMod, ILogger<SkinModSettingsManager>? logger = null,
+        TimeProvider? timeProvider = null)
     {
         _skinMod = skinMod;
+        _logger = logger ?? NullLogger<SkinModSettingsManager>.Instance;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
 
@@ -60,7 +64,7 @@ public class SkinModSettingsManager
 
             if (modSettings.DateAdded is null)
             {
-                modSettings.DateAdded = DateTime.Now;
+                modSettings.DateAdded = _timeProvider.GetLocalNow().DateTime;
                 updateSettings = true;
             }
 
@@ -95,7 +99,7 @@ public class SkinModSettingsManager
         {
             Id = newId.ToString(),
             ImagePath = image?.LocalPath,
-            DateAdded = DateTime.Now.ToString(CultureInfo.CurrentCulture)
+            DateAdded = _timeProvider.GetLocalNow().DateTime.ToString(CultureInfo.CurrentCulture)
         };
         var json = JsonSerializer.Serialize(settings, _serializerOptions);
 

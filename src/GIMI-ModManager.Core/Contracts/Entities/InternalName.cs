@@ -1,8 +1,7 @@
-﻿using GIMI_ModManager.Core.GamesService.Interfaces;
 using System.Globalization;
 using System.Numerics;
 
-namespace GIMI_ModManager.Core.GamesService.Models;
+namespace GIMI_ModManager.Core.Contracts.Entities;
 
 public sealed class InternalName : IEquatable<InternalName>, IEquatable<string>, IEqualityOperators<InternalName, InternalName, bool>
 {

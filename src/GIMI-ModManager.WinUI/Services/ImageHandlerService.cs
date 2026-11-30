@@ -13,7 +13,7 @@ public class ImageHandlerService
 
     public Uri PlaceholderImageUri => StaticPlaceholderImageUri;
 
-    public static Uri StaticPlaceholderImageUri { get; } = new(Path.Combine(App.ASSET_DIR, "ModPanePlaceholder.webp"));
+    public static Uri StaticPlaceholderImageUri => Models.PlaceholderImage.Uri;
 
     private readonly IHttpClientFactory _httpClientFactory;
 

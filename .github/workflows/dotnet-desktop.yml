@@ -41,7 +41,7 @@ jobs:
       run: dotnet test --solution ${{ github.workspace }}\src\GIMI-ModManager.sln
 
     - name: Build, publish and zip the app
-      run: python ${{ github.workspace }}\Build\Release.py ExcludeElevator
+      run: python ${{ github.workspace }}\Build\Release.py
       shell: cmd
 
     # Upload the app

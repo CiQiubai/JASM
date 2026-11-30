@@ -1,22 +1,16 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
-using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using System.Collections.ObjectModel;
-using NotificationManager = GIMI_ModManager.WinUI.Services.Notifications.NotificationManager;
 
 namespace GIMI_ModManager.WinUI.Models;
 
 public partial class ModModel : ObservableObject, IEquatable<ModModel>
 {
-    [Inject]
-    public partial NotificationManager NotificationManager { get; }
-
     public Guid Id { get; private init; }
     public IModdableObject Character { get; private init; }
     [ObservableProperty]
@@ -51,12 +45,9 @@ public partial class ModModel : ObservableObject, IEquatable<ModModel>
     [ObservableProperty]
     public partial ObservableCollection<ModNotification> ModNotifications { get; set; } = new();
 
-    public static Uri PlaceholderImagePath => ImageHandlerService.StaticPlaceholderImageUri;
+    public static Uri PlaceholderImagePath => PlaceholderImage.Uri;
 
     public ObservableCollection<SkinModKeySwapModel> SkinModKeySwaps { get; set; } = new();
-
-
-    private Action<ModModel>? _toggleMod = null;
 
 
     /// <summary>
@@ -124,37 +115,11 @@ public partial class ModModel : ObservableObject, IEquatable<ModModel>
             SkinModKeySwaps.Add(SkinModKeySwapModel.FromKeySwapSettings(keySwapModel));
     }
 
-    public ModModel WithToggleModDelegate(Action<ModModel> toggleMod)
-    {
-        _toggleMod = toggleMod;
-        return this;
-    }
-
     public override string ToString()
     {
         return "ModModel: " + Name + " (" + Id + ")";
     }
 
-
-    // Due to some binding issues with datagrids, this is a hacky way to get the toggle button to work.
-    [RelayCommand]
-    private Task ToggleModAsync()
-    {
-        if (_toggleMod is not null)
-            try
-            {
-                _toggleMod(this);
-            }
-            catch (Exception e)
-            {
-                NotificationManager.ShowNotification($"An error occurred " +
-                                                      (IsEnabled ? "disabling" : "enabling") +
-                                                      $" the mod: {Name}",
-                    e.ToString(), null);
-            }
-
-        return Task.CompletedTask;
-    }
 
     public bool Equals(ModModel? other)
     {

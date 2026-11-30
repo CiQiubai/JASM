@@ -12,14 +12,16 @@ namespace GIMI_ModManager.Core.Services.GameBanana;
 
 public sealed class ApiGameBananaClient(
     HttpClient httpClient,
-    ResiliencePipelineProvider<string> resiliencePipelineProvider)
+    ResiliencePipelineProvider<string> resiliencePipelineProvider,
+    ILogger<ApiGameBananaClient> logger,
+    TimeProvider timeProvider)
     : IApiGameBananaClient
 {
-    private static readonly ILogger<ApiGameBananaClient> _logger =
-        AppContext.GetRequiredService<ILogger<ApiGameBananaClient>>();
+    private readonly ILogger<ApiGameBananaClient> _logger = logger;
 
     private readonly HttpClient _httpClient = httpClient;
     private readonly ResiliencePipeline _resiliencePipeline = resiliencePipelineProvider.GetPipeline(HttpClientName);
+    private readonly TimeProvider _timeProvider = timeProvider;
     public const string HttpClientName = nameof(IApiGameBananaClient);
 
     private const string DownloadUrl = "https://gamebanana.com/dl/";
@@ -148,7 +150,7 @@ public sealed class ApiGameBananaClient(
         await downloadStream.CopyToAsync(destinationFile, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task DownloadMonitor(long totalSizeBytes, string downloadFilePath, IProgress<int> progress,
+    private async Task DownloadMonitor(long totalSizeBytes, string downloadFilePath, IProgress<int> progress,
         CancellationToken cancellationToken = default)
     {
         try
@@ -157,7 +159,7 @@ public sealed class ApiGameBananaClient(
             while (!cancellationToken.IsCancellationRequested && file.Length < totalSizeBytes)
             {
                 file.Refresh();
-                await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromMilliseconds(200), _timeProvider, cancellationToken).ConfigureAwait(false);
                 var fileSize = file.Length;
                 progress.Report((int)Math.Round((decimal)fileSize / (decimal)totalSizeBytes * 100));
             }
@@ -186,7 +188,7 @@ public sealed class ApiGameBananaClient(
         retry:
         try
         {
-            await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(200), _timeProvider, cancellationToken).ConfigureAwait(false);
 
             if (IgnorePollyLimiterScope.IsIgnored)
             {
@@ -209,7 +211,7 @@ public sealed class ApiGameBananaClient(
             _logger.LogDebug("Rate limit exceeded, retrying after {retryAfter}", e.RetryAfter);
             var delay = e.RetryAfter ?? TimeSpan.FromSeconds(2);
 
-            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
             goto retry;
         }
 
@@ -222,7 +224,7 @@ public sealed class ApiGameBananaClient(
                 $"Failed to get mod info from GameBanana. Reason: {response?.ReasonPhrase ?? "Unknown"} | Url: {downloadsApiUrl}");
         }
 
-        _logger.LogDebug("Response received {Time} | {Url}", DateTime.Now, downloadsApiUrl);
+        _logger.LogDebug("Response received {Time} | {Url}", _timeProvider.GetLocalNow(), downloadsApiUrl);
 
         return response;
     }

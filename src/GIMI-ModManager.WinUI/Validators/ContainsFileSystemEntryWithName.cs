@@ -1,9 +1,7 @@
 ﻿using FluentValidation;
-using GIMI_ModManager.WinUI.ViewModels.SubVms;
-
 namespace GIMI_ModManager.WinUI.Validators;
 
-public class ContainsFileSystemEntryWithName : AbstractValidator<PathPicker>
+public class ContainsFileSystemEntryWithName : AbstractValidator<IPathValidatable>
 {
     public ContainsFileSystemEntryWithName(string filename, string? customMessage = null, bool warning = false)
     {

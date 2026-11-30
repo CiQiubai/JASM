@@ -11,29 +11,26 @@ namespace GIMI_ModManager.Core.Helpers;
 /// </summary>
 public static class ArchiveExtractor
 {
-    private static readonly ILogger _logger =
-        AppContext.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ArchiveExtractor).FullName!);
-
     private static readonly HashSet<string> _archiveExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z" };
 
     public static bool IsArchive(string path) => _archiveExtensions.Contains(Path.GetExtension(path));
 
-    public static void ExtractToDirectory(string archivePath, string destinationPath)
+    public static void ExtractToDirectory(string archivePath, string destinationPath, ILogger? logger = null)
     {
         if (Path.GetExtension(archivePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogInformation("Extracting Zip archive with System.IO.Compression");
+            logger?.LogInformation("Extracting Zip archive with System.IO.Compression");
             ZipFile.ExtractToDirectory(archivePath, destinationPath, overwriteFiles: true);
             return;
         }
 
         using var archive = ArchiveFactory.OpenArchive(archivePath);
-        _logger.LogInformation("Extracting {ArchiveType} archive with SharpCompress", archive.Type);
+        logger?.LogInformation("Extracting {ArchiveType} archive with SharpCompress", archive.Type);
 
         foreach (var entry in archive.Entries)
         {
-            _logger.LogDebug("Extracting {EntryName}", entry.Key);
+            logger?.LogDebug("Extracting {EntryName}", entry.Key);
             entry.WriteToDirectory(destinationPath, new ExtractionOptions
             {
                 ExtractFullPath = true,

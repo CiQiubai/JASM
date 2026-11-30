@@ -1,6 +1,4 @@
-﻿using GIMI_ModManager.Core.GamesService.Models;
-
-namespace GIMI_ModManager.Core.GamesService.Interfaces;
+namespace GIMI_ModManager.Core.Contracts.Entities;
 
 /// <summary>
 /// Base Interface that allows identification by internal name

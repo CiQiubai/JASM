@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Models.ViewModels;
-using GIMI_ModManager.WinUI.Services;
 
 namespace GIMI_ModManager.WinUI.Models.CustomControlTemplates;
 
@@ -25,7 +24,7 @@ public partial class SelectCharacterTemplate : ObservableObject
 
     public SelectCharacterTemplate(ICharacterSkin skinVm)
     {
-        ImagePath = skinVm.ImageUri?.ToString() ?? ImageHandlerService.StaticPlaceholderImageUri.ToString();
+        ImagePath = skinVm.ImageUri?.ToString() ?? PlaceholderImage.Uri.ToString();
         DisplayName = skinVm.DisplayName;
         InternalName = skinVm.InternalName;
     }

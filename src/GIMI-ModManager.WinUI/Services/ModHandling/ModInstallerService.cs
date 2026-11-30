@@ -6,22 +6,16 @@ using GIMI_ModManager.Core.Entities.Mods.SkinMod;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
-using GIMI_ModManager.WinUI.Contracts.Services;
-using GIMI_ModManager.WinUI.Models.Settings;
-using GIMI_ModManager.WinUI.Services.AppManagement;
-using GIMI_ModManager.WinUI.ViewModels;
-using GIMI_ModManager.WinUI.Views;
+using GIMI_ModManager.WinUI.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Media;
 using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
-public class ModInstallerService(IWindowManagerService windowManagerService, ILocalSettingsService localSettingsService)
+public class ModInstallerService(IModInstallerWindowFactory modInstallerWindowFactory)
 {
-    private ILocalSettingsService LocalSettingsService { get; } = localSettingsService;
-    private IWindowManagerService WindowManagerService { get; } = windowManagerService;
+    private IModInstallerWindowFactory ModInstallerWindowFactory { get; } = modInstallerWindowFactory;
 
     public async Task<InstallMonitor> StartModInstallationAsync(DirectoryInfo modFolder, ICharacterModList modList,
         ICharacterSkin? inGameSkin = null, Action<InstallOptions>? setup = null)
@@ -48,30 +42,10 @@ public class ModInstallerService(IWindowManagerService windowManagerService, ILo
     private async Task<InstallMonitor> InternalStartAsync(DirectoryInfo modFolder, ICharacterModList modList,
         ICharacterSkin? inGameSkin = null, InstallOptions? options = null)
     {
-        var modTitle = Guid.TryParse(modFolder.Name, out _)
-            ? modFolder.EnumerateDirectories().FirstOrDefault()?.Name
-            : modFolder.Name;
+        var modInstallerWindow =
+            await ModInstallerWindowFactory.CreateAsync(modList, modFolder, inGameSkin, options);
 
-        modTitle ??= modFolder.Name;
-
-        var modInstallerSettings =
-            await LocalSettingsService.ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key);
-
-        var modInstallPage = new ModInstallerPage(modList, modFolder, inGameSkin, options);
-        var modInstallWindow = new WindowEx()
-        {
-            SystemBackdrop = new MicaBackdrop(),
-            Title = $"Mod Installer Helper: {modTitle}",
-            Content = modInstallPage,
-            Width = 1200,
-            Height = 750,
-            MinHeight = 415,
-            MinWidth = 1024,
-            IsAlwaysOnTop = modInstallerSettings.ModInstallerWindowOnTop
-        };
-        WindowManagerService.CreateWindow(modInstallWindow, modList);
-
-        return new InstallMonitor(modInstallPage, modInstallWindow);
+        return new InstallMonitor(modInstallerWindow);
     }
 }
 
@@ -84,22 +58,16 @@ public class InstallOptions
 public sealed class InstallMonitor : IDisposable
 {
     private readonly TaskCompletionSource<CloseRequestedArgs> _taskCompletionSource = new();
-    private readonly ModInstallerPage _modInstallerPage;
-    private readonly WindowEx _modInstallerWindow;
+    private readonly IModInstallerWindow _modInstallerWindow;
     private CancellationTokenRegistration? _cancellationTokenRegistration;
 
     public Task Task => _taskCompletionSource.Task;
 
-    public InstallMonitor(ModInstallerPage modInstallerPage, WindowEx modInstallerWindow)
+    public InstallMonitor(IModInstallerWindow modInstallerWindow)
     {
-        _modInstallerPage = modInstallerPage;
         _modInstallerWindow = modInstallerWindow;
 
-        _modInstallerPage.CloseRequested += (_, e) =>
-        {
-            _taskCompletionSource.SetResult(e);
-            _modInstallerWindow.Close();
-        };
+        _modInstallerWindow.CloseRequested += (_, e) => _taskCompletionSource.TrySetResult(e);
 
         _modInstallerWindow.Closed += (_, _) =>
         {

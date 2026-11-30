@@ -1,13 +1,12 @@
 ﻿using FluentValidation;
-using GIMI_ModManager.WinUI.ViewModels.SubVms;
 
 namespace GIMI_ModManager.WinUI.Validators.PreConfigured;
 
 public static class GimiFolderRootValidators
 {
-    public static ICollection<AbstractValidator<PathPicker>> Validators(IEnumerable<string> validMiExeFilenames)
+    public static ICollection<AbstractValidator<IPathValidatable>> Validators(IEnumerable<string> validMiExeFilenames)
     {
-        return new AbstractValidator<PathPicker>[]
+        return new AbstractValidator<IPathValidatable>[]
         {
             new IsValidPathFormat(),
             new FolderExists(),

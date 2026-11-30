@@ -481,3 +481,6 @@ fabric.properties
 
 /src/.idea
 /Tools
+
+# Agent session artifacts (plan mode scratch space)
+/session-state/

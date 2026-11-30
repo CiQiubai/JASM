@@ -1,6 +1,6 @@
-﻿using GIMI_ModManager.Core.Entities.Mods.FileModels;
+using GIMI_ModManager.Core.Entities.Mods.FileModels;
 
-namespace GIMI_ModManager.Core.Helpers;
+namespace GIMI_ModManager.Core.Entities.Mods;
 
 // This class just holds code that i don't know where to put yet.
 public static class IniConfigHelpers

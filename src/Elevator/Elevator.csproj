@@ -9,12 +9,11 @@
 		<PublishAot>true</PublishAot>
 		<StripSymbols>true</StripSymbols>
 		<Platforms>x64</Platforms>
-		<BaseOutputPath></BaseOutputPath>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="H.InputSimulator" Version="1.5.0" />
-		<PackageReference Include="NamedPipeServerStream.NetFrameworkVersion" Version="1.1.13" />
+		<PackageReference Include="H.InputSimulator" />
+		<PackageReference Include="NamedPipeServerStream.NetFrameworkVersion" />
 	</ItemGroup>
 
 </Project>

@@ -1,0 +1,87 @@
+<Project>
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+		<!-- Lets the entries below also pin transitive dependencies, so every package resolves to exactly one version. -->
+		<CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+	</PropertyGroup>
+
+	<!-- Core -->
+	<ItemGroup Label="Core">
+		<PackageVersion Include="FuzzySharp" Version="2.0.2" />
+		<PackageVersion Include="SharpCompress" Version="0.50.12" />
+	</ItemGroup>
+
+	<!-- Resilience. Microsoft.Extensions.Resilience 11.0.1 only requires Polly 8.4.2; these pins lift the
+		 whole Polly family to 8.9.1. Removing them silently downgrades Polly, keep them together. -->
+	<ItemGroup Label="Resilience">
+		<PackageVersion Include="Polly" Version="8.9.1" />
+		<PackageVersion Include="Polly.Extensions" Version="8.9.1" />
+		<PackageVersion Include="Polly.RateLimiting" Version="8.9.1" />
+	</ItemGroup>
+
+	<!-- Hosting / HTTP -->
+	<ItemGroup Label="Hosting">
+		<PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
+		<PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.0" />
+	</ItemGroup>
+
+	<!-- Logging -->
+	<ItemGroup Label="Logging">
+		<PackageVersion Include="Serilog" Version="4.4.1" />
+		<PackageVersion Include="Serilog.Expressions" Version="5.1.0" />
+		<PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
+		<PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.0" />
+		<PackageVersion Include="Serilog.Settings.Configuration" Version="11.0.0" />
+		<PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
+		<PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.0" />
+		<PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
+	</ItemGroup>
+
+	<!-- WinUI / Windows App SDK -->
+	<ItemGroup Label="WinUI">
+		<PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Animations" Version="8.2.251219" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Controls.Primitives" Version="8.2.251219" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.2.251219" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Controls.Sizers" Version="8.2.251219" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Converters" Version="8.2.251219" />
+		<PackageVersion Include="CommunityToolkit.WinUI.Extensions" Version="8.2.251219" />
+		<!-- No 8.x port exists for DataGrid; this package only depends on the Windows App SDK, so it stays on 7.1.2 alone -->
+		<PackageVersion Include="CommunityToolkit.WinUI.UI.Controls.DataGrid" Version="7.1.2" />
+		<PackageVersion Include="FluentValidation" Version="12.2.0" />
+		<PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.371" />
+		<!-- Pins the version Microsoft.WindowsAppSDK would otherwise resolve transitively to 10.0.26100.4654 -->
+		<PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
+		<PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+		<PackageVersion Include="Microsoft.Xaml.Behaviors.WinUI.Managed" Version="3.0.1" />
+		<PackageVersion Include="WindowsDisplayAPI" Version="1.3.0.13" />
+		<PackageVersion Include="WinUI3Localizer" Version="2.3.0" />
+		<PackageVersion Include="WinUIEx" Version="2.9.3" />
+	</ItemGroup>
+
+	<!-- Elevator (separate elevated process) -->
+	<ItemGroup Label="Elevator">
+		<PackageVersion Include="H.InputSimulator" Version="1.5.0" />
+		<PackageVersion Include="NamedPipeServerStream.NetFrameworkVersion" Version="1.1.13" />
+	</ItemGroup>
+
+	<!-- Analyzers and source generators -->
+	<ItemGroup Label="Tooling">
+		<PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+	</ItemGroup>
+
+	<!-- Tests -->
+	<ItemGroup Label="Tests">
+		<PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+		<PackageVersion Include="xunit.v3" Version="4.0.3" />
+		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+		<!-- xunit.v3 4.0.3 still resolves the deprecated MTP 2.5.2 train transitively; lift it to the fixed version -->
+		<PackageVersion Include="Microsoft.Testing.Platform.MSBuild" Version="2.5.3" />
+		<PackageVersion Include="Microsoft.Testing.Extensions.Telemetry" Version="2.5.3" />
+		<PackageVersion Include="Microsoft.Testing.Extensions.TrxReport.Abstractions" Version="2.5.3" />
+	</ItemGroup>
+</Project>

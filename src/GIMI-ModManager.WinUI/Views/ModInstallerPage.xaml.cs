@@ -1,5 +1,6 @@
 using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.GamesService.Interfaces;
+using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.ViewModels;
 using Microsoft.UI.Xaml;

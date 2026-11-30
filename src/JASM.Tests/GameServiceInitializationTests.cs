@@ -8,6 +8,8 @@ public class GameServiceInitializationTests : IDisposable
 {
     private const string GameAssetsPath = @"..\..\..\..\GIMI-ModManager.WinUI\Assets\Games";
 
+    public static MockLoggerFactory LoggerFactory { get; } = new();
+
     private readonly string _tmpDataDirectory =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             Guid.NewGuid().ToString());
@@ -25,7 +27,7 @@ public class GameServiceInitializationTests : IDisposable
     {
         var path = GetGameDirectory(gamePath).FullName;
 
-        var genshinService = new GameService(new MockLocalizer());
+        var genshinService = new GameService(new MockLocalizer(), LoggerFactory);
         await genshinService.InitializeAsync(new InitializationOptions
         {
             AssetsDirectory = path,
@@ -131,11 +133,11 @@ public class GameServiceInitializationTests : IDisposable
     [MemberData(nameof(GetGameFolderNames))]
     public async Task CheckFor_ErrorsOrWarnings(string gameName)
     {
-        var startIndex = TestAppContext.LoggerFactory.LogEntries.Count;
+        var startIndex = LoggerFactory.LogEntries.Count;
 
         await InitGameService(gameName);
 
-        var logs = TestAppContext.LoggerFactory.LogEntries.Skip(startIndex).ToArray();
+        var logs = LoggerFactory.LogEntries.Skip(startIndex).ToArray();
 
         Assert.DoesNotContain(logs, log => log.Level == LogLevel.Warning);
         Assert.DoesNotContain(logs, log => log.Level == LogLevel.Error);

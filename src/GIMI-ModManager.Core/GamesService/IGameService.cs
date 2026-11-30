@@ -1,4 +1,5 @@
-﻿using GIMI_ModManager.Core.GamesService.Interfaces;
+﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.GamesService.Requests;
 
@@ -120,17 +121,6 @@ public interface IRarity
     public int Rarity { get; }
 }
 
-/// <summary>
-/// Has image support
-/// </summary>
-public interface IImageSupport
-{
-    /// <summary>
-    /// This is null if no image is available
-    /// </summary>
-    public Uri? ImageUri { get; internal set; }
-}
-
 public interface IDateSupport
 {
     public DateTime? ReleaseDate { get; internal set; }
@@ -139,22 +129,4 @@ public interface IDateSupport
 public interface IWeapon : IModdableObject, IRarity
 {
     public IGameClass GameClass { get; }
-}
-
-public interface ICategory : INameable, IEquatable<ICategory>
-{
-    public string DisplayNamePlural { get; internal set; }
-    ModCategory ModCategory { get; init; }
-    public Type ModdableObjectType { get; }
-}
-
-public enum ModCategory
-{
-    Character,
-    NPC,
-    Object,
-    Ui,
-    Gliders,
-    Weapons,
-    Custom
 }

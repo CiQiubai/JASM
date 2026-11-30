@@ -1,7 +1,10 @@
-﻿using GIMI_ModManager.WinUI.Services;
+namespace GIMI_ModManager.Core.Contracts.Services;
 
-namespace GIMI_ModManager.WinUI.Contracts.Services;
-
+/// <summary>
+/// JSON-backed key/value settings store. Lives in Core so it can be exercised without a host or a
+/// real user profile; the WinUI layer only supplies the folder layout through
+/// <see cref="Services.LocalSettingsServiceOptions"/>.
+/// </summary>
 public interface ILocalSettingsService
 {
     /// <summary>

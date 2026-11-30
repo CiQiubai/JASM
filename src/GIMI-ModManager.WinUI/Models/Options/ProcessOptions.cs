@@ -2,7 +2,7 @@
 
 namespace GIMI_ModManager.WinUI.Models.Options;
 
-public class ProcessOptions : IOptions
+public class ProcessOptions : ISettingsModel
 {
     [JsonIgnore]
     public string Key { get; } = "ProcessOptions";
@@ -10,7 +10,7 @@ public class ProcessOptions : IOptions
     public string? MigotoExePath { get; set; }
 }
 
-public abstract class ProcessOptionsBase : IOptions
+public abstract class ProcessOptionsBase : ISettingsModel
 {
     [JsonIgnore]
     public abstract string Key { get; }

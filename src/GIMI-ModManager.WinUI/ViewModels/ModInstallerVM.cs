@@ -12,6 +12,7 @@ using GIMI_ModManager.Core.Services.ModPresetService;
 using GIMI_ModManager.Core.Services.ModPresetService.Models;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Contracts.ViewModels;
+using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.Models.Settings;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
@@ -26,7 +27,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Win32;
 using Windows.Win32.Media.Audio;
-using static GIMI_ModManager.WinUI.ViewModels.CloseRequestedArgs;
+using static GIMI_ModManager.WinUI.Models.CloseRequestedArgs;
 using Constants = GIMI_ModManager.Core.Helpers.Constants;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
@@ -1092,26 +1093,6 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         {
             WindowManagerService.MainWindow.BringToFront();
         });
-    }
-}
-
-public class CloseRequestedArgs : EventArgs
-{
-    public CloseReasons CloseReason { get; }
-    public Exception? Exception { get; }
-
-    public CloseRequestedArgs(CloseReasons closeReason, Exception? exception = null)
-    {
-        CloseReason = closeReason;
-        Exception = exception;
-    }
-
-
-    public enum CloseReasons
-    {
-        Canceled,
-        Success,
-        Error
     }
 }
 

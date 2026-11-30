@@ -10,8 +10,12 @@ namespace GIMI_ModManager.Core.Services.CommandService;
 
 public sealed class CommandService
 {
-    private static readonly ILogger<CommandService> _logger =
-        AppContext.GetRequiredService<ILogger<CommandService>>();
+    private readonly ILogger<CommandService> _logger;
+
+    public CommandService(ILogger<CommandService> logger)
+    {
+        _logger = logger;
+    }
 
     private List<CommandDefinition> _commands = new();
 
