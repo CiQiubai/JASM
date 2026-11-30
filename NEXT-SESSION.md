@@ -156,12 +156,26 @@ git add -A ; git commit -m "chore: remove resurrected zero-byte files"
 
 ## P1 · 验证 Release 配置能编译
 
-这是目前**最大的未知风险**。`App.xaml.cs` 里有两处 `#if DEBUG / #else`，`#else` 分支从未编译过：
+这是目前**最大的未知风险**：Release 专属代码从未编译过。全仓共 **10 处 `#else`/`#elif` 分支 + 1 处 `#if RELEASE`**：
 
-| 位置 | DEBUG | Release |
-| --- | --- | --- |
-| `App.xaml.cs:117-122` | `settingsFolderSuffix = "_Debug"` | `settingsFolderSuffix = string.Empty` |
-| `App.xaml.cs:198-202` | `TokensPerPeriod = 1` | `TokensPerPeriod = 5` |
+| # | 位置 | DEBUG | Release | 静态审查 |
+| --- | --- | --- | --- | --- |
+| 1 | `Core\Services\SkinManagerService.cs:296` | `catch { throw; }` | `catch (e) { _logger.LogError(...); errorList.Add(...); }` | ✅ `_logger`/`errorList` 都在作用域内 |
+| 2 | `WinUI\Helpers\HandlerServiceHelpers.cs:17` | `catch { throw; }` | `catch (ex) { ... return Result<T>.Error(...) }` | ✅ 三个参数都在签名里 |
+| 3 | `WinUI\Services\ModHandling\ModPresetHandlerService.cs:38` | `catch { throw; }` | `Logger.LogError` + `Result.Error` | ✅ `Logger` 是 `public partial`，无配置依赖 |
+| 4 | 同上 `:128` | 同上 | 同上 | ✅ |
+| 5 | 同上 `:158` | 同上 | 同上 | ✅ |
+| 6 | `WinUI\Services\ModHandling\ModSettingsService.cs:173` | `catch { throw; }` | `Logger.LogError` + `Result.Error` | ✅ |
+| 7 | `WinUI\Services\CommandHandlerService.cs:28` | `catch { throw; }` | `Logger.LogError` + `List<string>` | ✅ |
+| 8 | `WinUI\Services\ActivationService.cs:91` | `LogInformation("...DEBUG mode")` | `#elif RELEASE` → `LogInformation("...RELEASE mode")` | ✅ 仅日志 |
+| 9 | `WinUI\App.xaml.cs:117` | `"_Debug"` | `string.Empty` | ✅ `FolderSuffix` 默认值就是 `string.Empty`，无 `[Required]` |
+| 10 | `WinUI\App.xaml.cs:198` | `TokensPerPeriod = 1` | `TokensPerPeriod = 5` | ✅ int，`TokenLimit = 5` |
+| ★ | `WinUI\Views\ShellPage.xaml.cs:82` | **不编译** | `DebugItem.Visibility = Visibility.Collapsed;` | ✅ `DebugItem` 是 `ShellPage.xaml:95` 的 `x:Name`，在 `NavigationView.MenuItems` 直接子级（**不在** `DataTemplate` 里，所以会生成页面字段） |
+
+**★ 这一行是反向风险**：`#if RELEASE` 的代码在 Debug 下根本不参与编译，所以 Debug 构建通过**不能**证明它没问题。
+已核对 `DebugItem` 确实会生成 `ShellPage` 的字段，这条也安全。
+
+**静态审查结论：10 处全部类型正确、引用的成员在两种配置下都存在，预计 Release 能编译通过。** 但仍需真实编译确认。
 
 ```powershell
 cd D:\Project\Private\JASM
@@ -170,9 +184,10 @@ dotnet build src\GIMI-ModManager.sln -c Release -p:Platform=x64
 
 **期望**：`0 Warning(s)` / `0 Error(s)`。
 
-若报错，最可能的两个点：
-1. `LocalSettingsServiceOptions` 的 `FolderSuffix` 是 `required` 或非空校验，`string.Empty` 触发告警 → 看 `src/GIMI-ModManager.Core/Services/LocalSettingsServiceOptions.cs`。
-2. 某个只在 Debug 下注册的服务（例如 `InjectServiceLocator` 的调试分支）在 Release 下缺失 → 看 `App.xaml.cs:306` 附近。
+若报错，最可能的三个点：
+1. `LocalSettingsServiceOptions.FolderSuffix` 被加了 `[Required]`/`[MinLength(1)]`，`string.Empty` 触发告警 → 看 `src/GIMI-ModManager.Core/Services/LocalSettingsServiceOptions.cs`（当前**没有**任何校验特性，默认就是 `string.Empty`）。
+2. `App.xaml.cs:306` 附近的 `InjectServiceLocator` 在 Release 下缺少某个注册。
+3. `ShellPage.xaml.cs:84` 的 `DebugItem` 字段生成失败（例如有人把那个 `NavigationViewItem` 挪进了 `DataTemplate`）。
 
 **同时跑一次 Release 测试**（确认没有 `#if DEBUG` 依赖）：
 
@@ -304,6 +319,12 @@ $t = [System.IO.File]::ReadAllText((Resolve-Path .\CONTRIBUTING.md).Path)
 `CoreLayeringTests`（R1–R4，NetArchTest 反射）与 `WinUiLayeringTests`（R6，源码文本扫描）失败时，
 **改 `using`，不要改测试**。真需要例外，就在 `docs/architecture.md` §1.5 写理由，再加进
 `WinUiLayeringTests.AcceptedExceptions` 白名单。
+
+### 7. `#if RELEASE` 的代码在 Debug 下根本不编译
+
+`dotnet build` 默认 Debug，所以 `#if RELEASE` 块（`Views\ShellPage.xaml.cs:82-86`）**永远是盲区**：
+Debug 全绿不代表它没问题。改到 `x:Name` 引用、`#if` 块时，务必单独跑一次 `-c Release`。
+同理，`#if DEBUG` 的 `#else` 分支也是盲区（全仓 10 处，清单见 P1）。
 
 ---
 
