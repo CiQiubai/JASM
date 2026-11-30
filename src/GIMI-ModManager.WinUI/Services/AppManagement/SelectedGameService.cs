@@ -159,7 +159,7 @@ public partial class SelectedGameService
             new DirectoryInfo(Path.Combine(_jasmAppDataPath, GetGameSpecificSettingsFolderName(game)));
         newAppSettingsFolder.Create();
 
-        if (newAppSettingsFolder.GetFiles().Any())
+        if (newAppSettingsFolder.GetFiles().Length != 0)
         {
             Logger.LogInformation("New app settings folder is not empty. Skipping copy.");
             return;

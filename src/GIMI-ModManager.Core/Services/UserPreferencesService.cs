@@ -147,7 +147,7 @@ public class UserPreferencesService(ISkinManagerService skinManagerService)
 
         var activeMods = _skinManagerService.GetAllMods(GetOptions.Enabled)
             .OrderBy(ske => ske.ModList.Character.InternalName.Id)
-            .Where(ske => !ske.Mod.Settings.TryGetSettings(out var modSettings) || modSettings.Preferences.Any());
+            .Where(ske => !ske.Mod.Settings.TryGetSettings(out var modSettings) || modSettings.Preferences.Count != 0);
 
         if (modId is not null && modId != Guid.Empty)
             activeMods = activeMods.Where(ske => ske.Mod.Id == modId);
@@ -157,7 +157,7 @@ public class UserPreferencesService(ISkinManagerService skinManagerService)
         {
             var modSettings = await characterSkinEntry.Mod.Settings.TryReadSettingsAsync(false, cancellationToken)
                 .ConfigureAwait(false);
-            if (modSettings is null || !modSettings.Preferences.Any())
+            if (modSettings is null || modSettings.Preferences.Count == 0)
                 continue;
 
 

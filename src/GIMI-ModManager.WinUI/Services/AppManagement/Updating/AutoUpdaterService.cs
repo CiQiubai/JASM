@@ -129,7 +129,7 @@ public partial class AutoUpdaterService
             };
         }
 
-        var isAutoUpdaterRunning = Process.GetProcessesByName(AutoUpdaterExe).Any();
+        var isAutoUpdaterRunning = Process.GetProcessesByName(AutoUpdaterExe).Length != 0;
 
         if (isAutoUpdaterRunning)
         {
