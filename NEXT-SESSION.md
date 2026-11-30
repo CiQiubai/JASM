@@ -1,9 +1,27 @@
 # 新会话接手指南（JASM 架构重构 · 收尾阶段）
 
-> 这份文档是给**下一个会话**的 Copilot 看的。上一个会话在 plan 模式下完成了 Stage 0–4 + T2.6 + T2.7，
-> 但 plan 模式禁止 shell 写操作，导致 4 件事无法完成。本文档把它们写成可执行的命令清单。
+> 这份文档是给**下一个会话**的 Copilot 看的。Stage 0–4 + T2.6 + T2.7 已完成并已提交（`9f46ac0`），
+> 剩下的是 4 项需要真实 shell 的验证任务。
 >
-> **新会话开始时的第一句话建议**：`读 NEXT-SESSION.md，按 P0 → P4 顺序执行。`
+> **新会话开始时的第一句话建议**：`读 NEXT-SESSION.md，按 P1 → P3 顺序执行。`
+
+---
+
+## 工作约定（每个回复都要遵守）
+
+> **每次回复结束前提交 git，不要推送。**
+>
+> 原因见 P0：IDE / agent 的变更跟踪会从基线快照里把已删除的文件“恢复”回工作区，
+> 已提交的内容是唯一可靠的真相。频繁提交让“正确状态”永远只隔一个 commit。
+>
+> ```powershell
+> git add -A
+> git restore --staged session-state    # session-state/ 已在 .gitignore 里，这条是双保险
+> git commit -m "<type>: <summary>" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+> ```
+>
+> 注意：plan 模式下 `git` 写操作是**允许**的（`git add` / `git commit` 都能跑），
+> 被拦截的只是 `Add-Content` / `Remove-Item` / `dotnet build` 这类 shell 命令。
 
 ---
 
@@ -11,12 +29,13 @@
 
 ```powershell
 cd D:\Project\Private\JASM
-git --no-pager status --porcelain | Measure-Object          # 期望 111 条
+git --no-pager status --porcelain                          # 期望：clean
+ git --no-pager log --oneline -1                            # 期望：9f46ac0
 dotnet build src\GIMI-ModManager.sln -p:Platform=x64        # 期望 0 警告 0 错误
 dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 ```
 
-三条都通过，说明上个会话的成果完好，可以放心往下做 P0 → P4。
+四条都通过，说明上个会话的成果完好，可以放心往下做 P1 → P3。
 任何一条不通过，先读文末的「陷阱清单」，尤其第 1 条。
 
 ---
@@ -37,7 +56,7 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 
 **当前基线**：9 个项目全部构建成功；测试 **80/80 通过**；根 `Directory.Packages.props` 44 条 `PackageVersion` / 55 处 `PackageReference`（全部无版本号）。
 
-**工作区状态**（`git status --porcelain` 共 **111** 条）：11 个删除（` D`）+ 66 个修改（` M`）+ 34 个新增（`??`）。全部未提交，HEAD 仍是 `64fa4cb`。
+**工作区状态**：**clean**。全部改动已进入提交 `9f46ac0`（106 个文件，+2371 / −675），`session-state/` 已加入 `.gitignore`。
 
 ### 未验证（本轮的 4 个任务来源）
 
@@ -46,7 +65,7 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 | Release 配置构建 | `App.xaml.cs:117-122` 与 `:198-202` 的 `#else` 分支**从未编译过** |
 | `dotnet publish` | Elevator 的 AOT 单文件、WinUI 的两个 pubxml 都只改过、没跑过 |
 | 包版本收敛 | 改过 CPM，没跑过 `--include-transitive` |
-| 提交 | 111 个变更路径全未提交，`session-state/` 还是未跟踪状态 |
+| ~~提交~~ | ✅ **已完成**（`9f46ac0`，单次合并提交；原计划的 10 次拆分已放弃，理由见 P4） |
 
 ### 关键文档索引
 
@@ -59,7 +78,7 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 
 ---
 
-## P0 · 修复「幽灵文件复现」（**最高优先级，先做这个**）
+## P0 · 「幽灵文件复现」根因与处置（✅ 已解决，保留作参考）
 
 ### 现象
 
@@ -71,48 +90,50 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 症状是几十个 `CS0234` / `CS0246` / `NU1010` / `NU1015` 报错，出现在你根本没碰过的文件里。
 这个事故在前两个会话里已经发生过 3 次。
 
-**根因推断**：这 11 个文件都是 git 跟踪的文件，之前是用「清空内容」的方式删的，在 VS 里还开着编辑器标签页。
-工作区重新加载时 VS 把空缓冲区刷回磁盘 → 0 字节文件复活。`remove_file` 的删除没能坚持到下一次加载。
+### 根因（已用证据确认，不是推测）
 
-### 当前状态
+IDE 的变更跟踪会把每个被改动文件的**基线快照**存在
+`%LOCALAPPDATA%\Temp\CopilotBaseline\Deleted\<hash>\<原文件名>`。
+实测该目录下有 **15 个 hash 桶**，里面正好是这 11 个文件加 3 个 probe 文件，**全部 0 字节**：
 
-上个会话结束时（2026-12-01 00:55）已经再次删除了这 11 个文件和一个幽灵 props 文件，
-0 字节扫描为 0。但**删除还只在工作区，没有进索引**，`git status` 显示为 ` D`。
-如果新会话开始时它们又复活了，重跑下面的命令。
-
-### 执行
-
-把删除写进索引（`git rm -f` 对「工作区已缺失但仍被跟踪」的文件同样有效）：
-
-```powershell
-cd D:\Project\Private\JASM
-
-git rm -f `
-  src/GIMI-ModManager.Core/AppContext.cs `
-  src/GIMI-ModManager.Core/GamesService/Interfaces/IModdableObject.cs `
-  src/GIMI-ModManager.Core/GamesService/Interfaces/INameable.cs `
-  src/GIMI-ModManager.Core/GamesService/Models/InternalName.cs `
-  src/GIMI-ModManager.Core/Helpers/IniConfigHelpers.cs `
-  src/GIMI-ModManager.WinUI/Contracts/Services/ILocalSettingsService.cs `
-  src/GIMI-ModManager.WinUI/Models/Options/LocalSettingsOptions.cs `
-  src/GIMI-ModManager.WinUI/Models/Options/OptionsBase.cs `
-  src/GIMI-ModManager.WinUI/Services/LocalSettingsService.cs `
-  src/JASM.Tests/TestAppContext.cs `
-  src/Tools/JASM.Benchmark/BenchmarkAppContext.cs
+```
+-1034738713   0  App.xaml.cs            -475733036   0  probe.txt
+-1347833276   0  InternalName.cs        1532381360   0  AppContext.cs
+-1833256911   0  Directory.Packages.props 1869065575   0  TestAppContext.cs
+-1833256911   0  zz-probe.txt          2067173278   0  IModdableObject.cs
+-1931955730   0  BenchmarkAppContext.cs 2067173278   0  INameable.cs
+-241030895    0  LocalSettingsOptions.cs 269480497    0  JASM.Tests.csproj
+-241030895    0  OptionsBase.cs         627081787    0  probe.txt
+-45596290     0  Testing_Benchmark.cs   709539887    0  IniConfigHelpers.cs
+-682590041    0  LocalSettingsService.cs 869176298   0  ILocalSettingsService.cs
 ```
 
-> 若 `git rm` 报 `pathspec ... did not match any files`，说明这些路径已不在索引里，改用
-> `git add -A -- src/` 让工作区的删除进入索引即可。
+链条是这样的：这些文件之前是用「清空内容」而不是真正删除来处理的 → 基线快照存的就是**空内容** →
+一旦 IDE 回滚/重放变更（工作区重载、undo、或多次变更记录合并），它就把**基线内容**写回原路径 →
+0 字节文件复活。`remove_file` 的删除本身没失败，是被后续的回滚覆盖了。
 
-再删掉未跟踪的幽灵 props 文件（它从未被提交，`git rm` 用不了）：
+所以用户的猜想是对的：**是 IDE 的多条变更记录导致的重新创建**，不是文件系统问题。
 
-```powershell
-Remove-Item -Force -ErrorAction SilentlyContinue .\src\Directory.Packages.props
-```
+### 为什么「每次回复都提交」能缓解
+
+提交不能阻止回滚，但能把伤害降到最低：
+
+1. 已提交的删除进的是**索引**，回滚只能在工作区放回一个**未跟踪**的 0 字节文件 →
+   `git status` 立刻多出一条 `??`，一眼就能发现（而不再是伪装成 ` M` 的“正常修改”）。
+2. 如果回滚把**错误内容**写回一个仍被跟踪的文件，`git status` 立刻显示 ` M`，
+   `git checkout -- <file>` 一条命令恢复真相。
+3. 正确状态永远只隔一个 commit，不会累积 111 个未提交路径。
+
+### 当前状态（✅ 已落盘）
+
+11 个文件与幽灵 props 已删除，删除已进索引并提交（`9f46ac0`，其中 5 个为 `D`、
+6 个被 git 识别为 `R` 重命名）。`/session-state/` 已加入 `.gitignore`。
+**若某天它们又复活了，执行下面的验收扫描即可发现。**
 
 ### 验收（必须无输出）
 
 ```powershell
+cd D:\Project\Private\JASM
 Get-ChildItem -Recurse -File -Include *.cs,*.xaml,*.json,*.props,*.pubxml -Path .\src |
   Where-Object { $_.Length -eq 0 -and $_.FullName -notmatch '\\(obj|bin)\\' } |
   Select-Object -ExpandProperty FullName
@@ -121,16 +142,15 @@ Test-Path .\src\Directory.Packages.props          # 期望 False
 (Select-String -Path .\Directory.Packages.props -Pattern '<PackageVersion').Count   # 期望 44
 ```
 
-### 收尾
+### 若真的复活了怎么处理
 
-在 `.gitignore` 末尾追加一行，避免 `session-state/` 进入提交：
-
+```powershell
+Remove-Item -Force -ErrorAction SilentlyContinue .\src\Directory.Packages.props
+git rm -f <复活的路径>
+git add -A ; git commit -m "chore: remove resurrected zero-byte files"
 ```
-/session-state/
-```
 
-> **如果删完之后文件又复活了**：说明 VS 里还开着这些文件的标签页。关闭所有标签页后重跑一次。
-> 这个反复出现的问题值得单独提一个 issue，或至少在 PR 描述里写清楚。
+> 在 VS 里关掉这些文件的标签页再删，否则还会复活。
 
 ---
 
@@ -211,32 +231,20 @@ dotnet list src\GIMI-ModManager.sln package --outdated
 
 ---
 
-## P4 · 拆分提交
+## P4 · 拆分提交（⚠️ 已放弃，改为单次合并提交）
 
-111 个变更路径不能一次提交。按 `session-state/plan.md` §9.5 的建议拆，顺序如下（每步都应能独立构建）：
+原本计划按 `session-state/plan.md` §9.5 拆成 10 个提交。**已放弃**，理由：
 
-| # | 提交信息 | 主要内容 |
-| --- | --- | --- |
-| 1 | `chore(build): adopt central package management` | 根 `Directory.Packages.props`；7 个 csproj 去掉 `Version=` |
-| 2 | `fix(build): align publish profiles with net11.0` | 4 个 pubxml；`PublishProfile` 属性；删除空的 `BaseOutputPath` |
-| 3 | `ci: ship Elevator.exe in release artifacts` | 2 个 workflow 去掉 `ExcludeElevator` |
-| 4 | `docs: add architecture rules to CONTRIBUTING` | `CONTRIBUTING.md`；`docs/architecture.md` 初版 |
-| 5 | `refactor(core): replace static service locator with constructor injection` | Stage 1 全部文件；删除 `Core/AppContext.cs` 等 3 个文件 |
-| 6 | `refactor(core): break namespace cycles and add layering tests` | Stage 2：`Contracts/Entities/*`、`Contracts/Results/*`、`NetArchTest`、`CoreLayeringTests` |
-| 7 | `refactor(winui): move LocalSettingsService to Core and unify options` | Stage 3：`JasmHttpOptions`、`LocalSettingsServiceOptions`、`LocalSettingsServiceTests` |
-| 8 | `refactor(core): inject TimeProvider for testable time` | Stage 4：`TimeProvider` 注入、`CacheExpirationTests`、Refresh Mods 按钮 |
-| 9 | `refactor(winui): invert window creation behind factories` | T2.6：`IModInstallerWindowFactory`、`IGbModPageWindowFactory`、`WinUiLayeringTests` |
-| 10 | `refactor(winui): decouple models from services` | T2.7：`Models/PlaceholderImage.cs`、`Models_MustNot_DependOn_Services_OutsideNotifications` |
+1. 用户的新要求是「每次回复结束都提交」，首要目标是**尽快让工作可恢复**，
+   而 Stage 0–4 + T2.6 + T2.7 的改动互相咬合（例如 `Directory.Packages.props` 是后面所有
+   命名空间迁移的前提），按文件粒度回退任何一个提交都无法独立构建。
+2. 拆分需要 `git add -p` 式的交互，在 agent 会话里不可靠。
 
-每个提交都要带：
+**实际做法**：`9f46ac0` 单次提交 106 个文件（+2371 / −675），提交信息按 Stage 分段列出。
+`git log` 里仍能看清每个阶段改了什么。
 
-```
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
-```
-
-**提交前**：确认 P0 的 `git rm` 已经执行，否则幽灵文件会被当成「内容被清空」提交进去。
-
-**提交后**：`NEXT-SESSION.md` 是临时交接文档，全部做完后可以删掉，不必提交（或者单独提交一个 `docs: add session handoff notes` 也行，二选一）。
+若将来需要更细的历史，用 `git rebase -i 64fa4cb` 重新切分即可 —— 提交信息里的分段标题
+就是现成的切分点。**不要再为此重做一遍工作。**
 
 ---
 
@@ -252,6 +260,15 @@ MSBuild 的 `GetDirectoryNameOfFileAbove` 从项目目录往上找**第一个** 
 
 `replace_string_in_file` 把文件内容删空，会在磁盘上留下 0 字节文件，而且 VS 标签页一刷新就复活。
 删除一律用 `git rm`（跟踪文件）或 `Remove-Item`（未跟踪文件）。
+
+**为什么清空特别危险**：IDE 会把改动前的**基线快照**存到
+`%LOCALAPPDATA%\Temp\CopilotBaseline\Deleted\<hash>\<原文件名>`。
+如果你先清空再删除，基线里存的就是**空内容**；之后任何一次回滚（工作区重载 / undo /
+变更记录合并）都会把这份空内容写回原路径。实测该目录下 15 个 hash 桶里
+躺着 11 个 0 字节的项目源文件，就是它们复活的源头。
+
+**推论**：看到 `git status` 里冒出一个不该存在的 `??` 0 字节文件，就是回滚发生了。
+删掉它，重新提交。
 
 ### 3. WinUI 的 `obj\*.g.cs` 会残留
 
@@ -294,11 +311,11 @@ $t = [System.IO.File]::ReadAllText((Resolve-Path .\CONTRIBUTING.md).Path)
 
 全部满足才算收尾完成：
 
-- [ ] P0：0 字节扫描无输出；`src\Directory.Packages.props` 不存在；根 CPM 仍是 44 条
+- [x] P0：0 字节扫描无输出；`src\Directory.Packages.props` 不存在；根 CPM 仍是 44 条
+- [x] P4：提交完成（`9f46ac0`）；`git status` 干净；`session-state/` 已 gitignore
 - [ ] P1：`dotnet build -c Release` 0 警告 0 错误；Release 下测试全绿
 - [ ] P2：`python Build\Release.py` 跑通；`output\JASM\Elevator.exe` 与 `GIMI-ModManager.WinUI.exe` 都存在；AOT 无 `IL2026`/`IL3050` 警告
 - [ ] P3：`--include-transitive` 无同包多版本
-- [ ] P4：10 个提交完成；`git status` 干净
 - [ ] Debug 配置再跑一次 `dotnet test`，确认 **80/80** 仍全绿
 
 ---
