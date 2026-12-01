@@ -228,9 +228,11 @@ App(string[] args)
 
 `App` 类持有 `private readonly IHost _host`，所有需要服务的成员（`App_UnhandledException`、激活回调等）都从 `_host.Services.GetRequiredService<T>()` 解析；**没有**任何静态 `IServiceProvider` 字段。
 
-**`[现状]` 反模式**：`App` 类同时持有静态可变状态——`TMP_DIR` / `ROOT_DIR` / `ASSET_DIR` / `MainWindow` / `AppTitlebar` / `OverrideShutdown` / `IsShuttingDown` / `ShutdownComplete` / `UnhandledExceptionHandled`。这些静态字段被多个 Service 直接读取，等价于第二个服务定位器。
+**`[现状]` 反模式**：`App` 类同时持有静态可变状态——`TMP_DIR` / `ROOT_DIR` / `ASSET_DIR` / `MainWindow` / `AppTitlebar` / `UnhandledExceptionHandled`。这些静态字段被多个 Service 直接读取，等价于第二个服务定位器。
 
 **`[目标]`**：`ROOT_DIR` / `ASSET_DIR` / `TMP_DIR` 收敛为 `IAppPathProvider`（单例，构造时解析一次），`MainWindow` 通过 `IWindowManagerService` 暴露。
+
+关闭协议已经先一步收敛完成：原先的 `OverrideShutdown` / `IsShuttingDown` / `ShutdownComplete` 三个静态 bool 已由 `Core/Services/AppLifecycle/AppLifecycleState` 取代（见 §5.2）。
 
 ### 3.2 服务注册分组
 
@@ -240,7 +242,8 @@ App(string[] args)
 | 导航与窗口 | Singleton | `INavigationService`、`IPageService`、`INavigationViewService`、`IWindowManagerService` | 126-131 |
 | 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 132-133 |
 | 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 134-135 |
-| 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 136-151 |
+| 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 127-142 |
+| 生命周期 | Singleton | `AppLifecycleState`（关闭状态机，见 §5.2） | 103 |
 | 更新 | Singleton | `UpdateChecker`、`AutoUpdaterService` | 143-144 |
 | 时钟 | Singleton | `TimeProvider`（`TimeProvider.System`） | 112 |
 | 设置 | Singleton | `LocalSettingsServiceOptions`（实例）、`ILocalSettingsService`、`SelectedGameService`、`IThemeSelectorService` | 117-125 |
@@ -416,12 +419,14 @@ output/
 ②  AutoUpdaterService.UpdateAutoUpdater()                 发现新版本后
        把 JASM - Auto Updater_New/ 的内容替换 JASM - Auto Updater/
        （保留 Elevator.exe / WebView2 用户数据 / logs）
+       整个替换过程持有 AppLifecycleState 临界区，关闭流程会等它完成（上限 10s）
 
 ③  AutoUpdaterService.StartSelfUpdateProcess()            AutoUpdaterService.cs:86
        Process.GetProcessesByName("JASM - Auto Updater.exe") 已存在 → JasmError.Conflict
        Process.Start{ FileName = "JASM - Auto Updater/JASM - Auto Updater.exe",
                       Arguments = 当前版本号, UseShellExecute = true }
-       Application.Current.Exit()
+       返回 Success，不自己 Exit：退出由 SettingsViewModel.UpdateJasmAsync()
+       → LifeCycleService.ShutdownAsync() 统一触发
 
 ④  JASM - Auto Updater.exe <当前版本>                     App.xaml.cs:66-68
        Environment.GetCommandLineArgs()[1] → new MainPage(version)
@@ -431,7 +436,11 @@ output/
        Process.Start("JASM - Just Another Skin Manager.exe")
 ```
 
-**主程序退出协调**：`App.OverrideShutdown` / `App.IsShuttingDown` / `App.ShutdownComplete` 三个静态标志让"更新前退出"能绕过正常关闭流程而不弹确认框。
+**主程序退出协调**：`Core/Services/AppLifecycle/AppLifecycleState` 是唯一的关闭状态源，阶段单向推进 `Running → ShuttingDown → Completed`（清理不可逆，不允许回退），`TryEnterShutdown()` 用 `Interlocked.CompareExchange` 保证只有第一个调用者拿到关闭权。
+
+- 不可中断的操作（替换自动更新器）用 `EnterCriticalSection()` 持有临界区；`LifeCycleService.ShutdownAsync()` 通过 `WaitForCriticalSectionsAsync()` 等它退出（上限 10s）再开始清理，取代了原先 `App.OverrideShutdown` + 100ms 轮询。
+- 清理只执行一次：`LifeCycleService.CleanupAsync()` 在锁内缓存同一个 `Task`，重启回退路径重复调用不会跑第二遍。
+- **所有退出都走 `LifeCycleService`**：`ShutdownAsync()`（清理后退出，唯一入口）、`ExitWithoutCleanup()`（让位给已运行实例 / `--help`，不删共享临时目录）。两者都幂等，看门狗 30s 后 `Environment.Exit(1)` 兜底。只有两个例外：`App_UnhandledException` 连开 4 个错误窗口后的 `Environment.Exit(1)`（此时进程状态已不可信），以及独立进程 `JASM - Auto Updater.exe` 自己的 `Application.Current.Exit()`。`App` 上不再有任何关闭标志。
 
 **`[规则]`** 更新器**不得**修改 `Elevator.exe`（它由 `Release.py` 单独产出，与主程序版本号无关），也不得删除 `logs/` 与 WebView2 用户数据目录。
 

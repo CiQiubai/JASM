@@ -41,6 +41,7 @@ public partial class LifeCycleService(
 
     private readonly object _cleanupLock = new();
     private Task? _cleanupTask;
+    private int _exitRequested;
 
     private static readonly TimeSpan CriticalSectionTimeout = TimeSpan.FromSeconds(10);
 
@@ -235,8 +236,27 @@ public partial class LifeCycleService(
         }
     }
 
+    /// <summary>
+    /// 不跑清理直接退出。给"让位给已在运行的实例"和 --help 这类还没初始化完的路径用：
+    /// 它们不能去删跟其它实例共享的临时目录。
+    /// </summary>
+    public void ExitWithoutCleanup()
+    {
+        State.TryEnterShutdown();
+        State.MarkCompleted();
+
+        if (Interlocked.Exchange(ref _exitRequested, 1) == 1)
+            return;
+
+        Logger.LogDebug("Exiting without shutdown cleanup...");
+        App.MainWindow.DispatcherQueue.TryEnqueue(() => Application.Current.Exit());
+    }
+
     private void RequestExit()
     {
+        if (Interlocked.Exchange(ref _exitRequested, 1) == 1)
+            return;
+
         Logger.LogDebug("Shutting down application...");
 
         App.MainWindow.DispatcherQueue.TryEnqueue(() =>

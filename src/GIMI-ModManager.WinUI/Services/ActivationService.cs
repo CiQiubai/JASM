@@ -88,6 +88,9 @@ public partial class ActivationService : IActivationService
 
     public async Task ActivateAsync(object activationArgs)
     {
+        // 尽早挂上，否则启动期抛异常时窗口关闭会跳过清理。
+        App.MainWindow.Closed += OnApplicationExit;
+
 #if DEBUG
         Logger.LogInformation("JASM starting up in DEBUG mode...");
 #elif RELEASE
@@ -113,9 +116,6 @@ public partial class ActivationService : IActivationService
 
         // Activate the MainWindow.
         App.MainWindow.Activate();
-
-        // Set MainWindow Cleanup on Close.
-        App.MainWindow.Closed += OnApplicationExit;
 
         // Execute tasks after activation.
         await StartupAsync();
@@ -147,7 +147,8 @@ public partial class ActivationService : IActivationService
             return;
         }
 
-        Application.Current.Exit();
+        // 清理会删掉临时目录，而那个目录正被另一个实例用着，所以直接退出。
+        _lifeCycleService.ExitWithoutCleanup();
         await Task.Delay(-1);
     }
 
@@ -290,7 +291,7 @@ public partial class ActivationService : IActivationService
             Console.WriteLine(
                 "           --switch - If used with --game, will switch to the selected game if JASM is already running. This is done by exiting the already running instance.");
 
-            Application.Current.Exit();
+            _lifeCycleService.ExitWithoutCleanup();
             await Task.Delay(-1);
         }
 
@@ -430,11 +431,11 @@ public partial class ActivationService : IActivationService
 
         var result = await _windowManagerService.ShowDialogAsync(dialog);
 
-        if (result == ContentDialogResult.Secondary)
-            Application.Current.Exit();
-
         if (doNotShowAgain.IsChecked == true)
             await _localSettingsService.SaveSettingAsync(IgnoreAdminWarningKey, true);
+
+        if (result == ContentDialogResult.Secondary)
+            await _lifeCycleService.ShutdownAsync();
     }
 
     public const string IgnoreNewFolderStructureKey = "IgnoreNewFolderStructureWarning";
