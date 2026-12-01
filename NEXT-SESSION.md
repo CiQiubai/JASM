@@ -250,24 +250,31 @@ python Build\Release.py
 | --- | --- |
 | Elevator AOT | ✅ `src\Elevator\bin\Release\Publish\Elevator.exe` 1.85 MB（+ `Elevator.pdb`）；`IL2026`/`IL3050`/`IL2104` **0 条** |
 | JASM.AutoUpdater | ✅ 产物齐全（`JASM - Auto Updater.exe` 等） |
-| WinUI 框架依赖 | ✅ `bin\Release\Publish\` 118 个文件，含 `JASM - Just Another Skin Manager.exe`（141 KB） |
-| WinUI 自包含 | ✅ `FolderProfileSelfContained.pubxml` 422 个文件 / 359 MB，含 `coreclr.dll`、`hostfxr.dll`、`Microsoft.WindowsAppRuntime*.dll` |
-| `output\JASM\` | ✅ `Elevator.exe`、`JASM - Just Another Skin Manager.exe`、`JASM - Auto Updater_New\` 均在位 |
+| WinUI 框架依赖 | ✅ `bin\Release\Publish\` **809 个文件 / 258 MB**（含 691 个 `Assets\` 资源），`JASM - Just Another Skin Manager.exe` 141 KB |
+| WinUI 自包含 | ✅ `FolderProfileSelfContained.pubxml` 单次干净发布 **1290 个文件**，含 `coreclr.dll`、`hostfxr.dll`、`Microsoft.WindowsAppRuntime*.dll` |
+| `output\JASM\`（默认） | ✅ 873 文件 / 258 MB：`Elevator.exe`、`JASM - Just Another Skin Manager.exe`、`JASM - Auto Updater_New\`、`Assets\` 均在位 |
+| `output\JASM\`（SelfContained） | ✅ 1290 文件：同上，但 `coreclr.dll` 在位且**无** `JASM - Auto Updater_New\`（脚本按设计跳过） |
+| 压缩包 | ✅ `JASM_v2.22.9.7z` 102.5 MB；`SelfContained_JASM_v2.22.9.7z` 133.5 MB；`7z h -scrcsha256` 成功打印 SHA256 |
 
-**`Build/Release.py` 现在可以直接在本机跑**（本次改了三处，都是本地可运行性）：
+压缩包内容抽查：`JASM\Elevator.exe`、`JASM\JASM - Just Another Skin Manager.exe`、
+`JASM\JASM - Auto Updater_New\JASM - Auto Updater.exe`、`CHANGELOG.txt` 均在归档内。
+两条分支（默认 / `SelfContained`）都从**干净目录**跑通，`exit code 0`。
+
+**`Build/Release.py` 现在可以直接在本机跑**（本次改了四处，都是本地可运行性，CI 行为不变）：
 
 1. `open(JASM_CSPROJ, encoding="utf-8-sig")` —— 本机默认编码是 GBK，直接 `open()` 会在读 csproj 时抛
    `UnicodeDecodeError: 'gbk' codec can't decode byte 0xbf`（csproj 带 UTF-8 BOM）。
-2. 没有 `7z` 时打印提示后 `exit(0)`（压缩和 `GITHUB_ENV` 导出只属于 CI）；
-   `GITHUB_ENV` 缺失也不再 `exit(1)`。
+2. `findSevenZip()`：先看 `PATH`，再看 `C:\Program Files\7-Zip\7z.exe` / `C:\Program Files (x86)\7-Zip\7z.exe`
+   —— **官方安装包不会把自己加进 PATH**，只看 `shutil.which("7z")` 会误判为没装。找到后命令里用
+   带引号的完整路径（目录名含空格）。完全没有 7z 时打印提示后 `exit(0)`；`GITHUB_ENV` 缺失也不再 `exit(1)`。
 3. 修掉 3 处非法转义序列（`\P`、`\d`）的 `SyntaxWarning`，并把 `os.mkdir` 改成 `os.makedirs(..., exist_ok=True)`，
    这样脚本可以重复运行。
 
-`output\` 与根目录 `JASM_v*.7z` 已加入 `.gitignore` —— 产物有 359 MB，**千万不要** `git add` 进去。
+`output\` 与根目录的 `JASM_v*.7z` / `SelfContained_JASM_v*.7z` 已加入 `.gitignore` —— 产物有 258 MB，**千万不要** `git add` 进去。
 
-> 注意：`dotnet publish` **不会清理** `bin\Release\Publish\`。先跑框架依赖（118 个文件）再跑自包含，
-> 目录会叠加成 1287 个文件而不是替换。CI 从干净检出开始，所以没影响；本地想看到准确数字就先删掉该目录。
-> `output\JASM\` 是脚本用 `copytree(dirs_exist_ok=True)` 铺的，同样只叠加不删除。
+> 注意：`dotnet publish` **不会清理** `bin\Release\Publish\`，`shutil.copytree(..., dirs_exist_ok=True)` 也不会。
+> 交替跑两种 pubxml 会叠加文件（实测叠加后出现过 1287 个文件的假象）。
+> **想看到可信的文件数，先删 `bin\Release\Publish\` 和 `output\`**。CI 从干净检出开始，不受影响。
 
 ---
 
@@ -395,7 +402,7 @@ Debug 全绿不代表它没问题。改到 `x:Name` 引用、`#if` 块时，务�
 - [x] P0：0 字节扫描无输出；`src\Directory.Packages.props` 不存在；根 CPM 为 47 条
 - [x] P4：提交完成（`9f46ac0`）；`git status` 干净；`session-state/` 已 gitignore
 - [x] P1：`dotnet build -c Release` **0 错误**（20 条既有噪声警告，见 P1）；Release 下测试 **80/80**
-- [x] P2：`python Build\Release.py` 跑通（本地跳过 7z 压缩）；`output\JASM\Elevator.exe` 与 `JASM - Just Another Skin Manager.exe` 都在位；AOT 无 `IL2026`/`IL3050`
+- [x] P2：`python Build\Release.py` 与 `python Build\Release.py SelfContained` 均跑通并生成 7z；`output\JASM\Elevator.exe` 与 `JASM - Just Another Skin Manager.exe` 都在位；AOT 无 `IL2026`/`IL3050`
 - [x] P3：`--include-transitive` 无同包多版本（134 个包 ID 各一个版本）；`--outdated` 无更新
 - [x] Debug 配置再跑一次 `dotnet test`，**80/80** 仍全绿
 

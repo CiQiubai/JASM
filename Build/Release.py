@@ -33,6 +33,16 @@ def extractVersionNumber() -> str:
 			if line.startswith("<VersionPrefix>"):
 				return re.findall(r"\d+\.\d+\.\d+", line)
 
+def findSevenZip():
+	sevenZip = shutil.which("7z")
+	if sevenZip is not None:
+		return sevenZip
+	# The official installer does not add itself to PATH.
+	for candidate in (r"C:\Program Files\7-Zip\7z.exe", r"C:\Program Files (x86)\7-Zip\7z.exe"):
+		if os.path.isfile(candidate):
+			return candidate
+	return None
+
 print("PostBuild.py")
 print("PWD: " + os.getcwd())
 print("SelfContained: " + str(SelfContained))
@@ -105,14 +115,16 @@ releaseArchiveName = "JASM_v" + versionNumber + ".7z"
 if (SelfContained):
 	releaseArchiveName = "SelfContained_" + releaseArchiveName
 
-# 7z is only installed on the CI runner; a local run stops after staging output\\.
-if shutil.which("7z") is None:
+# Archiving is a CI concern; without 7z the run stops after staging output.
+sevenZip = findSevenZip()
+if sevenZip is None:
 	print("7z not found, skipping " + releaseArchiveName + "; output is staged in " + RELEASE_DIR)
 	exit(0)
 
+sevenZipCommand = '"' + sevenZip + '"'
 print("Zipping release directory...")
 print("7z a -t7z -xm4 JASM.7z " + RELEASE_DIR)
-checkSuccessfulExitCode(os.system(f"7z a -mx4 {releaseArchiveName} .\\{RELEASE_DIR}\\*"))
+checkSuccessfulExitCode(os.system(f"{sevenZipCommand} a -mx4 {releaseArchiveName} .\\{RELEASE_DIR}\\*"))
 print()
 print("Finished zipping release directory")
 
@@ -121,7 +133,7 @@ if env_file is not None:
 	with open(env_file, "a") as myfile:
 		myfile.write(f"zipFile={releaseArchiveName}")
 
-checkSuccessfulExitCode(os.system(f"7z h -scrcsha256 .\\{releaseArchiveName}"))
+checkSuccessfulExitCode(os.system(f"{sevenZipCommand} h -scrcsha256 .\\{releaseArchiveName}"))
 
 
 exit(0)

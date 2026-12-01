@@ -617,7 +617,10 @@ python Build\Release.py                 # 框架依赖
 python Build\Release.py SelfContained   # 自包含（不构建 AutoUpdater）
 ```
 
-`Build/Release.py` 可以直接在本机跑：没有 `7z` 时它会在把产物铺到 `output\` 之后正常退出（压缩与 `GITHUB_ENV` 导出只发生在 CI）。`output\` 与根目录的 `JASM_v*.7z` 已加入 `.gitignore`，不要提交。
+`Build/Release.py` 可以直接在本机跑：`7z` 先在 `PATH` 里找，找不到再查 `C:\Program Files\7-Zip\7z.exe`（官方安装包不加 `PATH`）。完全没有 `7z` 时，它会在把产物铺到 `output\` 之后正常退出（压缩与 `GITHUB_ENV` 导出只发生在 CI）。`output\` 与根目录的 `JASM_v*.7z` / `SelfContained_JASM_v*.7z` 已加入 `.gitignore`，不要提交。
+
+> `dotnet publish` 和 `copytree(dirs_exist_ok=True)` 都不清理目标目录。交替跑两个 pubxml 会叠加文件，
+> 想得到可信的文件数就先删 `bin\Release\Publish\` 与 `output\`。
 
 **发布配置现状**：`PublishProfile` 已统一指向实际存在的 `FolderProfile.pubxml`，4 个 pubxml 的 `TargetFramework` 均已对齐 `net11.0-windows10.0.22621.0`（`Elevator` 为 `10.0.19041.0`）。
 
