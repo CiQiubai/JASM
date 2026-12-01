@@ -1,6 +1,6 @@
 ﻿using GIMI_ModManager.Core.Contracts.Results;
+using GIMI_ModManager.Core.Services.AppLifecycle;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml;
 using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement.Updating;
@@ -11,6 +11,7 @@ public partial class AutoUpdaterService
     public partial ILogger<AutoUpdaterService> Logger { get; set; }
 
     private readonly UpdateChecker _updateChecker;
+    private readonly AppLifecycleState _lifecycleState;
 
     public const string AutoUpdaterFolder = "JASM - Auto Updater";
     public const string NewAutoUpdaterFolder = "JASM - Auto Updater_New";
@@ -24,14 +25,15 @@ public partial class AutoUpdaterService
 
     // Not really a proper lock, but it's good enough for this purposes.
     // Upper [RelayCommand]'s also stop the user from starting multiple update processes.
-    private static bool HasStartedSelfUpdateProcess { get; set; }
+    private static int _hasStartedSelfUpdateProcess;
 
     public bool AutoUpdaterExists =>
         _currentAutoUpdaterFolder.Exists && ContainsAutoUpdaterExe(_currentAutoUpdaterFolder);
 
-    public AutoUpdaterService(UpdateChecker updateChecker)
+    public AutoUpdaterService(UpdateChecker updateChecker, AppLifecycleState lifecycleState)
     {
         _updateChecker = updateChecker;
+        _lifecycleState = lifecycleState;
     }
 
 
@@ -57,9 +59,10 @@ public partial class AutoUpdaterService
         }
 
         // There is a new auto updater, so we can update the current one.
+        // 替换更新器期间不能被打断：持有临界区让关闭流程等我们完成，而不是直接开始清理。
+        using var criticalSection = _lifecycleState.EnterCriticalSection();
         try
         {
-            App.OverrideShutdown = true;
             if (_oldAutoUpdaterFolder.Exists)
             {
                 Logger.LogInformation("Updating Auto Updater...");
@@ -76,22 +79,17 @@ public partial class AutoUpdaterService
         {
             Logger.LogError(e, "Failed to update Auto Updater.");
         }
-        finally
-        {
-            App.OverrideShutdown = false;
-        }
     }
 
 
     public StartSelfUpdateResult StartSelfUpdateProcess()
     {
-        if (HasStartedSelfUpdateProcess)
+        if (Interlocked.Exchange(ref _hasStartedSelfUpdateProcess, 1) == 1)
         {
             Logger.LogWarning("Self update process already started.");
             return new JasmError[] { new JasmError.Conflict("Self update process already started.") };
         }
 
-        HasStartedSelfUpdateProcess = true;
         Logger.LogInformation("Starting self update process...");
         try
         {
@@ -99,7 +97,7 @@ public partial class AutoUpdaterService
         }
         finally
         {
-            HasStartedSelfUpdateProcess = false;
+            Volatile.Write(ref _hasStartedSelfUpdateProcess, 0);
         }
     }
 
@@ -163,9 +161,9 @@ public partial class AutoUpdaterService
             };
         }
 
-        Logger.LogInformation("Self update process started successfully. Exiting...");
+        Logger.LogInformation("Self update process started successfully.");
 
-        Application.Current.Exit();
+        // 退出由调用方通过 LifeCycleService 统一触发，这里不再直接 Application.Current.Exit()。
         return new Success();
     }
 

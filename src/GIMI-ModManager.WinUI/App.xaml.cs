@@ -1,6 +1,7 @@
 ﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.Services;
+using GIMI_ModManager.Core.Services.AppLifecycle;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.GameBanana;
 using GIMI_ModManager.Core.Services.ModPresetService;
@@ -59,31 +60,6 @@ public partial class App : Application
     public static WindowEx MainWindow { get; } = new MainWindow();
     public static UIElement? AppTitlebar { get; set; }
 
-
-    // 这三个标志同时被 UI 线程和线程池读写（AutoUpdaterService.UpdateAutoUpdater 跑在 Task.Run 里），
-    // 所以用 volatile 保证可见性。
-    private static volatile bool _overrideShutdown;
-    private static volatile bool _isShuttingDown;
-    private static volatile bool _shutdownComplete;
-
-    public static bool OverrideShutdown
-    {
-        get => _overrideShutdown;
-        set => _overrideShutdown = value;
-    }
-
-    public static bool IsShuttingDown
-    {
-        get => _isShuttingDown;
-        set => _isShuttingDown = value;
-    }
-
-    public static bool ShutdownComplete
-    {
-        get => _shutdownComplete;
-        set => _shutdownComplete = value;
-    }
-
     private readonly IHost _host;
 
     public App(string[] args)
@@ -122,6 +98,9 @@ public partial class App : Application
         // Clock seam: Core services take TimeProvider instead of calling DateTime.Now, which is what
         // makes retry delays and timestamps controllable from tests.
         services.AddSingleton(TimeProvider.System);
+
+        // Shutdown state machine: replaces the three static flags that used to live on App.
+        services.AddSingleton<AppLifecycleState>();
 
         // Debug builds get their own settings folder so a dev build never shares state with an
         // installed copy. The build-configuration switch lives here, in the composition root.

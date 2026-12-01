@@ -702,7 +702,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     }
 
     [RelayCommand]
-    private void UpdateJasm()
+    private async Task UpdateJasmAsync()
     {
         StartSelfUpdateResult result;
         try
@@ -721,7 +721,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             var errorMessages = errors.Select(e => e.Message).ToArray();
             NotificationManager.ShowNotification("Could not start update process", string.Join('\n', errorMessages),
                 TimeSpan.FromSeconds(10));
+            return;
         }
+
+        // 更新器已经起来，退出交给统一的关闭流程，避免绕开清理直接 Exit。
+        await LifeCycleService.ShutdownAsync();
     }
 
 

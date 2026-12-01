@@ -239,49 +239,30 @@ public partial class ActivationService : IActivationService
         }
     }
 
-    private async void OnApplicationExit(object sender, WindowEventArgs args)
+    private void OnApplicationExit(object sender, WindowEventArgs args)
     {
-        if (App.ShutdownComplete)
-            return;
+        if (_lifeCycleService.State.IsShutdownComplete)
+            return; // 清理已完成，放行真正关闭
 
-        args.Handled = true;
+        args.Handled = true; // 必须在任何 await 之前同步设置，否则窗口会先关掉
 
-        if (App.IsShuttingDown)
+        if (_lifeCycleService.State.IsShuttingDown)
+            return; // 已有关闭流程在跑，不重复触发
+
+        _ = ShutdownAsync();
+
+        async Task ShutdownAsync()
         {
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-            Task.Run(async () =>
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            try
             {
-                var softShutdownGracePeriod = TimeSpan.FromSeconds(2);
-                await Task.Delay(softShutdownGracePeriod);
-
-                Logger.LogWarning(
-                    "JASM shutdown took too long (>{maxShutdownGracePeriod}s), ignoring cleanup and exiting...",
-                    softShutdownGracePeriod);
-                App.ShutdownComplete = true;
-                App.MainWindow.DispatcherQueue.TryEnqueue(() =>
-                {
-                    Application.Current.Exit();
-                    App.MainWindow.Close();
-                });
-            });
-
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-            Task.Run(async () =>
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+                await _lifeCycleService.ShutdownAsync().ConfigureAwait(false);
+            }
+            catch (Exception e)
             {
-                var maxShutdownGracePeriod = TimeSpan.FromSeconds(5);
-                await Task.Delay(maxShutdownGracePeriod);
-
-                Logger.LogCritical("JASM failed to close after {maxShutdownGracePeriod} seconds, forcing exit...",
-                    maxShutdownGracePeriod);
+                Logger.LogCritical(e, "JASM shutdown failed, forcing exit...");
                 Environment.Exit(1);
-            });
-            return;
+            }
         }
-
-
-        await _lifeCycleService.StartShutdownAsync().ConfigureAwait(false);
     }
 
     // Declared here for now, might move to a different class later.
