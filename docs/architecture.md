@@ -238,10 +238,12 @@ App(string[] args)
 | `AssetsDirectory` / `StringsDirectory` | 根目录下的 `Assets` / `Strings` | `ASSET_DIR`；`Localizer` 内联拼接的 strings 路径 |
 | `GetGameAssetsDirectory(game)` | `Assets/Games/<game>` | `GameService` 与 `FirstTimeStartupActivationHandler` 各自拼接 |
 | `TempDirectory` | 临时根目录，关闭时整体清理 | `TMP_DIR` |
-| `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录并返回 | `App.GetUniqueTmpFolder()` |
+| `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录，返回 `TempDirectoryScope`（`Dispose` 时递归删除） | `App.GetUniqueTmpFolder()` |
 | `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
 
 注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial IAppPathProvider PathProvider { get; }`。无法注入的两处——`App.MainWindow` 的静态字段初始化、`Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
+
+临时目录的生命周期可选：`CreateTempDirectory()` 返回 `Core/Contracts/Services/TempDirectoryScope`（包装 `DirectoryInfo` 并隐式转换，转发 `FullName` / `Name` / `Parent` / `Exists`），调用方按需 `using var scratch = pathProvider.CreateTempDirectory();`，`Dispose` 时递归删除。删除是尽力而为的（文件仍被占用时静默跳过，关闭时由 `LifeCycleService` 整体清理兜底），所以安装流程把目录交给异步安装监视器的地方不要提前释放。该类型放在 `Contracts` 而非 `Services`，以满足 §3.1 的 R1 分层约束。
 
 **`[目标]`（未完成）**：`App.MainWindow` / `App.AppTitlebar` 仍是静态可变状态，计划通过 `IWindowManagerService` 暴露。
 

@@ -39,10 +39,6 @@ public sealed class AppPathProvider : IAppPathProvider
 
     public string GetGameAssetsDirectory(string game) => Path.Combine(AssetsDirectory, "Games", game);
 
-    public DirectoryInfo CreateTempDirectory()
-    {
-        var directory = new DirectoryInfo(Path.Combine(TempDirectory, Guid.NewGuid().ToString("N")));
-        Directory.CreateDirectory(directory.FullName);
-        return directory;
-    }
+    public TempDirectoryScope CreateTempDirectory() =>
+        new(Path.Combine(TempDirectory, Guid.NewGuid().ToString("N")));
 }

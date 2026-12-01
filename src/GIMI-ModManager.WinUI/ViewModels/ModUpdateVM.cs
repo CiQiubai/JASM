@@ -319,8 +319,10 @@ public partial class ModUpdateVM : ObservableRecipient
         {
             var result = await Task.Run(async () =>
             {
+                using var scratchDirectory = PathProvider.CreateTempDirectory();
+
                 var modFolder = ArchiveService.ExtractArchive(fileInfoVm.ArchiveFile!.FullName,
-                    PathProvider.CreateTempDirectory().FullName);
+                    scratchDirectory.FullName);
 
                 var archiveNameSections = Path.GetFileName(modFolder.Name).Split(ModArchiveRepository.Separator);
                 if (archiveNameSections.Length != 4)

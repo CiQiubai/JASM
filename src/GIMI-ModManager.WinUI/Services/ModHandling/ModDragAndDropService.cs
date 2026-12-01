@@ -92,8 +92,9 @@ public partial class ModDragAndDropService
             return null;
         }
 
-        var destDirectoryInfo = _pathProvider.CreateTempDirectory();
-        destDirectoryInfo = new DirectoryInfo(Path.Combine(destDirectoryInfo.FullName, storageItem.Name));
+        // Not disposed here: the install monitor keeps reading from this folder after the drop handler returns.
+        var scratchDirectory = _pathProvider.CreateTempDirectory();
+        var destDirectoryInfo = new DirectoryInfo(Path.Combine(scratchDirectory.FullName, storageItem.Name));
 
 
         Logger.LogDebug("Source destination folder for drag and drop: {Source}", sourceFolder.Path);
@@ -115,12 +116,12 @@ public partial class ModDragAndDropService
 
         if (sourceFolderPath.StartsWith(tmpFolder, StringComparison.OrdinalIgnoreCase)) // Is 7zip
         {
-            destDirectoryInfo = new DirectoryInfo(Path.Combine(destDirectoryInfo.FullName, sourceFolder.Name));
+            destDirectoryInfo = new DirectoryInfo(Path.Combine(scratchDirectory.FullName, sourceFolder.Name));
             recursiveCopy = RecursiveCopy7z;
         }
         else
         {
-            destDirectoryInfo = new DirectoryInfo(Path.Combine(destDirectoryInfo.FullName, sourceFolder.Name));
+            destDirectoryInfo = new DirectoryInfo(Path.Combine(scratchDirectory.FullName, sourceFolder.Name));
             recursiveCopy = RecursiveCopy;
         }
 

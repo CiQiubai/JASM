@@ -60,6 +60,60 @@ public class AppPathProviderTests : IDisposable
     }
 
     [Fact]
+    public void CreateTempDirectory_DisposeDeletesDirectoryAndContents()
+    {
+        var provider = new AppPathProvider(rootDirectory: _rootDirectory,
+            tempDirectory: Path.Combine(_rootDirectory, "tmp"));
+
+        var scope = provider.CreateTempDirectory();
+        var path = scope.FullName;
+        File.WriteAllText(Path.Combine(path, "mod.ini"), "content");
+        Directory.CreateDirectory(Path.Combine(path, "nested"));
+        File.WriteAllText(Path.Combine(path, "nested", "texture.dds"), "content");
+
+        Assert.True(Directory.Exists(path));
+
+        scope.Dispose();
+
+        Assert.False(Directory.Exists(path));
+    }
+
+    [Fact]
+    public void CreateTempDirectory_DisposeIsIdempotentWhenDirectoryIsAlreadyGone()
+    {
+        var provider = new AppPathProvider(rootDirectory: _rootDirectory,
+            tempDirectory: Path.Combine(_rootDirectory, "tmp"));
+
+        var scope = provider.CreateTempDirectory();
+        Directory.Delete(scope.FullName, true);
+
+        scope.Dispose();
+        scope.Dispose();
+
+        Assert.False(Directory.Exists(scope.FullName));
+    }
+
+    [Fact]
+    public void CreateTempDirectory_DisposeDoesNotThrowWhenAFileIsStillLocked()
+    {
+        var provider = new AppPathProvider(rootDirectory: _rootDirectory,
+            tempDirectory: Path.Combine(_rootDirectory, "tmp"));
+
+        var scope = provider.CreateTempDirectory();
+        var lockedFile = Path.Combine(scope.FullName, "locked.txt");
+        File.WriteAllText(lockedFile, "content");
+
+        using (new FileStream(lockedFile, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var exception = Record.Exception(scope.Dispose);
+
+            // The shutdown cleanup retries later, so a locked file must not surface as an error.
+            Assert.Null(exception);
+            Assert.True(File.Exists(lockedFile));
+        }
+    }
+
+    [Fact]
     public void Default_UsesApplicationBaseDirectoryAndSystemTemp()
     {
         Assert.Equal(AppContext.BaseDirectory, AppPathProvider.Default.RootDirectory);

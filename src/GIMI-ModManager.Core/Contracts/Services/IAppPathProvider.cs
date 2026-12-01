@@ -30,6 +30,10 @@ public interface IAppPathProvider
     /// <summary>Directory holding <c>game.json</c> and the game assets for <paramref name="game"/>.</summary>
     string GetGameAssetsDirectory(string game);
 
-    /// <summary>Creates and returns a new, empty directory under <see cref="TempDirectory"/>.</summary>
-    DirectoryInfo CreateTempDirectory();
+    /// <summary>
+    /// Creates and returns a new, empty directory under <see cref="TempDirectory"/>. The result is a
+    /// <see cref="DirectoryInfo"/> that deletes itself when disposed, so scoped work can write
+    /// <c>using var scratch = pathProvider.CreateTempDirectory();</c>.
+    /// </summary>
+    TempDirectoryScope CreateTempDirectory();
 }
