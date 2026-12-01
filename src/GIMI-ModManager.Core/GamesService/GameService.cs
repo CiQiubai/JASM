@@ -6,6 +6,7 @@ using GIMI_ModManager.Core.GamesService.JsonModels;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.GamesService.Requests;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.Core.Services;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -23,6 +24,8 @@ public class GameService : IGameService
     private readonly ILogger<GameService> _logger;
 
     private readonly ILanguageLocalizer _localizer;
+
+    private readonly IAppPathProvider _pathProvider;
 
     private InitializationOptions _options = null!;
     private DirectoryInfo _assetsDirectory = null!;
@@ -63,10 +66,12 @@ public class GameService : IGameService
         WriteIndented = true
     };
 
-    public GameService(ILanguageLocalizer localizer, ILoggerFactory loggerFactory)
+    public GameService(ILanguageLocalizer localizer, ILoggerFactory loggerFactory,
+        IAppPathProvider? pathProvider = null)
     {
         _localizer = localizer;
         _loggerFactory = loggerFactory;
+        _pathProvider = pathProvider ?? AppPathProvider.Default;
         _logger = loggerFactory.CreateLogger<GameService>();
         _localizer.LanguageChanged += LanguageChangedHandler;
     }
@@ -130,9 +135,9 @@ public class GameService : IGameService
     }
 
 
-    public static async Task<GameInfo?> GetGameInfoAsync(SupportedGames game)
+    public async Task<GameInfo?> GetGameInfoAsync(SupportedGames game)
     {
-        var gameAssetDir = Path.Combine(System.AppContext.BaseDirectory, "Assets", "Games", game.ToString());
+        var gameAssetDir = _pathProvider.GetGameAssetsDirectory(game.ToString());
 
         var gameFilePath = Path.Combine(gameAssetDir, "game.json");
 

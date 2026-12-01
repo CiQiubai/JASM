@@ -1,4 +1,5 @@
 ﻿using GIMI_ModManager.Core.Contracts.Results;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Services.AppLifecycle;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
@@ -17,11 +18,11 @@ public partial class AutoUpdaterService
     public const string NewAutoUpdaterFolder = "JASM - Auto Updater_New";
     public const string AutoUpdaterExe = "JASM - Auto Updater.exe";
 
-    private readonly DirectoryInfo _oldAutoUpdaterFolder = new(Path.Combine(App.ROOT_DIR, AutoUpdaterFolder));
+    private readonly DirectoryInfo _oldAutoUpdaterFolder;
 
-    private readonly DirectoryInfo _newAutoUpdaterFolder = new(Path.Combine(App.ROOT_DIR, NewAutoUpdaterFolder));
+    private readonly DirectoryInfo _newAutoUpdaterFolder;
 
-    private readonly DirectoryInfo _currentAutoUpdaterFolder = new(Path.Combine(App.ROOT_DIR, AutoUpdaterFolder));
+    private readonly DirectoryInfo _currentAutoUpdaterFolder;
 
     // Not really a proper lock, but it's good enough for this purposes.
     // Upper [RelayCommand]'s also stop the user from starting multiple update processes.
@@ -30,10 +31,14 @@ public partial class AutoUpdaterService
     public bool AutoUpdaterExists =>
         _currentAutoUpdaterFolder.Exists && ContainsAutoUpdaterExe(_currentAutoUpdaterFolder);
 
-    public AutoUpdaterService(UpdateChecker updateChecker, AppLifecycleState lifecycleState)
+    public AutoUpdaterService(UpdateChecker updateChecker, AppLifecycleState lifecycleState,
+        IAppPathProvider pathProvider)
     {
         _updateChecker = updateChecker;
         _lifecycleState = lifecycleState;
+        _oldAutoUpdaterFolder = new DirectoryInfo(Path.Combine(pathProvider.RootDirectory, AutoUpdaterFolder));
+        _newAutoUpdaterFolder = new DirectoryInfo(Path.Combine(pathProvider.RootDirectory, NewAutoUpdaterFolder));
+        _currentAutoUpdaterFolder = new DirectoryInfo(Path.Combine(pathProvider.RootDirectory, AutoUpdaterFolder));
     }
 
 

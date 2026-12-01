@@ -32,7 +32,7 @@ cd D:\Project\Private\JASM
 git --no-pager status --porcelain                          # 期望：clean
 git --no-pager log --oneline -3                            # 期望：HEAD 是 "chore: verify Release build, publish and package convergence"
 dotnet build src\GIMI-ModManager.sln -p:Platform=x64        # 期望 0 错误（警告见 P1）
-dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
+dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 92/92
 ```
 
 四条都通过，说明上个会话的成果完好，可以放心往下做 P1 → P3。
@@ -54,7 +54,7 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 | T2.6 | `Services/ModHandling` 不再 `new` 页面，改用工厂接口 | ✅ |
 | T2.7 | `Models` 不再依赖 `Services`（占位图下沉 `Models/PlaceholderImage.cs`） | ✅ |
 
-**当前基线**：9 个项目全部构建成功（Debug 与 Release）；测试 **80/80 通过**（Debug 与 Release）；根 `Directory.Packages.props` 47 条 `PackageVersion` / 55 处 `PackageReference`（全部无版本号）。
+**当前基线**：9 个项目全部构建成功（Debug 与 Release）；测试 **92/92 通过**（Debug 与 Release）；根 `Directory.Packages.props` 47 条 `PackageVersion` / 55 处 `PackageReference`（全部无版本号）。
 
 **工作区状态**：**clean**。全部改动已进入提交 `9f46ac0`（106 个文件，+2371 / −675），`session-state/` 已加入 `.gitignore`。
 

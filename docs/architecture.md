@@ -166,7 +166,7 @@ Services/ModHandling ──▶ Contracts / Models（不得依赖 Views / ViewMod
 
 | 处置 | 说明 |
 | --- | --- |
-| 新增 `Models/PlaceholderImage.cs` | `public static Uri Uri { get; } = new(Path.Combine(App.ASSET_DIR, "ModPanePlaceholder.webp"));` —— 常量归位到它被使用的层 |
+| 新增 `Models/PlaceholderImage.cs` | `public static Uri Uri { get; } = new(Path.Combine(AppPathProvider.Default.AssetsDirectory, "ModPanePlaceholder.webp"));` —— 常量归位到它被使用的层，路径来自 `IAppPathProvider`（见 §3.1） |
 | `ImageHandlerService.StaticPlaceholderImageUri` | 从「字段初始化」改为「表达式转发」：`=> Models.PlaceholderImage.Uri`。约 20 处 VM 调用点无需改动，`Services → Models` 是允许方向 |
 | 3 个 `Models` 文件 | 改用 `PlaceholderImage.Uri`，删除 `using ...WinUI.Services;` |
 
@@ -210,27 +210,40 @@ WinUI 侧的 R6 由 `JASM.Tests/WinUiLayeringTests.cs` 守护（`JASM.Tests` 不
 
 ```
 App(string[] args)
-  └─ Host.CreateApplicationBuilder(HostApplicationBuilderSettings)        :81
-       ├─ AddSerilog(...)                                                 :87
-       ├─ services.AddSingleton(TimeProvider.System)                       :112
-       ├─ services.AddSingleton(new LocalSettingsServiceOptions{...})      :117-122
-       ├─ services.AddSingleton/AddTransient<...>                          :104-172
-       ├─ services.AddHttpClient<IApiGameBananaClient, ...>                :177
-       ├─ services.AddResiliencePipeline("GameBanana", ...)                :190
-       ├─ services.AddHttpClient(Options.DefaultName, ...)                 :228
-       ├─ services.AddResilienceHandler("JasmDefaultHttpClient", ...)      :235
-       ├─ services.AddTransient<View/ViewModel>  × 42                       :249-290
-       ├─ services.AddOptions<JasmHttpOptions>().Bind(...)                 :293-297
-       ├─ _host = hostBuilder.Build()                                      :300
-       ├─ GetRequiredService<IOptions<JasmHttpOptions>>().Value            :304
-       └─ InjectServiceLocator.Services = _host.Services                   :306
+  └─ Host.CreateApplicationBuilder(HostApplicationBuilderSettings)        :57
+       ├─ AddSerilog(...)                                                 :63
+       ├─ services.AddSingleton(TimeProvider.System)                       :88
+       ├─ services.AddSingleton<AppLifecycleState>()                       :91
+       ├─ services.AddSingleton(new LocalSettingsServiceOptions{...})      :101
+       ├─ services.AddSingleton<IAppPathProvider>(new AppPathProvider(...)) :105
+       ├─ services.AddSingleton/AddTransient<...>                          :80-157
+       ├─ services.AddHttpClient<IApiGameBananaClient, ...>                :162
+       ├─ services.AddResiliencePipeline("GameBanana", ...)                :175
+       ├─ services.AddHttpClient(Options.DefaultName, ...)                 :213
+       ├─ services.AddResilienceHandler("JasmDefaultHttpClient", ...)      :220
+       ├─ services.AddTransient<View/ViewModel>  × 42                       :234-275
+       ├─ services.AddOptions<JasmHttpOptions>().Bind(...)                 :278-282
+       ├─ _host = hostBuilder.Build()                                      :285
+       ├─ GetRequiredService<IOptions<JasmHttpOptions>>().Value            :289
+       └─ InjectServiceLocator.Services = _host.Services                   :291
 ```
 
 `App` 类持有 `private readonly IHost _host`，所有需要服务的成员（`App_UnhandledException`、激活回调等）都从 `_host.Services.GetRequiredService<T>()` 解析；**没有**任何静态 `IServiceProvider` 字段。
 
-**`[现状]` 反模式**：`App` 类同时持有静态可变状态——`TMP_DIR` / `ROOT_DIR` / `ASSET_DIR` / `MainWindow` / `AppTitlebar` / `UnhandledExceptionHandled`。这些静态字段被多个 Service 直接读取，等价于第二个服务定位器。
+**`[已解决]` 静态路径字段**：原先被多个 Service 直接读取的 `TMP_DIR` / `ROOT_DIR` / `ASSET_DIR` / `GetUniqueTmpFolder()` 已收敛为 `Core/Contracts/Services/IAppPathProvider`（实现在 `Core/Services/AppPathProvider.cs`），在 `:105` 注册为单例。路径在构造时解析一次，Debug 构建的临时目录带 `_Debug` 后缀（与 `LocalSettingsServiceOptions.FolderSuffix` 同一套开关），避免开发实例在关闭时删掉已安装副本的临时文件。
 
-**`[目标]`**：`ROOT_DIR` / `ASSET_DIR` / `TMP_DIR` 收敛为 `IAppPathProvider`（单例，构造时解析一次），`MainWindow` 通过 `IWindowManagerService` 暴露。
+| 成员 | 语义 | 取代的旧写法 |
+| --- | --- | --- |
+| `RootDirectory` | 程序目录（`AppContext.BaseDirectory`） | `ROOT_DIR` |
+| `AssetsDirectory` / `StringsDirectory` | 根目录下的 `Assets` / `Strings` | `ASSET_DIR`；`Localizer` 内联拼接的 strings 路径 |
+| `GetGameAssetsDirectory(game)` | `Assets/Games/<game>` | `GameService` 与 `FirstTimeStartupActivationHandler` 各自拼接 |
+| `TempDirectory` | 临时根目录，关闭时整体清理 | `TMP_DIR` |
+| `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录并返回 | `App.GetUniqueTmpFolder()` |
+| `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
+
+注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial IAppPathProvider PathProvider { get; }`。无法注入的两处——`App.MainWindow` 的静态字段初始化、`Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
+
+**`[目标]`（未完成）**：`App.MainWindow` / `App.AppTitlebar` 仍是静态可变状态，计划通过 `IWindowManagerService` 暴露。
 
 关闭协议已经先一步收敛完成：原先的 `OverrideShutdown` / `IsShuttingDown` / `ShutdownComplete` 三个静态 bool 已由 `Core/Services/AppLifecycle/AppLifecycleState` 取代（见 §5.2）。
 
@@ -238,16 +251,17 @@ App(string[] args)
 
 | 分组 | 生命周期 | 代表类型 | 行号 |
 | --- | --- | --- | --- |
-| Activation | Transient / Singleton | `DefaultActivationHandler`、`FirstTimeStartupActivationHandler`、`ActivationService` | 104-118 |
-| 导航与窗口 | Singleton | `INavigationService`、`IPageService`、`INavigationViewService`、`IWindowManagerService` | 126-131 |
-| 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 132-133 |
-| 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 134-135 |
-| 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 127-142 |
-| 生命周期 | Singleton | `AppLifecycleState`（关闭状态机，见 §5.2） | 103 |
-| 更新 | Singleton | `UpdateChecker`、`AutoUpdaterService` | 143-144 |
-| 时钟 | Singleton | `TimeProvider`（`TimeProvider.System`） | 112 |
-| 设置 | Singleton | `LocalSettingsServiceOptions`（实例）、`ILocalSettingsService`、`SelectedGameService`、`IThemeSelectorService` | 117-125 |
-| Core 服务 | Singleton | `IFileService`、`IGameService`、`ISkinManagerService`、`ModCrawlerService`、`ModSettingsService`、`ModPresetHandlerService`、`KeySwapService`、`ILanguageLocalizer`、`ModPresetService`、`UserPreferencesService`、`ArchiveService`、`ModArchiveRepository`、`GameBananaCoreService`、`CommandService`、`CommandHandlerService` | 154-169 |
+| Activation | Transient / Singleton | `DefaultActivationHandler`、`FirstTimeStartupActivationHandler`、`ActivationService` | 80-83, 112 |
+| 导航与窗口 | Singleton | `INavigationService`、`IPageService`、`INavigationViewService`、`IWindowManagerService` | 110-116 |
+| 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 117-118 |
+| 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 119-120 |
+| 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 121-135 |
+| 生命周期 | Singleton | `AppLifecycleState`（关闭状态机，见 §5.2） | 91 |
+| 更新 | Singleton | `UpdateChecker`、`AutoUpdaterService` | 128-129 |
+| 时钟 | Singleton | `TimeProvider`（`TimeProvider.System`） | 88 |
+| 路径 | Singleton | `IAppPathProvider`（`AppPathProvider`，唯一路径来源，见 §3.1） | 105 |
+| 设置 | Singleton | `LocalSettingsServiceOptions`（实例）、`ILocalSettingsService`、`SelectedGameService`、`IThemeSelectorService` | 101-109, 132 |
+| Core 服务 | Singleton | `IFileService`、`IGameService`、`ISkinManagerService`、`ModCrawlerService`、`ModSettingsService`、`ModPresetHandlerService`、`KeySwapService`、`ILanguageLocalizer`、`ModPresetService`、`UserPreferencesService`、`ArchiveService`、`ModArchiveRepository`、`GameBananaCoreService`、`CommandService`、`CommandHandlerService` | 139-153 |
 | HTTP | Singleton / Typed client | `HttpLoggerHandler`、`GameBananaService`、`IApiGameBananaClient` | 170-177 |
 | 其他业务 | Singleton | `ModRandomizationService`、`ImageHandlerService`、`CharacterSkinService`、`JsonExporterService` | 137-150 |
 | 配置绑定 | Singleton（`IOptions<T>`） | `JasmHttpOptions` | 293-297 |

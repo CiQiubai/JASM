@@ -30,6 +30,8 @@ public partial class ModPageVM : ObservableRecipient
     public partial ModInstallerService ModInstallerService { get; set; }
     [Inject]
     public partial ArchiveService ArchiveService { get; set; }
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
 
     private readonly DispatcherQueue _dispatcherQueue;
     private ICharacterModList _characterModList = null!;
@@ -273,7 +275,7 @@ public partial class ModPageVM : ObservableRecipient
             var result = await Task.Run(async () =>
             {
                 var modFolder = ArchiveService.ExtractArchive(fileInfoVm.ArchiveFile!.FullName,
-                    App.GetUniqueTmpFolder().FullName);
+                    PathProvider.CreateTempDirectory().FullName);
 
                 var archiveNameSections = Path.GetFileName(modFolder.Name).Split(ModArchiveRepository.Separator);
                 if (archiveNameSections.Length != 4)

@@ -1,4 +1,5 @@
-﻿using GIMI_ModManager.Core.Helpers;
+﻿using GIMI_ModManager.Core.Contracts.Services;
+using GIMI_ModManager.Core.Helpers;
 using Microsoft.UI.Xaml;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
@@ -9,7 +10,7 @@ namespace GIMI_ModManager.WinUI.Services;
 
 public class ImageHandlerService
 {
-    private readonly string _tmpFolder = Path.Combine(App.TMP_DIR, "Images");
+    private readonly string _tmpFolder;
 
     public Uri PlaceholderImageUri => StaticPlaceholderImageUri;
 
@@ -17,9 +18,10 @@ public class ImageHandlerService
 
     private readonly IHttpClientFactory _httpClientFactory;
 
-    public ImageHandlerService(IHttpClientFactory httpClientFactory)
+    public ImageHandlerService(IHttpClientFactory httpClientFactory, IAppPathProvider pathProvider)
     {
         _httpClientFactory = httpClientFactory;
+        _tmpFolder = Path.Combine(pathProvider.TempDirectory, "Images");
     }
 
     public string PlaceholderImagePath => StaticPlaceholderImageUri.LocalPath;

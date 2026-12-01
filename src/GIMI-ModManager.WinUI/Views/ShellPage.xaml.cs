@@ -1,4 +1,5 @@
 using CommunityToolkit.WinUI;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Helpers;
@@ -27,6 +28,9 @@ public sealed partial class ShellPage : Page
 
     [Inject]
     public partial IGameService GameService { get; }
+
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; }
 
     [Inject]
     public partial SelectedGameService SelectedGameService { get; }
@@ -113,7 +117,7 @@ public sealed partial class ShellPage : Page
                     case ModCategory.NPC:
                         categoryViewItem.Icon = new BitmapIcon()
                         {
-                            UriSource = new Uri($"{App.ASSET_DIR}/NPC_Icon.png"),
+                            UriSource = new Uri(Path.Combine(PathProvider.AssetsDirectory, "NPC_Icon.png")),
                             ShowAsMonochrome = true
                         };
 
@@ -127,7 +131,7 @@ public sealed partial class ShellPage : Page
                     case ModCategory.Weapons:
                         categoryViewItem.Icon = new BitmapIcon()
                         {
-                            UriSource = new Uri($"{App.ASSET_DIR}/Weapon_Icon.png"),
+                            UriSource = new Uri(Path.Combine(PathProvider.AssetsDirectory, "Weapon_Icon.png")),
                             ShowAsMonochrome = false
                         };
 
@@ -183,7 +187,7 @@ public sealed partial class ShellPage : Page
                     Orientation = Orientation.Horizontal
                 };
 
-                var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(game);
+                var gameInfo = await GameService.GetGameInfoAsync(game);
 
                 if (gameInfo is null)
                     return;

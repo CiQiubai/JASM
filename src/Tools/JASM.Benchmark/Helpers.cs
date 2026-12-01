@@ -1,4 +1,6 @@
-﻿namespace JASM.Benchmark;
+﻿using GIMI_ModManager.Core.Services;
+
+namespace JASM.Benchmark;
 
 public static class Helpers
 {
@@ -29,7 +31,8 @@ public static class Helpers
     {
         var devProjectFolder = GetDevProjectSrcFolder();
 
-        var assetsFolder = new DirectoryInfo(Path.Combine(devProjectFolder.FullName, $"GIMI-ModManager.WinUI\\Assets\\Games\\{game}"));
+        var assetsFolder = new DirectoryInfo(Path.Combine(devProjectFolder.FullName, "GIMI-ModManager.WinUI", "Assets",
+            "Games", game));
 
         if (!assetsFolder.Exists)
             throw new DirectoryNotFoundException($"Could not find the game folder for {game}");
@@ -39,9 +42,6 @@ public static class Helpers
 
     public static DirectoryInfo GetTmpFolder()
     {
-        var tmpFolder = new DirectoryInfo(Path.Combine(Path.GetTempPath(), "JASM_TMP", Guid.NewGuid().ToString()));
-        if (!tmpFolder.Exists)
-            tmpFolder.Create();
-        return tmpFolder;
+        return AppPathProvider.Default.CreateTempDirectory();
     }
 }

@@ -15,6 +15,8 @@ public interface IGameService
     public string GameServiceSettingsFilePath { get; }
     public Uri GameBananaUrl { get; }
 
+    public Task<GameInfo?> GetGameInfoAsync(SupportedGames game);
+
     public event EventHandler? Initialized;
 
     public Task<ICollection<InternalName>> PreInitializedReadModObjectsAsync(string assetsDirectory);

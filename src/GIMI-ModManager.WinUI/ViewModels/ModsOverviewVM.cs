@@ -29,6 +29,8 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
     [Inject]
     public partial IGameService GameService { get; set; }
     [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+    [Inject]
     public partial CommandService CommandService { get; set; }
     [Inject]
     public partial CommandHandlerService CommandHandlerService { get; set; }
@@ -133,7 +135,7 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
 
         foreach (var commandDefinition in commandDefinitions)
         {
-            CommandDefinitions.Add(new ModOverviewCommandVM(commandDefinition)
+            CommandDefinitions.Add(new ModOverviewCommandVM(commandDefinition, PathProvider.RootDirectory)
             {
                 RunCommand = RunCommandCommand,
                 OpenFolder = OpenFolderCommand
@@ -318,14 +320,14 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
 
 public partial class ModOverviewCommandVM : ObservableObject
 {
-    public ModOverviewCommandVM(CommandDefinition commandDefinition)
+    public ModOverviewCommandVM(CommandDefinition commandDefinition, string jasmRootDirectory)
     {
         Id = commandDefinition.Id;
         DisplayName = commandDefinition.CommandDisplayName;
 
         var (fullCommand, workingDirectory) = commandDefinition.GetFullCommand(null);
         FullCommand = fullCommand;
-        WorkingDirectory = workingDirectory ?? App.ROOT_DIR;
+        WorkingDirectory = workingDirectory ?? jasmRootDirectory;
     }
 
     public Guid Id { get; set; }

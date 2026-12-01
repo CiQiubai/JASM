@@ -27,6 +27,8 @@ public partial class CreateCharacterViewModel : ObservableObject
     [Inject]
     public partial IGameService GameService { get; set; }
     [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+    [Inject]
     public partial NotificationManager NotificationManager { get; set; }
     [Inject]
     public partial ImageHandlerService ImageHandlerService { get; set; }
@@ -274,7 +276,7 @@ public partial class CreateCharacterViewModel : ObservableObject
 
         await Task.Run(async () =>
         {
-            var imageFolder = App.GetUniqueTmpFolder();
+            var imageFolder = PathProvider.CreateTempDirectory();
 
             var imageFilePath = createCharacterRequest.Image.LocalPath;
 

@@ -15,6 +15,9 @@ public partial class ElevatorService : ObservableRecipient
     [Inject]
     public partial ILogger<ElevatorService> Logger { get; set; }
 
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+
     private readonly ISkinManagerService _skinManagerService;
     public const string ElevatorPipeName = "MyPipess";
     public const string ElevatorProcessName = "Elevator.exe";
@@ -43,7 +46,7 @@ public partial class ElevatorService : ObservableRecipient
         if (_isInitialized)
             throw new InvalidOperationException("ElevatorService is already initialized");
         Logger.LogDebug("Initializing ElevatorService");
-        var elevatorPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ElevatorProcessName);
+        var elevatorPath = Path.Combine(PathProvider.RootDirectory, ElevatorProcessName);
         if (Path.Exists(elevatorPath))
         {
             Logger.LogDebug(ElevatorProcessName + " found at: " + elevatorPath);

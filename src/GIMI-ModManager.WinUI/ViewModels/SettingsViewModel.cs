@@ -829,7 +829,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                 BackGroundModCheckerSettings.Key);
 
         IsModUpdateCheckerEnabled = modUpdateCheckerOptions.Enabled;
-        var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(SelectedGame));
+        var gameInfo = await GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(SelectedGame));
 
         if (gameInfo is not null)
         {

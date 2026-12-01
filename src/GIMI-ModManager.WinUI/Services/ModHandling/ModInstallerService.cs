@@ -109,6 +109,9 @@ public sealed partial class ModInstallation : IDisposable
     [Inject]
     private partial ISkinManagerService SkinManagerService { get; }
 
+    [Inject]
+    private partial IAppPathProvider PathProvider { get; }
+
     private ICharacterModList DestinationModList { get; }
     private DirectoryInfo OriginalModFolder { get; }
     private readonly List<FileStream> _lockedFiles = new();
@@ -260,7 +263,7 @@ public sealed partial class ModInstallation : IDisposable
         if (!options.NewModFolderName.IsNullOrEmpty() &&
             !ModFolderHelpers.FolderNameEquals(skinMod.Name, options.NewModFolderName))
         {
-            var tmpFolder = App.GetUniqueTmpFolder();
+            var tmpFolder = PathProvider.CreateTempDirectory();
             skinMod = await SkinMod.CreateModAsync(skinMod.CopyTo(tmpFolder.FullName).FullPath).ConfigureAwait(false);
             skinMod.Rename(options.NewModFolderName);
             newModRenamed = true;

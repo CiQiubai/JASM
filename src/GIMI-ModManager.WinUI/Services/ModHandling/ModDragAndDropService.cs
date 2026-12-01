@@ -1,4 +1,5 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ public partial class ModDragAndDropService
     private readonly ModInstallerService _modInstallerService;
     private readonly IWindowManagerService _windowManagerService;
     private readonly IGbModPageWindowFactory _gbModPageWindowFactory;
+    private readonly IAppPathProvider _pathProvider;
 
 
     private readonly Notifications.NotificationManager _notificationManager;
@@ -25,12 +27,13 @@ public partial class ModDragAndDropService
 
     public ModDragAndDropService(Notifications.NotificationManager notificationManager,
         ModInstallerService modInstallerService, IWindowManagerService windowManagerService,
-        IGbModPageWindowFactory gbModPageWindowFactory)
+        IGbModPageWindowFactory gbModPageWindowFactory, IAppPathProvider pathProvider)
     {
         _notificationManager = notificationManager;
         _modInstallerService = modInstallerService;
         _windowManagerService = windowManagerService;
         _gbModPageWindowFactory = gbModPageWindowFactory;
+        _pathProvider = pathProvider;
     }
 
     // Drag and drop directly from 7zip is REALLY STRANGE, I don't know why 7zip 'usually' deletes the files before we can copy them
@@ -73,7 +76,7 @@ public partial class ModDragAndDropService
         InstallMonitor? installMonitor;
         if (storageItem is StorageFile)
         {
-            var scanner = new DragAndDropScanner();
+            var scanner = new DragAndDropScanner(_pathProvider);
             var extractResult = scanner.ScanAndGetContents(storageItem.Path);
 
 
@@ -89,8 +92,7 @@ public partial class ModDragAndDropService
             return null;
         }
 
-        var destDirectoryInfo = App.GetUniqueTmpFolder();
-        destDirectoryInfo.Create();
+        var destDirectoryInfo = _pathProvider.CreateTempDirectory();
         destDirectoryInfo = new DirectoryInfo(Path.Combine(destDirectoryInfo.FullName, storageItem.Name));
 
 
@@ -107,11 +109,11 @@ public partial class ModDragAndDropService
             return null;
         }
 
-        var tmpFolder = Path.GetTempPath();
+        var tmpFolder = _pathProvider.SystemTempDirectory;
 
         Action<StorageFolder, StorageFolder> recursiveCopy = null!;
 
-        if (sourceFolderPath.Contains(tmpFolder)) // Is 7zip
+        if (sourceFolderPath.StartsWith(tmpFolder, StringComparison.OrdinalIgnoreCase)) // Is 7zip
         {
             destDirectoryInfo = new DirectoryInfo(Path.Combine(destDirectoryInfo.FullName, sourceFolder.Name));
             recursiveCopy = RecursiveCopy7z;
@@ -144,9 +146,10 @@ public partial class ModDragAndDropService
     // ReSharper disable once InconsistentNaming
     private void RecursiveCopy7z(StorageFolder sourceFolder, StorageFolder destinationFolder)
     {
-        var tmpFolder = Path.GetTempPath();
+        var tmpFolder = _pathProvider.TempDirectory;
+        Directory.CreateDirectory(tmpFolder);
         var parentDir = new DirectoryInfo(Path.GetDirectoryName(sourceFolder.Path)!);
-        parentDir.MoveTo(Path.Combine(tmpFolder, "JASM_TMP", Guid.NewGuid().ToString("N")));
+        parentDir.MoveTo(Path.Combine(tmpFolder, Guid.NewGuid().ToString("N")));
 
         var modDir = parentDir.EnumerateDirectories().FirstOrDefault();
 

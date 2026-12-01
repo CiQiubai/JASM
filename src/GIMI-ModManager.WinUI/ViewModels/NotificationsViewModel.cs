@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using Windows.Storage;
 using Windows.System;
@@ -11,8 +12,10 @@ public partial class NotificationsViewModel : ObservableRecipient
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
 
-    [ObservableProperty]
-    public partial string LogFilePath { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "log.txt");
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+
+    public string LogFilePath => PathProvider.LogFilePath;
 
     [RelayCommand]
     private async Task CopyLogFilePathAsync()

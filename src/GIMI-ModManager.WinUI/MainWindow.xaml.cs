@@ -1,4 +1,5 @@
-﻿using GIMI_ModManager.WinUI.Helpers;
+﻿using GIMI_ModManager.Core.Services;
+using GIMI_ModManager.WinUI.Helpers;
 
 using Windows.UI.ViewManagement;
 
@@ -14,7 +15,7 @@ public sealed partial class MainWindow : WindowEx
     {
         InitializeComponent();
 
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/WindowIcon.ico"));
+        AppWindow.SetIcon(Path.Combine(AppPathProvider.Default.AssetsDirectory, "WindowIcon.ico"));
         Content = null;
         Title = "AppDisplayName".GetLocalized();
 

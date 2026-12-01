@@ -27,13 +27,14 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
     private readonly SelectedGameService _selectedGameService;
     private readonly ModArchiveRepository _modArchiveRepository;
     private readonly CommandService _commandService;
+    private readonly IAppPathProvider _pathProvider;
     public override string ActivationName { get; } = "RegularStartup";
 
     public FirstTimeStartupActivationHandler(INavigationService navigationService,
         ILocalSettingsService localSettingsService,
         ISkinManagerService skinManagerService, IGameService gameService, SelectedGameService selectedGameService,
         ModPresetService modPresetService, UserPreferencesService userPreferencesService,
-        ModArchiveRepository modArchiveRepository, CommandService commandService)
+        ModArchiveRepository modArchiveRepository, CommandService commandService, IAppPathProvider pathProvider)
     {
         _navigationService = navigationService;
         _localSettingsService = localSettingsService;
@@ -44,6 +45,7 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
         _userPreferencesService = userPreferencesService;
         _modArchiveRepository = modArchiveRepository;
         _commandService = commandService;
+        _pathProvider = pathProvider;
     }
 
     protected override bool CanHandleInternal(LaunchActivatedEventArgs args)
@@ -62,7 +64,7 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
 
         var gameServiceOptions = new InitializationOptions
         {
-            AssetsDirectory = Path.Combine(App.ASSET_DIR, "Games",
+            AssetsDirectory = _pathProvider.GetGameAssetsDirectory(
                 await _selectedGameService.GetSelectedGameAsync()),
             LocalSettingsDirectory = _localSettingsService.ApplicationDataFolder,
             CharacterSkinsAsCharacters = modManagerOptions?.CharacterSkinsAsCharacters ?? false

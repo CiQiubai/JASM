@@ -1,3 +1,5 @@
+using GIMI_ModManager.Core.Services;
+
 namespace GIMI_ModManager.WinUI.Models;
 
 /// <summary>
@@ -7,5 +9,6 @@ namespace GIMI_ModManager.WinUI.Models;
 /// </summary>
 public static class PlaceholderImage
 {
-    public static Uri Uri { get; } = new(Path.Combine(App.ASSET_DIR, "ModPanePlaceholder.webp"));
+    public static Uri Uri { get; } =
+        new(Path.Combine(AppPathProvider.Default.AssetsDirectory, "ModPanePlaceholder.webp"));
 }

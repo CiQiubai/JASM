@@ -1,4 +1,5 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Helpers;
 
@@ -12,10 +13,16 @@ namespace GIMI_ModManager.Core.Services;
 
 public sealed class DragAndDropScanner
 {
-    private static readonly string _tmpFolder = Path.Combine(Path.GetTempPath(), "JASM_TMP");
+    private readonly string _tmpFolder;
 
     // Extracts files to this folder
-    private string _workFolder = Path.Combine(_tmpFolder, Guid.NewGuid().ToString("N"));
+    private string _workFolder;
+
+    public DragAndDropScanner(IAppPathProvider? pathProvider = null)
+    {
+        _tmpFolder = (pathProvider ?? AppPathProvider.Default).TempDirectory;
+        _workFolder = Path.Combine(_tmpFolder, Guid.NewGuid().ToString("N"));
+    }
 
     public DragAndDropScanResult ScanAndGetContents(string path)
     {

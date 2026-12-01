@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.CommandService.Models;
@@ -19,6 +20,8 @@ public partial class CreateCommandViewModel : ObservableObject
     public partial ILogger<CreateCommandViewModel> Logger { get; set; }
     [Inject]
     public partial CommandService CommandService { get; set; }
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
     [Inject]
@@ -147,7 +150,7 @@ public partial class CreateCommandViewModel : ObservableObject
     private string? SetEffectiveWorkingDirectory()
     {
         const string prefix = "Effective working directory: ";
-        var jasmWorkingDirectory = App.ROOT_DIR;
+        var jasmWorkingDirectory = PathProvider.RootDirectory;
         string? workingDirectory = null;
 
         if (!IsValidWorkingDirectory())

@@ -45,18 +45,6 @@ namespace GIMI_ModManager.WinUI;
 // To learn more about WinUI 3, see https://docs.microsoft.com/windows/apps/winui/winui3/.
 public partial class App : Application
 {
-    public static DirectoryInfo GetUniqueTmpFolder()
-    {
-        var tmpFolder = new DirectoryInfo(Path.Combine(TMP_DIR, Guid.NewGuid().ToString()));
-        if (!tmpFolder.Exists)
-            tmpFolder.Create();
-        return tmpFolder;
-    }
-
-    public static string TMP_DIR { get; } = Path.Combine(Path.GetTempPath(), "JASM_TMP");
-    public static string ROOT_DIR { get; } = AppDomain.CurrentDomain.BaseDirectory;
-    public static string ASSET_DIR { get; } = Path.Combine(ROOT_DIR, "Assets");
-
     public static WindowEx MainWindow { get; } = new MainWindow();
     public static UIElement? AppTitlebar { get; set; }
 
@@ -66,7 +54,7 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        var hostBuilder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        var hostBuilder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
             Args = args,
             ContentRootPath = AppContext.BaseDirectory
@@ -81,7 +69,7 @@ public partial class App : Application
 
             configuration.ReadFrom.Configuration(hostBuilder.Configuration);
             var mt = new ExpressionTemplate("[{@t:yyyy-MM-dd'T'HH:mm:ss} {@l:u3} {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}] {@m}\n{@x}");
-            configuration.WriteTo.File(formatter: mt, "logs\\log.txt");
+            configuration.WriteTo.File(formatter: mt, context.GetRequiredService<IAppPathProvider>().LogFilePath);
             if (Debugger.IsAttached)
                 configuration.WriteTo.Debug();
         });
@@ -111,6 +99,12 @@ public partial class App : Application
             string.Empty;
 #endif
         services.AddSingleton(new LocalSettingsServiceOptions { FolderSuffix = settingsFolderSuffix });
+
+        // Paths are resolved once here so every consumer shares the same roots. Debug builds get their
+        // own temp folder, so a dev instance can never delete an installed copy's scratch files on shutdown.
+        services.AddSingleton<IAppPathProvider>(new AppPathProvider(
+            tempDirectory: Path.Combine(Path.GetTempPath(), AppPathProvider.TempFolderName + settingsFolderSuffix)));
+
         services.AddSingleton<ILocalSettingsService, LocalSettingsService>();
         services.AddSingleton<IThemeSelectorService, ThemeSelectorService>();
         services.AddSingleton<INavigationViewService, NavigationViewService>();

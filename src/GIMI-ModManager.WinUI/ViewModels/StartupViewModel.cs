@@ -36,6 +36,8 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     [Inject]
     public partial IGameService GameService { get; set; }
     [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+    [Inject]
     public partial ModPresetService ModPresetService { get; set; }
     [Inject]
     public partial UserPreferencesService UserPreferencesService { get; set; }
@@ -111,7 +113,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         await SelectedGameService.SetSelectedGame(SelectedGame.Value.ToString());
 
         await GameService.InitializeAsync(
-            Path.Combine(App.ASSET_DIR, "Games", await SelectedGameService.GetSelectedGameAsync()),
+            PathProvider.GetGameAssetsDirectory(await SelectedGameService.GetSelectedGameAsync()),
             LocalSettingsService.ApplicationDataFolder);
 
         await LocalSettingsService.SaveSettingAsync(ModManagerOptions.Section,
@@ -210,7 +212,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
 
     private async Task SetGameInfo(string game)
     {
-        var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(game));
+        var gameInfo = await GameService.GetGameInfoAsync(Enum.Parse<SupportedGames>(game));
 
         if (gameInfo is null)
         {
@@ -229,7 +231,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     {
         foreach (var supportedGame in Enum.GetValues<SupportedGames>())
         {
-            var gameInfo = await global::GIMI_ModManager.Core.GamesService.GameService.GetGameInfoAsync(supportedGame);
+            var gameInfo = await GameService.GetGameInfoAsync(supportedGame);
             if (gameInfo is null)
                 continue;
 

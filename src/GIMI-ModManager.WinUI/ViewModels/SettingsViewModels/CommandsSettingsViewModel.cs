@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.CommandService.Models;
 using GIMI_ModManager.WinUI.Contracts.Services;
@@ -19,6 +20,8 @@ public sealed partial class CommandsSettingsViewModel
 {
     [Inject]
     public partial CommandService CommandService { get; set; }
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
     [Inject]
     public partial IWindowManagerService WindowManagerService { get; set; }
     [Inject]
@@ -205,7 +208,7 @@ public sealed partial class CommandsSettingsViewModel
 
         foreach (var commandDefinition in commandDefinitions.Reverse())
         {
-            var commandDefinitionVM = new CommandDefinitionVM(commandDefinition)
+            var commandDefinitionVM = new CommandDefinitionVM(commandDefinition, PathProvider.RootDirectory)
             {
                 DeleteCommand = DeleteCommandCommand,
                 RunCommand = RunCommand,
@@ -288,13 +291,13 @@ public partial class CommandVM : ObservableObject
 
 public partial class CommandDefinitionVM : ObservableObject
 {
-    public CommandDefinitionVM(CommandDefinition commandDefinition)
+    public CommandDefinitionVM(CommandDefinition commandDefinition, string jasmRootDirectory)
     {
         Id = commandDefinition.Id;
         CommandDisplayName = commandDefinition.CommandDisplayName;
         Executable = commandDefinition.ExecutionOptions.Command;
         Arguments = commandDefinition.ExecutionOptions.Arguments ?? string.Empty;
-        WorkingDirectory = commandDefinition.ExecutionOptions.WorkingDirectory ?? App.ROOT_DIR;
+        WorkingDirectory = commandDefinition.ExecutionOptions.WorkingDirectory ?? jasmRootDirectory;
         HasTargetPathVariable =
             commandDefinition.ExecutionOptions.HasAnySpecialVariables([SpecialVariables.TargetPath]);
 

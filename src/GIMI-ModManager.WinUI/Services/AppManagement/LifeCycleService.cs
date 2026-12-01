@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.WinUI;
+using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services.AppLifecycle;
 using GIMI_ModManager.Core.Services.CommandService;
@@ -25,7 +26,8 @@ public partial class LifeCycleService(
     ModUpdateAvailableChecker modUpdateAvailableChecker,
     CommandService commandService,
     AppLifecycleState lifecycleState,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IAppPathProvider pathProvider)
 {
     [Inject]
     public partial ILogger<LifeCycleService> Logger { get; set; }
@@ -38,6 +40,7 @@ public partial class LifeCycleService(
     private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker = modUpdateAvailableChecker;
     private readonly CommandService _commandService = commandService;
     private readonly TimeProvider _timeProvider = timeProvider;
+    private readonly IAppPathProvider _pathProvider = pathProvider;
 
     private readonly object _cleanupLock = new();
     private Task? _cleanupTask;
@@ -327,7 +330,7 @@ public partial class LifeCycleService(
 
         var tmpDirCleanupTask = Task.Run(() =>
         {
-            var tmpDir = new DirectoryInfo(App.TMP_DIR);
+            var tmpDir = new DirectoryInfo(_pathProvider.TempDirectory);
             if (tmpDir.Exists)
             {
                 tmpDir.Refresh();

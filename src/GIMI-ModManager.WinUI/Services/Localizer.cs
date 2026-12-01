@@ -11,6 +11,9 @@ public partial class Localizer : ILanguageLocalizer
     [Inject]
     public partial ILogger<Localizer> Logger { get; set; }
 
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+
     private ILocalizer _localizer = null!;
 
 
@@ -24,7 +27,7 @@ public partial class Localizer : ILanguageLocalizer
 
     public async Task InitializeAsync()
     {
-        var stringsFolderPath = Path.Combine(App.ROOT_DIR, "Strings");
+        var stringsFolderPath = PathProvider.StringsDirectory;
 
         _localizer = await new LocalizerBuilder()
             .AddStringResourcesFolderForLanguageDictionaries(stringsFolderPath)
