@@ -44,13 +44,6 @@ namespace GIMI_ModManager.WinUI;
 // To learn more about WinUI 3, see https://docs.microsoft.com/windows/apps/winui/winui3/.
 public partial class App : Application
 {
-    // The .NET Generic Host provides dependency injection, configuration, logging, and other services.
-    // https://docs.microsoft.com/dotnet/core/extensions/generic-host
-    // https://docs.microsoft.com/dotnet/core/extensions/dependency-injection
-    // https://docs.microsoft.com/dotnet/core/extensions/configuration
-    // https://docs.microsoft.com/dotnet/core/extensions/logging
-    //public IHost Host { get; }
-
     public static DirectoryInfo GetUniqueTmpFolder()
     {
         var tmpFolder = new DirectoryInfo(Path.Combine(TMP_DIR, Guid.NewGuid().ToString()));
@@ -66,11 +59,30 @@ public partial class App : Application
     public static WindowEx MainWindow { get; } = new MainWindow();
     public static UIElement? AppTitlebar { get; set; }
 
-    public static bool OverrideShutdown { get; set; }
-    public static bool IsShuttingDown { get; set; }
-    public static bool ShutdownComplete { get; set; }
 
-    public static bool UnhandledExceptionHandled { get; set; }
+    // 这三个标志同时被 UI 线程和线程池读写（AutoUpdaterService.UpdateAutoUpdater 跑在 Task.Run 里），
+    // 所以用 volatile 保证可见性。
+    private static volatile bool _overrideShutdown;
+    private static volatile bool _isShuttingDown;
+    private static volatile bool _shutdownComplete;
+
+    public static bool OverrideShutdown
+    {
+        get => _overrideShutdown;
+        set => _overrideShutdown = value;
+    }
+
+    public static bool IsShuttingDown
+    {
+        get => _isShuttingDown;
+        set => _isShuttingDown = value;
+    }
+
+    public static bool ShutdownComplete
+    {
+        get => _shutdownComplete;
+        set => _shutdownComplete = value;
+    }
 
     private readonly IHost _host;
 

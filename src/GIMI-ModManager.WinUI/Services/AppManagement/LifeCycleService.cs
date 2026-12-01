@@ -22,7 +22,8 @@ public partial class LifeCycleService(
     IWindowManagerService windowManagerService,
     UpdateChecker updateChecker,
     ModUpdateAvailableChecker modUpdateAvailableChecker,
-    CommandService commandService)
+    CommandService commandService,
+    TimeProvider timeProvider)
 {
     [Inject]
     public partial ILogger<LifeCycleService> Logger { get; set; }
@@ -34,6 +35,11 @@ public partial class LifeCycleService(
     private readonly UpdateChecker _updateChecker = updateChecker;
     private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker = modUpdateAvailableChecker;
     private readonly CommandService _commandService = commandService;
+
+    /// <summary>清理一旦开始就只允许执行一次：重启回退路径会再次调用关闭。</summary>
+    private int _cleanupStarted;
+
+    private static readonly TimeSpan MaxOverrideWait = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// This method will try to restart the app using the suggested method from Microsoft.
@@ -52,6 +58,8 @@ public partial class LifeCycleService(
         Logger.LogDebug("Restarting app with args: {Args}", args);
         var error = AppInstance.Restart(args);
 
+        // AppInstance.Restart 成功时当前进程会被终止，能走到这里说明重启失败了。
+        Logger.LogError("Error restarting app: {Error}", error);
 
         if (notifyOnError)
         {
@@ -62,14 +70,18 @@ public partial class LifeCycleService(
                 TimeSpan.FromSeconds(4));
         }
 
-
         if (!useLegacyRestartOnError)
         {
-            Logger.LogError("Error restarting app: {Error}", error);
+            // 清理已经执行且不可逆：继续运行只会留下一个后台服务全停的"半死"应用，直接退出。
+            if (!notifyOnError)
+                _notificationManager.ShowNotification("Error restarting app",
+                    $"Please restart manually. Reason: {error}", TimeSpan.FromSeconds(4));
+
+            await StartShutdownAsync().ConfigureAwait(false);
             return;
         }
 
-        Logger.LogWarning("Error restarting app: {Error}. Falling back to legacy restart method", error);
+        Logger.LogWarning("Falling back to legacy restart method");
         await Task.Delay(1);
         await LegacyRestartAsync(args).ConfigureAwait(false);
     }
@@ -195,19 +207,30 @@ public partial class LifeCycleService(
 
     private async Task ShutdownCleanupAsync()
     {
+        if (Interlocked.Exchange(ref _cleanupStarted, 1) == 1)
+        {
+            Logger.LogDebug("Shutdown cleanup already started, skipping duplicate run.");
+            return;
+        }
+
         Logger.LogDebug("JASM starting shutdown cleanup...");
 
+        // OverrideShutdown 表示有不可中断的文件操作正在进行（替换自动更新器）。
+        // 这里等它结束再继续，而不是递归调用 StartShutdownAsync：递归会重复清理，
+        // 而且会把"重启"变成"退出"。
         if (App.OverrideShutdown)
         {
-            Logger.LogInformation("Shutdown override enabled, skipping shutdown...");
-            Logger.LogInformation("Shutdown override will be disabled in at most 1 second.");
-            await Task.Run(async () =>
+            Logger.LogInformation("Shutdown override enabled, delaying shutdown cleanup...");
+            var pollInterval = TimeSpan.FromMilliseconds(100);
+            var waited = TimeSpan.Zero;
+            while (App.OverrideShutdown && waited < MaxOverrideWait)
             {
-                await Task.Delay(500);
-                App.OverrideShutdown = false;
-                Logger.LogInformation("Shutdown override disabled.");
-            });
-            await StartShutdownAsync();
+                await Task.Delay(pollInterval, timeProvider).ConfigureAwait(false);
+                waited += pollInterval;
+            }
+
+            Logger.LogInformation("Shutdown override {State}, continuing shutdown cleanup.",
+                App.OverrideShutdown ? "timed out" : "disabled");
         }
 
 
