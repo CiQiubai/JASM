@@ -140,7 +140,7 @@ Services/ModHandling ──▶ Contracts / Models（不得依赖 Views / ViewMod
 | `ViewModels → Views` | 9 | 待处理（R5） |
 | `Views → ViewModels` | 26 | 接受的例外（XAML 绑定需要具体 VM 类型） |
 | `Services/ModHandling → Views` / `→ ViewModels` | 2 / 0 → **0 / 0** | **已消除**（T2.6：见下方“ModHandling 解环”） |
-| `Services`（其余）→ `Views` / `→ ViewModels` | 2 / 3 | **接受的例外**：`PageService`（页面注册表本质就是 页面类型 → VM 映射）、`NavigationService`（导航目标本身是页面/VM 类型）、`NavigationViewService`（导航项由 VM 类型推导）、`ActivationService`（需拿到 `ShellPage` 实例）。由 `WinUiLayeringTests` 白名单锁定，新增文件默认禁止 |
+| `Services`（其余）→ `Views` / `→ ViewModels` | 1 / 2 | **接受的例外**：`NavigationService`（导航目标本身是页面/VM 类型）、`NavigationViewService`（导航项由 VM 类型推导）、`ActivationService`（需拿到 `ShellPage` 实例）。由 `WinUiLayeringTests` 白名单锁定，新增文件默认禁止。`PageService` 已改为只消费 `Contracts.Services.PageRegistration`（纯 `Type` 数据），不再 import `Views` / `ViewModels`；页面类型与 VM 的引用收敛到组合根 `Composition/PageServiceBuilder.cs` |
 | `Models → Services` | 6 → **4** | **部分消除**（T2.7：`ImageHandlerService.StaticPlaceholderImageUri` 下沉为 `Models/PlaceholderImage.Uri`）。剩下 4 个文件只引用 `Services.Notifications`，而 `ModNotification` / `AttentionType` / `NotificationType` 是模型自身被序列化的负载，已列入 R6 白名单 |
 | `Validators → ViewModels` | 8 → **0** | **已消除**（R6：抽 `IPathValidatable`） |
 
@@ -221,11 +221,12 @@ App(string[] args)
        ├─ services.AddResiliencePipeline("GameBanana", ...)                :175
        ├─ services.AddHttpClient(Options.DefaultName, ...)                 :213
        ├─ services.AddResilienceHandler("JasmDefaultHttpClient", ...)      :220
-       ├─ services.AddTransient<View/ViewModel>  × 42                       :234-275
-       ├─ services.AddOptions<JasmHttpOptions>().Bind(...)                 :278-282
-       ├─ _host = hostBuilder.Build()                                      :285
-       ├─ GetRequiredService<IOptions<JasmHttpOptions>>().Value            :289
-       └─ InjectServiceLocator.Services = _host.Services                   :291
+       ├─ services.AddPages(pages => ...)  × 17 可导航页（VM + Page 成对注册） :237-254
+       ├─ services.AddTransient<View/ViewModel>  × 9（Shell / 对话框 / 子 VM）  :257-265
+       ├─ services.AddOptions<JasmHttpOptions>().Bind(...)                 :268-271
+       ├─ _host = hostBuilder.Build()                                      :275
+       ├─ GetRequiredService<IOptions<JasmHttpOptions>>().Value            :279
+       └─ InjectServiceLocator.Services = _host.Services                   :281
 ```
 
 `App` 类持有 `private readonly IHost _host`，所有需要服务的成员（`App_UnhandledException`、激活回调等）都从 `_host.Services.GetRequiredService<T>()` 解析；**没有**任何静态 `IServiceProvider` 字段。
@@ -254,7 +255,7 @@ App(string[] args)
 | 分组 | 生命周期 | 代表类型 | 行号 |
 | --- | --- | --- | --- |
 | Activation | Transient / Singleton | `DefaultActivationHandler`、`FirstTimeStartupActivationHandler`、`ActivationService` | 80-83, 112 |
-| 导航与窗口 | Singleton | `INavigationService`、`IPageService`、`INavigationViewService`、`IWindowManagerService` | 110-116 |
+| 导航与窗口 | Singleton | `INavigationService`、`INavigationViewService`、`IWindowManagerService`；`IPageService` 由 `AddPages` 注册（见 §3.2 约定 4） | 112, 115, 117 |
 | 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 117-118 |
 | 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 119-120 |
 | 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 121-135 |
@@ -267,13 +268,14 @@ App(string[] args)
 | HTTP | Singleton / Typed client | `HttpLoggerHandler`、`GameBananaService`、`IApiGameBananaClient` | 170-177 |
 | 其他业务 | Singleton | `ModRandomizationService`、`ImageHandlerService`、`CharacterSkinService`、`JsonExporterService` | 137-150 |
 | 配置绑定 | Singleton（`IOptions<T>`） | `JasmHttpOptions` | 293-297 |
-| View / ViewModel | **Transient** | 42 个注册（`AddTransient<` 总数 46，含 4 个 Activation/服务注册） | 249-290 |
+| View / ViewModel | **Transient** | 43 个注册：17 个可导航页由 `AddPages` 成对注册（VM + Page），其余 9 个（Shell / 对话框 / 子 VM）单独 `AddTransient` | 237-265 |
 
 **约定**
 
 1. Core 服务一律 `AddSingleton`；View/ViewModel 一律 `AddTransient`（WinUI 导航每次新建页面）。
 2. 新增 Core 服务必须在 `App.xaml.cs` 的 `// Core Services` 段落注册，**不得**在 Core 内部 `new` 一个需要 `ILogger` 的类型。
 3. 所有 View 都通过容器解析；不允许 `new SettingsPage()` 这类直接构造（例外见 3.3）。
+4. 新增**可导航页**必须通过 `services.AddPages(pages => pages.AddPage<VM, Page>())` 注册（`Composition/PageServiceBuilder.cs`）：它同时写入 `PageService` 的映射表和容器，二者不会再出现只登记一半的情况。`PageServiceBuilder` 位于 `Composition/` 而非 `Services/`，因为它引用 `Views` / `ViewModels` 属于组合根职责（R6）。
 
 ### 3.3 `[Inject]` 源生成器与 `InjectServiceLocator`
 

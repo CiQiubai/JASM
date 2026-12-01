@@ -12,9 +12,8 @@ public class WinUiLayeringTests
     /// The only <c>Services</c> files allowed to import <c>Views</c> / <c>ViewModels</c>. Each entry is
     /// "file name = reason"; adding to this list is an architectural decision, not a quick fix.
     /// </summary>
-    private static readonly Dictionary<string, string> AcceptedExceptions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> _acceptedExceptions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["PageService.cs"] = "页面注册表，本质上就是 页面类型 → ViewModel 的映射",
         ["NavigationService.cs"] = "导航目标本身是页面/ViewModel 类型",
         ["NavigationViewService.cs"] = "导航项由 ViewModel 类型推导",
         ["ActivationService.cs"] = "启动后需要拿到 ShellPage 实例"
@@ -42,12 +41,12 @@ public class WinUiLayeringTests
         var offenders = EnumerateSourceFiles(WinUiServicesDirectory)
             .Where(file => ReadUiUsings(file).Any())
             .Select(Path.GetFileName)
-            .Where(name => name is not null && !AcceptedExceptions.ContainsKey(name))
+            .Where(name => name is not null && !_acceptedExceptions.ContainsKey(name))
             .ToArray();
 
         Assert.True(offenders.Length == 0,
             "违反 R6：Services 下的新文件不得依赖 Views / ViewModels。" +
-            "若确有必要，请在 docs/architecture.md 第 1.5 节说明理由并加入 WinUiLayeringTests.AcceptedExceptions。" +
+            "若确有必要，请在 docs/architecture.md 第 1.5 节说明理由并加入 WinUiLayeringTests._acceptedExceptions。" +
             $"违规文件：{string.Join(", ", offenders)}");
     }
 

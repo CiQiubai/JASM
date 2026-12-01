@@ -6,6 +6,7 @@ using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.GameBanana;
 using GIMI_ModManager.Core.Services.ModPresetService;
 using GIMI_ModManager.WinUI.Activation;
+using GIMI_ModManager.WinUI.Composition;
 using GIMI_ModManager.WinUI.Configuration;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models.Options;
@@ -22,6 +23,7 @@ using GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 using GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 using GIMI_ModManager.WinUI.Views;
+using GIMI_ModManager.WinUI.Views.CharacterDetailsPages;
 using GIMI_ModManager.WinUI.Views.CharacterManager;
 using GIMI_ModManager.WinUI.Views.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -110,7 +112,6 @@ public partial class App : Application
         services.AddSingleton<INavigationViewService, NavigationViewService>();
 
         services.AddSingleton<IActivationService, ActivationService>();
-        services.AddSingleton<IPageService, PageService>();
         services.AddSingleton<INavigationService, NavigationService>();
 
         services.AddSingleton<IWindowManagerService, WindowManagerService>();
@@ -231,48 +232,37 @@ public partial class App : Application
             });
 
         // Views and ViewModels
-        services.AddTransient<SettingsViewModel>();
-        services.AddTransient<SettingsPage>();
-        services.AddTransient<StartupViewModel>();
-        services.AddTransient<StartupPage>();
+        // Navigable pages are registered together with their PageService mapping, so the page registry
+        // and the container can never drift apart. AddPage<VM, Page>() also registers both types.
+        services.AddPages(pages => pages
+            .AddPage<StartupViewModel, StartupPage>()
+            .AddPage<SettingsViewModel, SettingsPage>()
+            .AddPage<NotificationsViewModel, NotificationsPage>()
+            .AddPage<CharactersViewModel, CharactersPage>()
+            .AddPage<CharacterDetailsViewModel, CharacterDetailsPage>()
+            .AddPage<DebugViewModel, DebugPage>()
+            .AddPage<CharacterManagerViewModel, CharacterManagerPage>()
+            .AddPage<EditCharacterViewModel, EditCharacterPage>()
+            .AddPage<EasterEggVM, EasterEggPage>()
+            .AddPage<ModsOverviewVM, ModsOverviewPage>()
+            .AddPage<ModInstallerVM, ModInstallerPage>()
+            .AddPage<PresetViewModel, PresetPage>()
+            .AddPage<PresetDetailsViewModel, PresetDetailsPage>()
+            .AddPage<ModSelectorViewModel, ModSelector>()
+            .AddPage<CharacterGalleryViewModel, CharacterGalleryPage>()
+            .AddPage<CommandsSettingsViewModel, CommandsSettingsPage>()
+            .AddPage<CreateCharacterViewModel, CreateCharacterPage>());
+
+        // Views that are not navigation targets (shell, dialogs, sub-view models).
         services.AddTransient<ShellPage>();
         services.AddTransient<ShellViewModel>();
-        services.AddTransient<NotificationsViewModel>();
-        services.AddTransient<NotificationsPage>();
-        services.AddTransient<CharactersViewModel>();
-        services.AddTransient<CharactersPage>();
-        services.AddTransient<DebugViewModel>();
-        services.AddTransient<DebugPage>();
-        services.AddTransient<CharacterManagerViewModel>();
-        services.AddTransient<CharacterManagerPage>();
-        services.AddTransient<EditCharacterViewModel>();
-        services.AddTransient<EditCharacterPage>();
-        services.AddTransient<EasterEggVM>();
-        services.AddTransient<EasterEggPage>();
-        services.AddTransient<ModsOverviewVM>();
-        services.AddTransient<ModsOverviewPage>();
-        services.AddTransient<ModInstallerVM>();
-        services.AddTransient<ModInstallerPage>();
-        services.AddTransient<PresetViewModel>();
-        services.AddTransient<PresetPage>();
-        services.AddTransient<PresetDetailsViewModel>();
-        services.AddTransient<PresetDetailsPage>();
-        services.AddTransient<ModSelectorViewModel>();
-        services.AddTransient<ModSelector>();
-        services.AddTransient<CommandsSettingsViewModel>();
-        services.AddTransient<CommandsSettingsPage>();
-        services.AddTransient<CharacterGalleryPage>();
-        services.AddTransient<CharacterGalleryViewModel>();
         services.AddTransient<CommandProcessViewer>();
         services.AddTransient<CommandProcessViewerViewModel>();
         services.AddTransient<CreateCommandView>();
         services.AddTransient<CreateCommandViewModel>();
-        services.AddTransient<CharacterDetailsViewModel>();
         services.AddTransient<ModPaneVM>();
         services.AddTransient<ModGridVM>();
         services.AddTransient<ContextMenuVM>();
-        services.AddTransient<CreateCharacterPage>();
-        services.AddTransient<CreateCharacterViewModel>();
 
         // Configuration
         services.AddOptions<JasmHttpOptions>()
