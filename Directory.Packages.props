@@ -84,4 +84,14 @@
 		<PackageVersion Include="Microsoft.Testing.Extensions.Telemetry" Version="2.5.3" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.TrxReport.Abstractions" Version="2.5.3" />
 	</ItemGroup>
+
+	<!-- Transitive pins. BenchmarkDotNet brings Microsoft.Diagnostics.NETCore.Client, which asks for
+		 Microsoft.Extensions.{Logging,DependencyInjection} 6.0.0, and the code-coverage extension asks for
+		 Microsoft.Extensions.DependencyModel 10.0.10. Everything else already resolves 11.0.0, so pin the
+		 whole graph there and keep one version per package across the solution. -->
+	<ItemGroup Label="Transitive pins">
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyModel" Version="11.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
+	</ItemGroup>
 </Project>

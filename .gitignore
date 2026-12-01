@@ -484,3 +484,8 @@ fabric.properties
 
 # Agent session artifacts (plan mode scratch space)
 /session-state/
+
+# Release staging produced by Build/Release.py
+/output/
+/JASM_v*.7z
+/SelfContained_JASM_v*.7z

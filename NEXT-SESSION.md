@@ -1,9 +1,9 @@
 # 新会话接手指南（JASM 架构重构 · 收尾阶段）
 
 > 这份文档是给**下一个会话**的 Copilot 看的。Stage 0–4 + T2.6 + T2.7 已完成并已提交（`9f46ac0`），
-> 剩下的是 4 项需要真实 shell 的验证任务。
+> 收尾的 P1 → P3 三项验证**已全部通过**（详见下方各节的结果块），本轮只剩可选的日常维护。
 >
-> **新会话开始时的第一句话建议**：`读 NEXT-SESSION.md，按 P1 → P3 顺序执行。`
+> **新会话开始时的第一句话建议**：`读 NEXT-SESSION.md，先跑「起步动作」确认基线，再决定做什么。`
 
 ---
 
@@ -30,8 +30,8 @@
 ```powershell
 cd D:\Project\Private\JASM
 git --no-pager status --porcelain                          # 期望：clean
- git --no-pager log --oneline -1                            # 期望：9f46ac0
-dotnet build src\GIMI-ModManager.sln -p:Platform=x64        # 期望 0 警告 0 错误
+git --no-pager log --oneline -3                            # 期望：HEAD 是 "chore: verify Release build, publish and package convergence"
+dotnet build src\GIMI-ModManager.sln -p:Platform=x64        # 期望 0 错误（警告见 P1）
 dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 ```
 
@@ -54,18 +54,18 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 80/80
 | T2.6 | `Services/ModHandling` 不再 `new` 页面，改用工厂接口 | ✅ |
 | T2.7 | `Models` 不再依赖 `Services`（占位图下沉 `Models/PlaceholderImage.cs`） | ✅ |
 
-**当前基线**：9 个项目全部构建成功；测试 **80/80 通过**；根 `Directory.Packages.props` 44 条 `PackageVersion` / 55 处 `PackageReference`（全部无版本号）。
+**当前基线**：9 个项目全部构建成功（Debug 与 Release）；测试 **80/80 通过**（Debug 与 Release）；根 `Directory.Packages.props` 47 条 `PackageVersion` / 55 处 `PackageReference`（全部无版本号）。
 
 **工作区状态**：**clean**。全部改动已进入提交 `9f46ac0`（106 个文件，+2371 / −675），`session-state/` 已加入 `.gitignore`。
 
 ### 未验证（本轮的 4 个任务来源）
 
-| 项目 | 风险 |
-| --- | --- |
-| Release 配置构建 | `App.xaml.cs:117-122` 与 `:198-202` 的 `#else` 分支**从未编译过** |
-| `dotnet publish` | Elevator 的 AOT 单文件、WinUI 的两个 pubxml 都只改过、没跑过 |
-| 包版本收敛 | 改过 CPM，没跑过 `--include-transitive` |
-| ~~提交~~ | ✅ **已完成**（`9f46ac0`，单次合并提交；原计划的 10 次拆分已放弃，理由见 P4） |
+| 项目 | 风险 | 结果 |
+| --- | --- | --- |
+| Release 配置构建 | `App.xaml.cs:117-122` 与 `:198-202` 的 `#else` 分支**从未编译过** | ✅ P1 通过（0 错误） |
+| `dotnet publish` | Elevator 的 AOT 单文件、WinUI 的两个 pubxml 都只改过、没跑过 | ✅ P2 通过（AOT 无 `IL2026`/`IL3050`） |
+| 包版本收敛 | 改过 CPM，没跑过 `--include-transitive` | ✅ P3 通过（134 个包 ID 各一个版本） |
+| ~~提交~~ | ✅ **已完成**（`9f46ac0`，单次合并提交；原计划的 10 次拆分已放弃，理由见 P4） | — |
 
 ### 关键文档索引
 
@@ -139,7 +139,7 @@ Get-ChildItem -Recurse -File -Include *.cs,*.xaml,*.json,*.props,*.pubxml -Path 
   Select-Object -ExpandProperty FullName
 
 Test-Path .\src\Directory.Packages.props          # 期望 False
-(Select-String -Path .\Directory.Packages.props -Pattern '<PackageVersion').Count   # 期望 44
+(Select-String -Path .\Directory.Packages.props -Pattern '<PackageVersion').Count   # 期望 47
 ```
 
 ### 若真的复活了怎么处理
@@ -182,7 +182,24 @@ cd D:\Project\Private\JASM
 dotnet build src\GIMI-ModManager.sln -c Release -p:Platform=x64
 ```
 
-**期望**：`0 Warning(s)` / `0 Error(s)`。
+**期望**：`0 Error(s)`，警告只有两类已知噪声（见下方结果块）。
+
+### ✅ 实测结果（2026-12-01）
+
+```
+20 个警告
+ 0 个错误
+```
+
+20 条警告**全部是既有噪声**，与本次重构无关：
+
+| 数量 | 代码 | 来源 | 处置 |
+| --- | --- | --- | --- |
+| 18 | `NU1507` | 本机 `%AppData%\NuGet\NuGet.Config` 配了 2 个包源（nuget.org + HuaweiCloud），9 个项目 × 2 个还原阶段 | 忽略，**不要**加仓库级 `NuGet.config` |
+| 2 | `PRI263` | `Files/Strings/Settings.resw`、`Startup.resw` 没有中性语言资源，WinUI 打包既有告警 | 与本轮无关，未处理 |
+
+**结论**：10 处 `#else`/`#elif` 分支 + `#if RELEASE` 全部编译通过，静态审查的结论被证实。
+Release 下 `dotnet test -c Release` 同样 **80/80** 通过。
 
 若报错，最可能的三个点：
 1. `LocalSettingsServiceOptions.FolderSuffix` 被加了 `[Required]`/`[MinLength(1)]`，`string.Empty` 触发告警 → 看 `src/GIMI-ModManager.Core/Services/LocalSettingsServiceOptions.cs`（当前**没有**任何校验特性，默认就是 `string.Empty`）。
@@ -227,6 +244,31 @@ python Build\Release.py
 不涉及反射，AOT 理论上安全；但 `PublishAot` 的 trim 警告（`IL2026`/`IL3050`）必须为 0，否则运行时会崩。
 详见 `docs/architecture.md` §4 与 `session-state/plan.md` 附录 A。
 
+### ✅ 实测结果（2026-12-01）
+
+| 步骤 | 结果 |
+| --- | --- |
+| Elevator AOT | ✅ `src\Elevator\bin\Release\Publish\Elevator.exe` 1.85 MB（+ `Elevator.pdb`）；`IL2026`/`IL3050`/`IL2104` **0 条** |
+| JASM.AutoUpdater | ✅ 产物齐全（`JASM - Auto Updater.exe` 等） |
+| WinUI 框架依赖 | ✅ `bin\Release\Publish\` 118 个文件，含 `JASM - Just Another Skin Manager.exe`（141 KB） |
+| WinUI 自包含 | ✅ `FolderProfileSelfContained.pubxml` 422 个文件 / 359 MB，含 `coreclr.dll`、`hostfxr.dll`、`Microsoft.WindowsAppRuntime*.dll` |
+| `output\JASM\` | ✅ `Elevator.exe`、`JASM - Just Another Skin Manager.exe`、`JASM - Auto Updater_New\` 均在位 |
+
+**`Build/Release.py` 现在可以直接在本机跑**（本次改了三处，都是本地可运行性）：
+
+1. `open(JASM_CSPROJ, encoding="utf-8-sig")` —— 本机默认编码是 GBK，直接 `open()` 会在读 csproj 时抛
+   `UnicodeDecodeError: 'gbk' codec can't decode byte 0xbf`（csproj 带 UTF-8 BOM）。
+2. 没有 `7z` 时打印提示后 `exit(0)`（压缩和 `GITHUB_ENV` 导出只属于 CI）；
+   `GITHUB_ENV` 缺失也不再 `exit(1)`。
+3. 修掉 3 处非法转义序列（`\P`、`\d`）的 `SyntaxWarning`，并把 `os.mkdir` 改成 `os.makedirs(..., exist_ok=True)`，
+   这样脚本可以重复运行。
+
+`output\` 与根目录 `JASM_v*.7z` 已加入 `.gitignore` —— 产物有 359 MB，**千万不要** `git add` 进去。
+
+> 注意：`dotnet publish` **不会清理** `bin\Release\Publish\`。先跑框架依赖（118 个文件）再跑自包含，
+> 目录会叠加成 1287 个文件而不是替换。CI 从干净检出开始，所以没影响；本地想看到准确数字就先删掉该目录。
+> `output\JASM\` 是脚本用 `copytree(dirs_exist_ok=True)` 铺的，同样只叠加不删除。
+
 ---
 
 ## P3 · 确认 NuGet 包版本收敛
@@ -243,6 +285,24 @@ dotnet list src\GIMI-ModManager.sln package --outdated
 1. `--include-transitive` 输出里，同一个包 ID **只出现一个版本**（`CentralPackageTransitivePinningEnabled=true` 应保证这点）。
 2. `--outdated` 里没有 `Microsoft.Extensions.*` 11.0.x 系列的落后版本（本轮已统一到 11.0.0）。
 3. 忽略 `NU1507`（本机 `%AppData%\NuGet\NuGet.Config` 有多个源导致的告警，**不要**为此新增仓库级 `NuGet.config`）。
+
+### ✅ 实测结果（2026-12-01）
+
+首次运行时发现 **3 个传递依赖仍然多版本并存**（`CentralPackageTransitivePinningEnabled` 只能抬升
+**已在 `Directory.Packages.props` 里出现**的包，这 3 个包没有顶层引用，所以没被 pin）：
+
+| 包 | 低版本来源 | 处置 |
+| --- | --- | --- |
+| `Microsoft.Extensions.Logging` | `BenchmarkDotNet → Microsoft.Diagnostics.Runtime → Microsoft.Diagnostics.NETCore.Client` 要 `6.0.0` | pin `11.0.0` |
+| `Microsoft.Extensions.DependencyInjection` | 同上 | pin `11.0.0` |
+| `Microsoft.Extensions.DependencyModel` | `Microsoft.Testing.Extensions.CodeCoverage 18.12.0` 要 `10.0.10` | pin `11.0.0` |
+
+已在 `Directory.Packages.props` 新增 `Label="Transitive pins"` 分组（3 条 `PackageVersion`，44 → **47** 条）。
+修复后：**204 条解析结果 / 134 个包 ID，无任何多版本**；`--outdated` 9 个项目全部「没有更新」；
+Debug/Release 构建均 0 错误、测试均 80/80。
+
+> 排查工具：`dotnet nuget why <csproj> <PackageId>` 可以直接打印依赖链（比翻 `project.assets.json` 快）。
+> 注意本机 CLI 输出是**中文**，脚本里用 `项目“(.+)”具有以下包引用` / `顶级包` / `可传递的包` 匹配。
 
 ---
 
@@ -332,12 +392,12 @@ Debug 全绿不代表它没问题。改到 `x:Name` 引用、`#if` 块时，务�
 
 全部满足才算收尾完成：
 
-- [x] P0：0 字节扫描无输出；`src\Directory.Packages.props` 不存在；根 CPM 仍是 44 条
+- [x] P0：0 字节扫描无输出；`src\Directory.Packages.props` 不存在；根 CPM 为 47 条
 - [x] P4：提交完成（`9f46ac0`）；`git status` 干净；`session-state/` 已 gitignore
-- [ ] P1：`dotnet build -c Release` 0 警告 0 错误；Release 下测试全绿
-- [ ] P2：`python Build\Release.py` 跑通；`output\JASM\Elevator.exe` 与 `GIMI-ModManager.WinUI.exe` 都存在；AOT 无 `IL2026`/`IL3050` 警告
-- [ ] P3：`--include-transitive` 无同包多版本
-- [ ] Debug 配置再跑一次 `dotnet test`，确认 **80/80** 仍全绿
+- [x] P1：`dotnet build -c Release` **0 错误**（20 条既有噪声警告，见 P1）；Release 下测试 **80/80**
+- [x] P2：`python Build\Release.py` 跑通（本地跳过 7z 压缩）；`output\JASM\Elevator.exe` 与 `JASM - Just Another Skin Manager.exe` 都在位；AOT 无 `IL2026`/`IL3050`
+- [x] P3：`--include-transitive` 无同包多版本（134 个包 ID 各一个版本）；`--outdated` 无更新
+- [x] Debug 配置再跑一次 `dotnet test`，**80/80** 仍全绿
 
 ---
 

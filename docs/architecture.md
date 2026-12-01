@@ -585,7 +585,7 @@ public SkinManagerService(IGameService gameService, ModCrawlerService modCrawler
 
 ## 附录 A：包管理与版本策略
 
-**`[现状]`**：已引入中央包管理（CPM）。仓库根目录的 `Directory.Packages.props` 收录 **44 条 `PackageVersion`**，9 个项目共 **55 处 `PackageReference`（全部无 `Version` 属性）**。已核实：**无版本冲突、无过期包**，重复包全部同版本。
+**`[现状]`**：已引入中央包管理（CPM）。仓库根目录的 `Directory.Packages.props` 收录 **47 条 `PackageVersion`**，9 个项目共 **55 处 `PackageReference`（全部无 `Version` 属性）**。已核实：**无版本冲突、无过期包**（`--include-transitive` 下 134 个包 ID 全部只有一个版本；`--outdated` 9 个项目均无更新）。
 
 | 事项 | 说明 |
 | --- | --- |
@@ -593,6 +593,7 @@ public SkinManagerService(IGameService gameService, ModCrawlerService modCrawler
 | `CentralPackageTransitivePinningEnabled=true` | 统一传递依赖版本 |
 | **必须显式 pin** `Polly.Extensions` / `Polly.RateLimiting` = `8.9.1` | `Microsoft.Extensions.Resilience 11.0.1` 要求 `8.4.2`，此处主动抬升；删掉显式引用会**静默降级** |
 | `Microsoft.Windows.SDK.BuildTools` 统一为 `10.0.28000.2957` | WinUI 传递依赖是 `10.0.26100.4654`，唯一真实漂移 |
+| 传递 pin：`Microsoft.Extensions.Logging` / `.DependencyInjection` / `.DependencyModel` = `11.0.0` | 这三个包没有顶层引用，`CentralPackageTransitivePinningEnabled` 无法自动抬升：`BenchmarkDotNet → Microsoft.Diagnostics.NETCore.Client` 会落回 `6.0.0`，`Microsoft.Testing.Extensions.CodeCoverage` 会落回 `10.0.10`。显式 pin 后全仓只剩 `11.0.0`（`Label="Transitive pins"`） |
 | 已删除的冗余包（Stage 1） | `Core.csproj` 的 `Microsoft.Extensions.DependencyInjection`（随 `AppContext.cs` 一起移除，`Core` 仅剩 `FuzzySharp` / `Polly` / `Polly.RateLimiting` / `SharpCompress`）；待评估：`WinUI.csproj` 的 `Microsoft.Extensions.Http`（经 Resilience 传递） |
 | 新增包（Stage 3） | `Microsoft.Extensions.Options.DataAnnotations` `11.0.0`（`WinUI`）——`ValidateDataAnnotations()` 的所在程序集，`Microsoft.Extensions.Hosting` 不传递它 |
 | 已确认**不可**删除 | `CommunityToolkit.WinUI.Controls.Primitives`（`SwitchPresenter` 用于 5 个 XAML）、`CommunityToolkit.WinUI.Controls.Sizers`（`GridSplitter` 用于 `GbModPageWindow.xaml:225`、`ModUpdateAvailableWindow.xaml:246`）、`Serilog.Expressions`（`ExpressionTemplate`）、`CommunityToolkit.WinUI.UI.Controls.DataGrid`（53 处使用） |
@@ -615,6 +616,8 @@ dotnet list src\GIMI-ModManager.sln package --include-transitive
 python Build\Release.py                 # 框架依赖
 python Build\Release.py SelfContained   # 自包含（不构建 AutoUpdater）
 ```
+
+`Build/Release.py` 可以直接在本机跑：没有 `7z` 时它会在把产物铺到 `output\` 之后正常退出（压缩与 `GITHUB_ENV` 导出只发生在 CI）。`output\` 与根目录的 `JASM_v*.7z` 已加入 `.gitignore`，不要提交。
 
 **发布配置现状**：`PublishProfile` 已统一指向实际存在的 `FolderProfile.pubxml`，4 个 pubxml 的 `TargetFramework` 均已对齐 `net11.0-windows10.0.22621.0`（`Elevator` 为 `10.0.19041.0`）。
 

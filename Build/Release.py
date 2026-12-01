@@ -9,10 +9,10 @@ ELEVATOR_CSPROJ = "src\\Elevator\\Elevator.csproj"
 ELEVATOR_OUTPUT_FILE = "src\\Elevator\\bin\\Release\\Publish\\Elevator.exe"
 
 JASM_CSPROJ = "src\\GIMI-ModManager.WinUI\\GIMI-ModManager.WinUI.csproj"
-JASM_OUTPUT = "src\\GIMI-ModManager.WinUI\\bin\\Release\Publish\\"
+JASM_OUTPUT = "src\\GIMI-ModManager.WinUI\\bin\\Release\\Publish\\"
 
 JASM_Updater_CSPROJ = "src\\JASM.AutoUpdater\\JASM.AutoUpdater.csproj"
-JASM_Updater_OUTPUT = "src\\\\JASM.AutoUpdater\\bin\\Release\Publish\\"
+JASM_Updater_OUTPUT = "src\\JASM.AutoUpdater\\bin\\Release\\Publish\\"
 JASM_Updater_FolderName = "JASM - Auto Updater_New"
 
 RELEASE_DIR = "output"
@@ -27,11 +27,11 @@ def checkSuccessfulExitCode(exitCode: int) -> None:
 		exit(exitCode)
 
 def extractVersionNumber() -> str:
-	with open(JASM_CSPROJ, "r") as jasmCSPROJ:
+	with open(JASM_CSPROJ, "r", encoding="utf-8-sig") as jasmCSPROJ:
 		for line in jasmCSPROJ:
 			line = line.strip()
 			if line.startswith("<VersionPrefix>"):
-				return re.findall("\d+\.\d+\.\d+", line)
+				return re.findall(r"\d+\.\d+\.\d+", line)
 
 print("PostBuild.py")
 print("PWD: " + os.getcwd())
@@ -90,7 +90,7 @@ print("Finished copying JASM to release directory")
 
 if (SelfContained == False):
 	print("Copying JASM - Auto Updater to output...")
-	os.mkdir(JASM_RELEASE_DIR + "\\" + JASM_Updater_FolderName)
+	os.makedirs(JASM_RELEASE_DIR + "\\" + JASM_Updater_FolderName, exist_ok=True)
 	shutil.copytree(JASM_Updater_OUTPUT, JASM_RELEASE_DIR + "\\" + JASM_Updater_FolderName, dirs_exist_ok=True)
 	print()
 	print("Finished copying JASM - Auto Updater to release directory")
@@ -101,22 +101,25 @@ shutil.copy("CHANGELOG.md", RELEASE_DIR + "\\CHANGELOG.txt")
 
 print("Finished copying text files to release directory")
 
-print("Zipping release directory...")
-print("7z a -t7z -xm4 JASM.7z " + RELEASE_DIR)
 releaseArchiveName = "JASM_v" + versionNumber + ".7z"
 if (SelfContained):
 	releaseArchiveName = "SelfContained_" + releaseArchiveName
 
+# 7z is only installed on the CI runner; a local run stops after staging output\\.
+if shutil.which("7z") is None:
+	print("7z not found, skipping " + releaseArchiveName + "; output is staged in " + RELEASE_DIR)
+	exit(0)
+
+print("Zipping release directory...")
+print("7z a -t7z -xm4 JASM.7z " + RELEASE_DIR)
 checkSuccessfulExitCode(os.system(f"7z a -mx4 {releaseArchiveName} .\\{RELEASE_DIR}\\*"))
 print()
 print("Finished zipping release directory")
 
 env_file = os.getenv('GITHUB_ENV')
-if env_file is None:
-	exit(1)
-
-with open(env_file, "a") as myfile:
-    myfile.write(f"zipFile={releaseArchiveName}")
+if env_file is not None:
+	with open(env_file, "a") as myfile:
+		myfile.write(f"zipFile={releaseArchiveName}")
 
 checkSuccessfulExitCode(os.system(f"7z h -scrcsha256 .\\{releaseArchiveName}"))
 
