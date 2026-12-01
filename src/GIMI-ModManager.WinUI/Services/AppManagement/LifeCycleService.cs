@@ -43,10 +43,10 @@ public partial class LifeCycleService(
     private Task? _cleanupTask;
     private int _exitRequested;
 
-    private static readonly TimeSpan CriticalSectionTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _criticalSectionTimeout = TimeSpan.FromSeconds(10);
 
     /// <summary>最后保险：清理真的卡死时强制退出，不能让窗口挂着不动。</summary>
-    private static readonly TimeSpan ShutdownGracePeriod = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _shutdownGracePeriod = TimeSpan.FromSeconds(30);
     private const int ForcedShutdownExitCode = 1;
 
     public AppLifecycleState State { get; } = lifecycleState;
@@ -276,14 +276,14 @@ public partial class LifeCycleService(
         {
             try
             {
-                await Task.Delay(ShutdownGracePeriod, _timeProvider, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(_shutdownGracePeriod, _timeProvider, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
 
-            Logger.LogCritical("JASM failed to close after {GracePeriod}, forcing exit...", ShutdownGracePeriod);
+            Logger.LogCritical("JASM failed to close after {GracePeriod}, forcing exit...", _shutdownGracePeriod);
             Environment.Exit(ForcedShutdownExitCode);
         }
     }
@@ -292,9 +292,9 @@ public partial class LifeCycleService(
     {
         Logger.LogDebug("JASM starting shutdown cleanup...");
 
-        if (!await State.WaitForCriticalSectionsAsync(CriticalSectionTimeout).ConfigureAwait(false))
+        if (!await State.WaitForCriticalSectionsAsync(_criticalSectionTimeout).ConfigureAwait(false))
             Logger.LogWarning("Critical operations did not finish within {Timeout}, continuing shutdown",
-                CriticalSectionTimeout);
+                _criticalSectionTimeout);
 
 
         var notificationCleanupTask =
