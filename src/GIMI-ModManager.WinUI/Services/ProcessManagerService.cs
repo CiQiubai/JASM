@@ -18,8 +18,12 @@ namespace GIMI_ModManager.WinUI.Services;
 public abstract partial class BaseProcessManager<TProcessOptions> : ObservableObject, IProcessManager
     where TProcessOptions : ProcessOptionsBase, new()
 {
-    // 泛型基类无法使用 [Inject] 源生成器，因此这里延迟解析这些服务。
     // 泛型基类无法使用 [Inject] 源生成器，因此这里延迟从服务定位器解析依赖
+    private ILanguageLocalizer Localizer
+    {
+        get => field ??= InjectServiceLocator.Get<ILanguageLocalizer>();
+    }
+
     private CommandService CommandService
     {
         get => field ??= InjectServiceLocator.Get<CommandService>();
@@ -136,21 +140,24 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
         {
             if (result.Exception is Win32Exception e)
             {
-                var message = $"Failed to start {ProcessName}";
+                var message = Localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcess",
+                    "Failed to start {0}", ProcessName);
 
                 // 1223 = 用户取消了 UAC 提示；740 = 目标程序要求以管理员身份运行
                 if (e.NativeErrorCode == 1223)
                 {
-                    message =
-                        $"Failed to start {ProcessName}, this can happen due to the user cancelling the UAC (admin) prompt";
+                    message = Localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcessUac",
+                        "Failed to start {0}, this can happen due to the user cancelling the UAC (admin) prompt",
+                        ProcessName);
                 }
                 else if (e.NativeErrorCode == 740)
                 {
-                    message =
-                        $"Failed to start {ProcessName}, this can happen if the exe has the 'Run as administrator' option enabled in the exe properties";
+                    message = Localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcessRunAsAdmin",
+                        "Failed to start {0}, this can happen if the exe has the 'Run as administrator' option enabled in the exe properties",
+                        ProcessName);
                 }
 
-                NotificationManager.ShowNotification("Could not start process", message, null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartProcess", "Could not start process"), message, null);
                 return;
             }
 
@@ -161,7 +168,7 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
                 return;
             }
 
-            NotificationManager.ShowNotification("Could not start process", "An unknown error occurred", null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartProcess", "Could not start process"), Localizer.GetLocalizedStringOrDefault("/Notifications/AnUnknownErrorOccurred", "An unknown error occurred"), null);
             return;
         }
 

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddSearchKey.Content" xml:space="preserve">
+	<value>Add Search Key</value>
+  </data>
+  <data name="CharacterImage.Text" xml:space="preserve">
+	<value>Character Image</value>
+  </data>
+  <data name="CreateCharacter.Text" xml:space="preserve">
+	<value>Create Character</value>
+  </data>
+  <data name="DisplayName.Header" xml:space="preserve">
+	<value>Display Name</value>
+  </data>
+  <data name="Element.Header" xml:space="preserve">
+	<value>Element</value>
+  </data>
+  <data name="InternalNameRequired.Header" xml:space="preserve">
+	<value>Internal Name (Required)</value>
+  </data>
+  <data name="IsMultiMod.Content" xml:space="preserve">
+	<value>Is Multi Mod</value>
+  </data>
+  <data name="JASMUsesKeysToHelpImprove.Text" xml:space="preserve">
+	<value>JASM uses keys to help improve search functionality. Some characters may have multiple names, so you can add additional name or search terms as Keys.</value>
+  </data>
+  <data name="ModFilesName.Header" xml:space="preserve">
+	<value>Mod Files name</value>
+  </data>
+  <data name="NewKeyName.PlaceholderText" xml:space="preserve">
+	<value>New Key Name...</value>
+  </data>
+  <data name="ReleaseDate.Header" xml:space="preserve">
+	<value>Release Date</value>
+  </data>
+  <data name="Remove.Content" xml:space="preserve">
+	<value>Remove</value>
+  </data>
+  <data name="SearchKeys.Text" xml:space="preserve">
+	<value>Search Keys</value>
+  </data>
+  <data name="SliderWithTicks.AutomationProperties.Name" xml:space="preserve">
+	<value>Slider with ticks</value>
+  </data>
+  <data name="SliderWithTicks.Header" xml:space="preserve">
+	<value>Rarity</value>
+  </data>
+  <data name="TheInternalNameIsUsedBy.Text" xml:space="preserve">
+	<value>The Internal Name is used by JASM to identify characters/ModObjects. It is also used as the name of mod folder. Must be unique.
+Changing this after character has been created means JASM will identify this as a new character.</value>
+  </data>
+  <data name="JASMCanInSomeCasesTry.Text" xml:space="preserve">
+	<value>JASM can in some cases try and determine what character a mod is for. When doing this it uses the ModFilesName text to try and find a mod file with the same name. For example, lets say ModFilesName is 'paimon' then it will match a file with name: PaimonHeadLightMap.dds
+Leave empty if you don't want JASM to try and match mod files.</value>
+  </data>
+  <data name="IfCheckedJASMWonTShow.Text" xml:space="preserve">
+	<value>If Checked JASM won't show a warning when multiple mods are enabled for this mod object.</value>
+  </data>
+  <data name="ExportCharacterJson.Content" xml:space="preserve">
+	<value>Export character json</value>
+  </data>
+  <data name="OpenCustomCharacterJsonFile.Content" xml:space="preserve">
+	<value>Open custom Character json file</value>
+  </data>
+  <data name="CreateCharacter.Content" xml:space="preserve">
+	<value>Create Character</value>
+  </data>
+</root>

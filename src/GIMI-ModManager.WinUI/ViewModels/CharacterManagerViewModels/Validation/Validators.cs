@@ -7,8 +7,11 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels.Validation
 /// <summary>
 /// 角色管理表单字段的校验规则扩展方法集合。
 /// </summary>
-public static class Validators
+public static partial class Validators
 {
+    private static ILanguageLocalizer Localizer =>
+        InjectServiceLocator.Get<ILanguageLocalizer>();
+
     /// <summary>
     /// 为内部名称字段添加校验：不能为空、不能与已有对象重名、不能包含非法文件系统字符。
     /// </summary>
@@ -18,10 +21,14 @@ public static class Validators
     {
         validators.AddRange([
             context => string.IsNullOrWhiteSpace(context.Value.Trim())
-                ? new ValidationResult { Message = "Internal name cannot be empty" }
+                ? new ValidationResult { Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/InternalNameCannotBeEmpty", "Internal name cannot be empty") }
                 : null,
             context => allModdableObjects.FirstOrDefault(m => m.InternalNameEquals(context.Value)) is { } existingModdableObject
-                ? new ValidationResult { Message = $"Internal {context.Value} name already in use by {existingModdableObject.DisplayName}" }
+                ? new ValidationResult
+                {
+                    Message = Localizer.GetFormattedStringOrDefault("/Dialogs/InternalNameAlreadyInUse",
+                        "Internal {0} name already in use by {1}", context.Value, existingModdableObject.DisplayName)
+                }
                 : null,
             context =>
             {
@@ -34,7 +41,8 @@ public static class Validators
                     {
                         return new ValidationResult
                         {
-                            Message = $"Internal name contains invalid filesystem character '{invalidChar}'"
+                            Message = Localizer.GetFormattedStringOrDefault("/Dialogs/InternalNameInvalidCharacter",
+                                "Internal name contains invalid filesystem character '{0}'", invalidChar)
                         };
                     }
                 }
@@ -54,7 +62,11 @@ public static class Validators
         validators.Add(context => !context.Value.Trim().IsNullOrEmpty() &&
                                   allModdableObjects.FirstOrDefault(m => m.ModFilesName.Equals(context.Value.Trim(), StringComparison.OrdinalIgnoreCase)) is
                                   { } existingModdableObject
-            ? new ValidationResult { Message = $"Mod files name already in use by {existingModdableObject.DisplayName}" }
+            ? new ValidationResult
+            {
+                Message = Localizer.GetFormattedStringOrDefault("/Dialogs/ModFilesNameAlreadyInUse",
+                    "Mod files name already in use by {0}", existingModdableObject.DisplayName)
+            }
             : null);
     }
 
@@ -69,7 +81,9 @@ public static class Validators
         { } existingModdableObject
             ? new ValidationResult
             {
-                Message = $"Another mod object ({existingModdableObject.InternalName}) already uses this display name, this may cause oddities with search",
+                Message = Localizer.GetFormattedStringOrDefault("/Dialogs/DisplayNameAlreadyInUse",
+                    "Another mod object ({0}) already uses this display name, this may cause oddities with search",
+                    existingModdableObject.InternalName),
                 Type = ValidationType.Warning
             }
             : null);
@@ -82,9 +96,9 @@ public static class Validators
     public static void AddImageValidators(this FieldValidators<Uri> validators)
     {
         validators.AddRange([
-            context => context.Value == null! ? new ValidationResult { Message = "Image cannot be empty or null" } : null, context =>
+            context => context.Value == null! ? new ValidationResult { Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/ImageCannotBeEmptyOrNull", "Image cannot be empty or null") } : null, context =>
                 !context.Value!.IsFile || !File.Exists(context.Value.LocalPath)
-                    ? new ValidationResult() { Message = "Image must be a valid existing image" }
+                    ? new ValidationResult() { Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/ImageMustBeAValidExistingImage", "Image must be a valid existing image") }
                     : null,
             context =>
             {
@@ -111,8 +125,8 @@ public static class Validators
     public static void AddRarityValidators(this List<ValidationCallback<int>> validators)
     {
         validators.AddRange([
-            context => context.Value < 0 ? new ValidationResult { Message = "Rarity must be greater than -1" } : null,
-            context => context.Value > 10 ? new ValidationResult { Message = "Rarity must be less than 11" } : null
+            context => context.Value < 0 ? new ValidationResult { Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/RarityMustBeGreaterThan1", "Rarity must be greater than -1") } : null,
+            context => context.Value > 10 ? new ValidationResult { Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/RarityMustBeLessThan11", "Rarity must be less than 11") } : null
         ]);
     }
 
@@ -127,7 +141,9 @@ public static class Validators
             ? null
             : new ValidationResult
             {
-                Message = $"Element {context.Value} does not exist. Valid values {string.Join(',', elements.Select(e => e.InternalName))}"
+                Message = Localizer.GetFormattedStringOrDefault("/Dialogs/ElementDoesNotExist",
+                    "Element {0} does not exist. Valid values {1}", context.Value,
+                    string.Join(',', elements.Select(e => e.InternalName)))
             });
     }
 
@@ -161,7 +177,9 @@ public static class Validators
 
                     return new ValidationResult
                     {
-                        Message = $"Key {duplicateKey.Value.Item2} is already in use by {duplicateKey.Value.Item1.DisplayName}"
+                        Message = Localizer.GetFormattedStringOrDefault("/Dialogs/ShortcutKeyAlreadyInUse",
+                            "Key {0} is already in use by {1}", duplicateKey.Value.Item2,
+                            duplicateKey.Value.Item1.DisplayName)
                     };
                 });
     }

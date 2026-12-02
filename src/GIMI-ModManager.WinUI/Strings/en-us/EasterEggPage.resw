@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlsoILostFurina5050.Text" xml:space="preserve">
+	<value>Also, I lost Furina 50/50 ;_;</value>
+  </data>
+  <data name="CCC2IsBest.Text" xml:space="preserve">
+	<value>C.C. (C-2) is Best girl fight me</value>
+  </data>
+  <data name="DONOTPRESSTHISBUTTON.Content" xml:space="preserve">
+	<value>⚠️ DO NOT PRESS THIS BUTTON ⚠️</value>
+  </data>
+  <data name="IfYouCanSeeThisThen.Text" xml:space="preserve">
+	<value>If you can see this then the gif didn't load sadge...</value>
+  </data>
+  <data name="LetSGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOHIDDE.Text" xml:space="preserve">
+	<value>Let's GOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO HIDDEN PAGE YESSSSSSSSSSSSSSSSSS 😎</value>
+  </data>
+</root>

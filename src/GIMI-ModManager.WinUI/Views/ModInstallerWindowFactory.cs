@@ -19,6 +19,8 @@ public sealed class ModInstallerWindowFactory(
     ILocalSettingsService localSettingsService)
     : IModInstallerWindowFactory
 {
+    private static ILanguageLocalizer Localizer => InjectServiceLocator.Get<ILanguageLocalizer>();
+
     /// <summary>
     /// 创建模组安装窗口并向窗口管理器注册。
     /// </summary>
@@ -44,7 +46,8 @@ public sealed class ModInstallerWindowFactory(
         var modInstallWindow = new WindowEx
         {
             SystemBackdrop = new MicaBackdrop(),
-            Title = $"Mod Installer Helper: {modTitle}",
+            Title = Localizer.GetFormattedStringOrDefault("/Dialogs/ModInstallerWindowTitle",
+                "Mod Installer Helper: {0}", modTitle),
             Content = modInstallPage,
             Width = 1200,
             Height = 750,

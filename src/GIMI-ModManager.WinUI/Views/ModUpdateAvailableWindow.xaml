@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <winUiEx:WindowEx
     x:Class="GIMI_ModManager.WinUI.Views.ModUpdateAvailableWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:controls1="using:CommunityToolkit.WinUI.Controls"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters"
@@ -44,12 +45,12 @@
                         Margin="10"
                         FontSize="20"
                         FontWeight="Bold"
-                        Text="New Downloadable Files Found" />
+                        Text="New Downloadable Files Found" l:Uids.Uid="/ModUpdateAvailableWindow/NewDownloadableFilesFound" />
 
                     <controls:LinkButton
                         Link="{x:Bind ViewModel.ModPath, Mode=OneWay}"
                         Text="{x:Bind ViewModel.ModPath.LocalPath, Mode=OneWay, FallbackValue=ModPath}"
-                        ToolTipService.ToolTip="Open Mod folder..." />
+                        ToolTipService.ToolTip="Open Mod folder..." l:Uids.Uid="/ModUpdateAvailableWindow/OpenModFolder" />
                 </StackPanel>
 
                 <controls1:SwitchPresenter Grid.Row="1" Value="{x:Bind ViewModel.Initializing, Mode=OneWay}">
@@ -58,7 +59,7 @@
                         <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                             <StackPanel>
                                 <ProgressRing IsActive="True" />
-                                <TextBlock Text="Loading Mod Info from GameBanana..." />
+                                <TextBlock Text="Loading Mod Info from GameBanana..." l:Uids.Uid="/ModUpdateAvailableWindow/LoadingModInfoFromGameBanana" />
                             </StackPanel>
                         </Grid>
 
@@ -116,7 +117,7 @@
                                                     Grid.Row="0"
                                                     Grid.Column="1"
                                                     HorizontalAlignment="Right"
-                                                    Text="New since last check"
+                                                    Text="New since last check" l:Uids.Uid="/ModUpdateAvailableWindow/NewSinceLastCheck"
                                                     Visibility="{Binding Path=IsNew, Mode=OneTime, Converter={StaticResource BoolToVisibilityConverter}}" />
 
                                                 <StackPanel Grid.Row="1" Grid.Column="1">
@@ -126,7 +127,7 @@
                                                             HorizontalAlignment="Right"
                                                             Command="{x:Bind DownloadCommand}"
                                                             CommandParameter="{Binding Mode=OneWay}"
-                                                            Content="Download"
+                                                            Content="Download" l:Uids.Uid="/ModUpdateAvailableWindow/Download"
                                                             Visibility="{Binding Path=ShowDownloadButton, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
                                                         <Button
@@ -134,7 +135,7 @@
                                                             HorizontalAlignment="Right"
                                                             Command="{x:Bind InstallCommand}"
                                                             CommandParameter="{Binding Mode=OneWay}"
-                                                            Content="Install"
+                                                            Content="Install" l:Uids.Uid="/ModUpdateAvailableWindow/Install"
                                                             Visibility="{Binding Path=ShowInstallButton, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                                     </Grid>
 
@@ -181,7 +182,7 @@
                         Command="{x:Bind ViewModel.IgnoreAndCloseCommand}"
                         Content="Ignore and Close"
                         IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
-                        ToolTipService.ToolTip="Removes the notification and closes this window" />
+                        ToolTipService.ToolTip="Removes the notification and closes this window" l:Uids.Uid="/ModUpdateAvailableWindow/IgnoreAndClose" />
 
                     <StackPanel
                         Grid.Column="1"
@@ -189,7 +190,7 @@
                         HorizontalAlignment="Right"
                         Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                         CornerRadius="4">
-                        <TextBlock Text="Last Check:" />
+                        <TextBlock Text="Last Check:" l:Uids.Uid="/ModUpdateAvailableWindow/LastCheck" />
                         <TextBlock Text="{x:Bind ViewModel.LastUpdateCheck, Mode=OneWay}" />
                     </StackPanel>
 
@@ -212,18 +213,18 @@
                         <TextBlock
                             Margin="10,0"
                             VerticalAlignment="Center"
-                            Text="Mod Page:" />
+                            Text="Mod Page:" l:Uids.Uid="/ModUpdateAvailableWindow/ModPage" />
                         <controls:LinkButton
                             VerticalAlignment="Center"
                             Link="{x:Bind ViewModel.ModPage, Mode=OneWay}"
                             Text="{x:Bind ViewModel.ModPage, Mode=OneWay}"
-                            ToolTipService.ToolTip="Open in default browser..." />
+                            ToolTipService.ToolTip="Open in default browser..." l:Uids.Uid="/ModUpdateAvailableWindow/OpenInDefaultBrowser" />
                     </StackPanel>
                     <Button
                         Grid.Column="1"
                         Margin="8,0"
                         Click="ButtonBase_OnClick"
-                        Content="Downloads"
+                        Content="Downloads" l:Uids.Uid="/ModUpdateAvailableWindow/Downloads"
                         IsEnabled="{x:Bind ViewModel.IsOpenDownloadButtonEnabled, Mode=OneWay}" />
                     <ProgressRing
                         x:Name="ModPageLoadingRing"

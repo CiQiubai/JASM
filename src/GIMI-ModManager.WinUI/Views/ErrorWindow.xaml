@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:local="using:GIMI_ModManager.WinUI.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:winUiEx="using:WinUIEx"
@@ -41,7 +42,8 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Style="{ThemeResource TitleTextBlockStyle}"
-                    Text="An error has occurred: " />
+                    Text="An error has occurred: "
+                    l:Uids.Uid="/ErrorWindow/ErrorOccurred" />
 
             </StackPanel>
 
@@ -62,13 +64,15 @@
                     Margin="0,0,0,8"
                     FontSize="18"
                     Style="{ThemeResource BodyStrongTextBlockStyle}"
-                    Text="An unhanded exception has occurred. The application ran into a problem that it didn't know how to handle. JASM may be in an unstable state, and it is recommended to restart JASM." />
+                    Text="An unhanded exception has occurred. The application ran into a problem that it didn't know how to handle. JASM may be in an unstable state, and it is recommended to restart JASM."
+                    l:Uids.Uid="/ErrorWindow/UnhandedExceptionDescription" />
 
                 <TextBlock
                     Margin="0,4"
                     IsTextSelectionEnabled="True"
                     Style="{ThemeResource BodyStrongTextBlockStyle}"
-                    Text="Stack trace:" />
+                    Text="Stack trace:"
+                    l:Uids.Uid="/ErrorWindow/StackTrace" />
 
                 <StackPanel
                     Padding="12"
@@ -85,14 +89,16 @@
                     <TextBlock
                         Margin="4,0"
                         Style="{ThemeResource SubtitleTextBlockStyle}"
-                        Text="An inner exception" />
+                        Text="An inner exception"
+                        l:Uids.Uid="/ErrorWindow/InnerException" />
                     <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.InnerExceptionMessage, Mode=OneWay}" />
 
                     <TextBlock
                         Margin="0,4"
                         IsTextSelectionEnabled="True"
                         Style="{ThemeResource BodyStrongTextBlockStyle}"
-                        Text="Stack trace:" />
+                        Text="Stack trace:"
+                        l:Uids.Uid="/ErrorWindow/StackTrace" />
 
                     <StackPanel
                         Padding="12"

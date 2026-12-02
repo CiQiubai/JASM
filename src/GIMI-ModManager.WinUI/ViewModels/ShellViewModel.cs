@@ -14,6 +14,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 /// </summary>
 public partial class ShellViewModel : ObservableRecipient
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 获取或设置更新检查器（依赖注入）。
     /// </summary>
@@ -172,8 +175,8 @@ public partial class ShellViewModel : ObservableRecipient
 
         if (ElevatorService.ElevatorStatus == ElevatorStatus.NotRunning)
         {
-            NotificationManager.ShowNotification("Elevator is not running",
-                "Please start the Elevator first in the Settings page",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ElevatorIsNotRunning", "Elevator is not running"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/PleaseStartTheElevatorFirstInTheSettingsPage", "Please start the Elevator first in the Settings page"),
                 TimeSpan.FromSeconds(5));
         }
         else

@@ -31,6 +31,9 @@ public partial class ModGridVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
     [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
+    [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
     [Inject]
     public partial CharacterSkinService CharacterSkinService { get; set; }
@@ -186,7 +189,7 @@ public partial class ModGridVM
             }
             catch (Exception e)
             {
-                NotificationManager.ShowNotification("Error refreshing mods", e.Message, null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRefreshingMods", "Error refreshing mods"), e.Message, null);
             }
         }
     }
@@ -253,14 +256,17 @@ public partial class ModGridVM
             // 检测到重复模组时，刷新过程会自动重命名，此处汇总并提示用户
             if (refreshResult.ModsDuplicate.Any())
             {
-                var message = $"Duplicate mods were detected in {_context.ModObjectDisplayName}'s mod folder.\n";
+                var message = Localizer.GetFormattedStringOrDefault("/Notifications/DuplicateModsDetectedBody",
+                    "Duplicate mods were detected in {0}'s mod folder.\n", _context.ModObjectDisplayName);
 
                 message = refreshResult.ModsDuplicate.Aggregate(message,
                     (current, duplicateMod) =>
                         current +
-                        $"Mod: '{duplicateMod.ExistingFolderName}' was renamed to '{duplicateMod.RenamedFolderName}' to avoid conflicts.\n");
+                        Localizer.GetFormattedStringOrDefault("/Notifications/DuplicateModRenamed",
+                            "Mod: '{0}' was renamed to '{1}' to avoid conflicts.\n",
+                            duplicateMod.ExistingFolderName, duplicateMod.RenamedFolderName));
 
-                NotificationManager.ShowNotification("Duplicate Mods Detected",
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/DuplicateModsDetected", "Duplicate Mods Detected"),
                     message,
                     TimeSpan.FromSeconds(10));
             }
@@ -497,7 +503,7 @@ public partial class ModGridVM
                 }
                 catch (Exception e)
                 {
-                    NotificationManager.ShowNotification("An error occured disabling mod", e.Message, TimeSpan.FromSeconds(5));
+                    NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccuredDisablingMod", "An error occured disabling mod"), e.Message, TimeSpan.FromSeconds(5));
                 }
 
 
@@ -514,7 +520,7 @@ public partial class ModGridVM
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("An error occured toggling mod", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccuredTogglingMod", "An error occured toggling mod"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         RefreshMultipleModsActiveWarning();
@@ -544,13 +550,13 @@ public partial class ModGridVM
             if (result.HasNotification)
                 NotificationManager.ShowNotification(result.Notification);
             else
-                NotificationManager.ShowNotification("An error occured saving mod settings", result.Exception?.ToString() ?? result.ErrorMessage ?? "",
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccuredSavingModSettings", "An error occured saving mod settings"), result.Exception?.ToString() ?? result.ErrorMessage ?? "",
                     TimeSpan.FromSeconds(6));
         }
 
         if (result.IsSuccess)
         {
-            NotificationManager.ShowNotification("Mod settings saved", messageBody, TimeSpan.FromSeconds(3));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModSettingsSaved", "Mod settings saved"), messageBody, TimeSpan.FromSeconds(3));
         }
 
         await UpdateModVmAsync(mod, true, CancellationToken.None);
@@ -606,8 +612,9 @@ public partial class ModGridVM
 
         var modWindow = new ModUpdateAvailableWindow(notification.Id)
         {
-            Title =
-                $"New Mod Files Available: {ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(skinEntry.Mod.Name)}"
+            Title = Localizer.GetFormattedStringOrDefault("/Dialogs/NewModFilesAvailableTitle",
+                "New Mod Files Available: {0}",
+                ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(skinEntry.Mod.Name))
         };
         WindowManagerService.CreateWindow(modWindow, identifier: notification.Id);
         await Task.Delay(100);
@@ -622,7 +629,7 @@ public partial class ModGridVM
 
         NotificationManager.ShowNotification(
             $"Folder Activity Detected in {_context.ShownModObject.DisplayName}'s Mod Folder",
-            "Files/Folders were changed in the characters mod folder and mods have been refreshed.",
+            Localizer.GetLocalizedStringOrDefault("/Notifications/FilesFoldersWereChangedInTheCharactersModFolderAndModsHaveBe", "Files/Folders were changed in the characters mod folder and mods have been refreshed."),
             TimeSpan.FromSeconds(5));
 
 

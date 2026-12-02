@@ -26,6 +26,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 public sealed partial class PresetDetailsViewModel
     : ObservableRecipient, INavigationAware
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>图片处理服务，用于提供占位图。</summary>
     [Inject]
     public partial ImageHandlerService ImageHandlerService { get; set; }
@@ -96,13 +99,17 @@ public sealed partial class PresetDetailsViewModel
     {
         var preset = ModPresetService.GetPresets().FirstOrDefault(p => p.Name == PresetName);
 
-        var modCountText = $"{preset?.Mods.Count ?? 0} mods";
+        var modCountText = Localizer.GetFormattedStringOrDefault("/Dialogs/ModCount", "{0} mods",
+            preset?.Mods.Count ?? 0);
 
         var isReadOnly = preset?.IsReadOnly ?? false;
 
-        var readOnlyText = isReadOnly ? " (Read-Only)" : string.Empty;
+        var readOnlyText = isReadOnly
+            ? Localizer.GetLocalizedStringOrDefault("/Dialogs/ReadOnlySuffix", " (Read-Only)")
+            : string.Empty;
 
-        return $"Preset Details: {PresetName} ({modCountText}){readOnlyText}";
+        return Localizer.GetFormattedStringOrDefault("/Dialogs/PresetDetailsTitle",
+            "Preset Details: {0} ({1}){2}", PresetName, modCountText, readOnlyText);
     }
 
     /// <summary>
@@ -223,13 +230,13 @@ public sealed partial class PresetDetailsViewModel
 
             ModEntries.Remove(modPresetEntryVm);
 
-            NotificationManager.ShowNotification("Mod removed from preset",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModRemovedFromPreset", "Mod removed from preset"),
                 $"Removed {(modPresetEntryVm.IsMissing ? "missing" : "")} mod '{modPresetEntryVm.Name}' from preset {PresetName}",
                 null);
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to remove mod from preset", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToRemoveModFromPreset", "Failed to remove mod from preset"), e.Message, null);
         }
         finally
         {
@@ -277,13 +284,13 @@ public sealed partial class PresetDetailsViewModel
             ModEntries.Insert(0, modEntryVm);
             _backendModEntries.Insert(0, modEntryVm);
 
-            NotificationManager.ShowNotification("Mod added to preset",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModAddedToPreset", "Mod added to preset"),
                 $"Added mod '{modEntryVm.Name}' to preset {PresetName}",
                 null);
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to add mod to preset", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToAddModToPreset", "Failed to add mod to preset"), e.Message, null);
         }
         finally
         {
@@ -344,13 +351,13 @@ public sealed partial class PresetDetailsViewModel
             // 先添加新条目再删除旧条目，避免预设中条目序号发生变化
             await Task.Run(() => ModPresetService.DeleteModEntryAsync(PresetName, vm.ModId));
 
-            NotificationManager.ShowNotification("Mod added to preset",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModAddedToPreset", "Mod added to preset"),
                 $"Added mod '{modEntryVm.Name}' to preset {PresetName}",
                 null);
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to add mod to preset", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToAddModToPreset", "Failed to add mod to preset"), e.Message, null);
         }
         finally
         {
@@ -397,12 +404,12 @@ public sealed partial class PresetDetailsViewModel
             _backendModEntries[backendIndex] = updatedModEntry;
 
 
-            NotificationManager.ShowNotification("Preferences saved for mod",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/PreferencesSavedForMod", "Preferences saved for mod"),
                 $"Preferences saved successfully for mod {presetEntryDetailedVm.Name}", null);
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to save mod preferences", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToSaveModPreferences", "Failed to save mod preferences"), e.Message, null);
         }
         finally
         {
@@ -457,7 +464,7 @@ public sealed partial class PresetDetailsViewModel
         var window = new WindowEx()
         {
             SystemBackdrop = new MicaBackdrop(),
-            Title = "Select Mods",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/SelectMods", "Select Mods"),
             Content = modSelector,
             Width = 1200,
             Height = 750,

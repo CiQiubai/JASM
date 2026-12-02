@@ -21,6 +21,8 @@ namespace GIMI_ModManager.WinUI.Views;
 /// </summary>
 public sealed partial class ShellPage : Page
 {
+    private static ILanguageLocalizer Localizer => InjectServiceLocator.Get<ILanguageLocalizer>();
+
     /// <summary>
     /// 外壳页面的视图模型。
     /// </summary>
@@ -278,7 +280,8 @@ public sealed partial class ShellPage : Page
 
                 var toolTip = new ToolTip
                 {
-                    Content = $"Double click to switch to {gameInfo.GameName}"
+                    Content = Localizer.GetFormattedStringOrDefault("/Dialogs/DoubleClickToSwitchGame",
+                        "Double click to switch to {0}", gameInfo.GameName)
                 };
 
                 ToolTipService.SetToolTip(navigationItem, toolTip);

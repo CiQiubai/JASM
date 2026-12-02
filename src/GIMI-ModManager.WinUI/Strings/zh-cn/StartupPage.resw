@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlsoDisableAllMods.Content" xml:space="preserve">
+	<value>同时禁用所有模组</value>
+  </data>
+  <data name="ReorganizeMods.Content" xml:space="preserve">
+	<value>重新整理模组</value>
+  </data>
+  <data name="Save.Content" xml:space="preserve">
+	<value>保存</value>
+  </data>
+  <data name="UnloadedModsFolderOptional.Title" xml:space="preserve">
+	<value>已卸载模组文件夹（可选）</value>
+  </data>
+  <data name="UnloadingOfModsIsCurrentlyNot.Text" xml:space="preserve">
+	<value>目前尚未实现模组卸载。不过一旦实现，就可以将选定的模组卸载到“已卸载模组”文件夹。</value>
+  </data>
+  <data name="GameBanana.Content" xml:space="preserve">
+	<value>GameBanana</value>
+  </data>
+  <data name="Nexusmods.Content" xml:space="preserve">
+	<value>Nexusmods</value>
+  </data>
+</root>

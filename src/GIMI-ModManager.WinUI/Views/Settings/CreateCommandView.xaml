@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="GIMI_ModManager.WinUI.Views.Settings.CreateCommandView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls1="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls2="using:GIMI_ModManager.WinUI.Views.Controls"
@@ -20,12 +21,12 @@
 
 
         <StackPanel Margin="0,0,0,16">
-            <TextBlock FontSize="18" Text="Create Command" />
+            <TextBlock FontSize="18" Text="Create Command" l:Uids.Uid="/CreateCommandView/CreateCommand" />
             <TextBox
                 MinWidth="300"
                 HorizontalAlignment="Left"
                 Header="* Command Name:"
-                PlaceholderText="Command Display Name (Required)"
+                PlaceholderText="Command Display Name (Required)" l:Uids.Uid="/CreateCommandView/CommandName"
                 Text="{x:Bind ViewModel.CommandDisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
 
@@ -41,11 +42,11 @@
                 HorizontalAlignment="Center"
                 SelectedIndex="0"
                 SelectionMode="Single">
-                <controls:SegmentedItem Content="Custom Command" />
+                <controls:SegmentedItem Content="Custom Command" l:Uids.Uid="/CreateCommandView/CustomCommand" />
                 <controls:SegmentedItem
                     Content="Custom Chained Command"
                     IsEnabled="False"
-                    ToolTipService.ToolTip="Not Implemented" />
+                    ToolTipService.ToolTip="Not Implemented" l:Uids.Uid="/CreateCommandView/CustomChainedCommand" />
             </controls:Segmented>
 
 
@@ -57,7 +58,7 @@
                             <controls2:FolderSelector
                                 Title="* Executable"
                                 BrowseCommand="{x:Bind ViewModel.SelectExecutableCommand}"
-                                PlaceHolderText="Must either be in $PATH or be an absolute path to the executable (Required)"
+                                PlaceHolderText="Must either be in $PATH or be an absolute path to the executable (Required)" l:Uids.Uid="/CreateCommandView/Executable"
                                 SelectedFolderValue="{x:Bind ViewModel.Command, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                             <controls2:FolderSelector
@@ -65,13 +66,13 @@
                                 BrowseCommand="{x:Bind ViewModel.SelectWorkingDirectoryCommand}"
                                 Footer="{x:Bind ViewModel.EffectiveWorkingDirectory, Mode=OneWay}"
                                 IsEnabled="{x:Bind ViewModel.CanEditWorkingDirectory, Mode=OneWay}"
-                                PlaceHolderText="When manually specifying a path, the folder must exist"
+                                PlaceHolderText="When manually specifying a path, the folder must exist" l:Uids.Uid="/CreateCommandView/WorkingDirectory"
                                 SelectedFolderValue="{x:Bind ViewModel.WorkingDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                             <StackPanel>
                                 <TextBox
                                     Header="Arguments"
-                                    PlaceholderText="Arguments that will be passed to the executable"
+                                    PlaceholderText="Arguments that will be passed to the executable" l:Uids.Uid="/CreateCommandView/Arguments"
                                     Text="{x:Bind ViewModel.Arguments, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock IsTextSelectionEnabled="True" Text="When command is run against a file system object (i.e. a skin/mod folder), {{TargetPath}} will be replaced by the actual path." />
                             </StackPanel>
@@ -81,23 +82,23 @@
                                 <CheckBox
                                     Content="Kill Process on JASM exit"
                                     IsChecked="{x:Bind ViewModel.KillProcessOnMainAppExit, Mode=TwoWay}"
-                                    ToolTipService.ToolTip="If checked the process will be killed when JASM exits" />
+                                    ToolTipService.ToolTip="If checked the process will be killed when JASM exits" l:Uids.Uid="/CreateCommandView/KillProcessOnJASMExit" />
                                 <CheckBox
                                     Command="{x:Bind ViewModel.ToggleRunAsAdminCommand}"
                                     Content="Run as Admin"
                                     IsChecked="{x:Bind ViewModel.RunAsAdmin, Mode=TwoWay}"
-                                    ToolTipService.ToolTip="Run the executable as an Administrator" />
+                                    ToolTipService.ToolTip="Run the executable as an Administrator" l:Uids.Uid="/CreateCommandView/RunAsAdmin" />
                                 <CheckBox
                                     Command="{x:Bind ViewModel.ToggleUseShellExecuteCommand}"
                                     Content="Use Shell Execute"
                                     IsChecked="{x:Bind ViewModel.UseShellExecute, Mode=TwoWay}"
                                     IsEnabled="{x:Bind ViewModel.CanToggleUseShellExecute, Mode=OneWay}"
-                                    ToolTipService.ToolTip="Use the Operating System to start the executable" />
+                                    ToolTipService.ToolTip="Use the Operating System to start the executable" l:Uids.Uid="/CreateCommandView/UseShellExecute" />
                                 <CheckBox
                                     Content="Create window"
                                     IsChecked="{x:Bind ViewModel.CreateWindow, Mode=TwoWay}"
                                     IsEnabled="False"
-                                    ToolTipService.ToolTip="If checked it will be run in an external window" />
+                                    ToolTipService.ToolTip="If checked it will be run in an external window" l:Uids.Uid="/CreateCommandView/CreateWindow" />
                             </StackPanel>
 
                         </StackPanel>
@@ -110,12 +111,12 @@
 
         <StackPanel Grid.Row="2" Spacing="16">
             <TextBox
-                Header="Command that will be run:"
+                Header="Command that will be run:" l:Uids.Uid="/CreateCommandView/CommandThatWillBeRun"
                 IsReadOnly="True"
                 Text="{x:Bind ViewModel.CommandPreview, Mode=OneWay}" />
             <Button
                 Command="{x:Bind ViewModel.CreateCommandCommand}"
-                Content="Save Command"
+                Content="Save Command" l:Uids.Uid="/CreateCommandView/SaveCommand"
                 Style="{ThemeResource AccentButtonStyle}" />
         </StackPanel>
 

@@ -12,6 +12,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 /// </summary>
 internal partial class ClearEmptyFoldersDialog
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 获取或设置皮肤管理服务（依赖注入）。
     /// </summary>
@@ -37,19 +40,19 @@ internal partial class ClearEmptyFoldersDialog
     {
         var dialog = new ContentDialog()
         {
-            Title = "Clear Empty Folders",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/ClearEmptyFolders", "Clear Empty Folders"),
             Content = new TextBlock()
             {
-                Text =
+                Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/ClearEmptyFoldersText",
                     "This will delete all empty folders in a character's modList if the folder is empty or only contains .JASM_ files/folders\n" +
                     "If a character folder is empty then it will be deleted as well.\n" +
-                    "Empty folders in the root of the Mods folder will also be deleted",
+                    "Empty folders in the root of the Mods folder will also be deleted"),
                 TextWrapping = TextWrapping.WrapWholeWords,
                 IsTextSelectionEnabled = true
             },
             DefaultButton = ContentDialogButton.Primary,
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel"
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Delete", "Delete"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel")
         };
 
 
@@ -68,7 +71,7 @@ internal partial class ClearEmptyFoldersDialog
 
             var message = sb.ToString();
 
-            NotificationManager.ShowNotification("Empty folders deleted", message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/EmptyFoldersDeleted", "Empty folders deleted"), message, TimeSpan.FromSeconds(5));
         }
     }
 }

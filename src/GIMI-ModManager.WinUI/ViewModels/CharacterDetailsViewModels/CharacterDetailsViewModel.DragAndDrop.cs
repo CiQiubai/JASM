@@ -49,8 +49,8 @@ public partial class CharacterDetailsViewModel
     {
         if (!CanDragDropMod(items))
         {
-            NotificationService.ShowNotification("Drag And Drop operation failed",
-                "The operation failed because the selected item is not a valid mod file or folder.",
+            NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/DragAndDropOperationFailed", "Drag And Drop operation failed"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/TheOperationFailedBecauseTheSelectedItemIsNotAValidModFileOr", "The operation failed because the selected item is not a valid mod file or folder."),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -69,7 +69,7 @@ public partial class CharacterDetailsViewModel
             catch (Exception e)
             {
                 Logger.LogError(e, "Error while adding storage items.");
-                NotificationService.ShowNotification("Drag And Drop operation failed",
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/DragAndDropOperationFailed", "Drag And Drop operation failed"),
                     $"An error occurred while adding the storage items. Reason:\n{e.Message}",
                     TimeSpan.FromSeconds(5));
             }
@@ -109,8 +109,8 @@ public partial class CharacterDetailsViewModel
     {
         if (!CanDragDropModUrl(uri))
         {
-            NotificationService.ShowNotification("Drag And Drop operation failed",
-                "The operation failed because the selected item is not a valid https GameBanana mod URL.",
+            NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/DragAndDropOperationFailed", "Drag And Drop operation failed"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/TheOperationFailedBecauseTheSelectedItemIsNotAValidHttpsGame", "The operation failed because the selected item is not a valid https GameBanana mod URL."),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -124,7 +124,7 @@ public partial class CharacterDetailsViewModel
             catch (Exception e)
             {
                 Logger.LogError(e, "Error opening mod page window");
-                NotificationService.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorOpeningModPageWindow", "Error opening mod page window"), e.Message, TimeSpan.FromSeconds(10));
             }
         }).ConfigureAwait(false);
     }

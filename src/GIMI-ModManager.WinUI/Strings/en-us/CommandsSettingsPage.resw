@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AreYouSureYouWantTo.Text" xml:space="preserve">
+	<value>Are you sure you want to run this command?</value>
+  </data>
+  <data name="AreYouSureYouWantTo_2.Text" xml:space="preserve">
+	<value>Are you sure you want to delete this command?</value>
+  </data>
+  <data name="Arguments.Text" xml:space="preserve">
+	<value>Arguments: </value>
+  </data>
+  <data name="CommandDefinitionId.Text" xml:space="preserve">
+	<value>Command Definition Id:</value>
+  </data>
+  <data name="CommandDefinitionId_2.Text" xml:space="preserve">
+	<value>Command Definition Id: </value>
+  </data>
+  <data name="CommandSettings.Text" xml:space="preserve">
+	<value>Command Settings </value>
+  </data>
+  <data name="CommandsStartedFromJASMForThe.Description" xml:space="preserve">
+	<value>Commands started from JASM for the current running instance</value>
+  </data>
+  <data name="CommandsStartedFromJASMForThe.Header" xml:space="preserve">
+	<value>Currently Running Commands</value>
+  </data>
+  <data name="CreateNewCommand.Header" xml:space="preserve">
+	<value>Create new command</value>
+  </data>
+  <data name="CreateNewCommand_2.Content" xml:space="preserve">
+	<value>Create New Command</value>
+  </data>
+  <data name="Delete.Content" xml:space="preserve">
+	<value>Delete</value>
+  </data>
+  <data name="DisplayName.Text" xml:space="preserve">
+	<value>Display Name:</value>
+  </data>
+  <data name="DisplayName_2.Text" xml:space="preserve">
+	<value>Display Name: </value>
+  </data>
+  <data name="Edit.Content" xml:space="preserve">
+	<value>Edit</value>
+  </data>
+  <data name="Executable.Text" xml:space="preserve">
+	<value>Executable: </value>
+  </data>
+  <data name="FullCommand.Text" xml:space="preserve">
+	<value>Full Command: </value>
+  </data>
+  <data name="HereYouCanViewAndDelete.Description" xml:space="preserve">
+	<value>Here you can view and delete created command definitions</value>
+  </data>
+  <data name="HereYouCanViewAndDelete.Header" xml:space="preserve">
+	<value>Command Definitions</value>
+  </data>
+  <data name="Kill.Content" xml:space="preserve">
+	<value>Kill</value>
+  </data>
+  <data name="Run.Content" xml:space="preserve">
+	<value>Run</value>
+  </data>
+  <data name="WorkingDirectory.Text" xml:space="preserve">
+	<value>Working Directory: </value>
+  </data>
+</root>

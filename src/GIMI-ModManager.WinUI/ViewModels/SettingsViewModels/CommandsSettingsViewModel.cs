@@ -22,6 +22,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 public sealed partial class CommandsSettingsViewModel
     : ObservableRecipient, INavigationAware
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>命令服务，负责命令定义的增删改查及运行状态查询。</summary>
     [Inject]
     public partial CommandService CommandService { get; set; }
@@ -65,20 +68,21 @@ public sealed partial class CommandsSettingsViewModel
         {
             var commandWarningDialog = new ContentDialog
             {
-                Title = "Friendly Warning",
+                Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/FriendlyWarning", "Friendly Warning"),
 
                 Content = new TextBlock()
                 {
-                    Text = "Please be careful when creating commands. " +
-                           "Commands can be used to run any executable on your system. " +
-                           "Only create commands from trusted sources.\n" +
-                           "JASM isn't perfect and can't protect you from malicious scripts or JASM bugs/glitches.\n\n" +
-                           "By clicking 'I understand' you acknowledge that you understand the risks.",
+                    Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/CommandsWarningText",
+                        "Please be careful when creating commands. " +
+                        "Commands can be used to run any executable on your system. " +
+                        "Only create commands from trusted sources.\n" +
+                        "JASM isn't perfect and can't protect you from malicious scripts or JASM bugs/glitches.\n\n" +
+                        "By clicking 'I understand' you acknowledge that you understand the risks."),
                     IsTextSelectionEnabled = true,
                     TextWrapping = TextWrapping.WrapWholeWords
                 },
-                PrimaryButtonText = "I understand",
-                CloseButtonText = "Cancel"
+                PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/IUnderstand", "I understand"),
+                CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel")
             };
 
             var result = await WindowManagerService.ShowDialogAsync(commandWarningDialog);
@@ -121,19 +125,19 @@ public sealed partial class CommandsSettingsViewModel
             }
             catch (Exception e)
             {
-                NotificationManager.ShowNotification("Failed to kill process", e.Message, TimeSpan.FromSeconds(5));
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToKillProcess", "Failed to kill process"), e.Message, TimeSpan.FromSeconds(5));
                 return;
             }
         }
         else
         {
             // 进程已自行退出，界面状态已过期，重新拉取一次
-            NotificationManager.ShowNotification("Process is not running", string.Empty, TimeSpan.FromSeconds(2));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ProcessIsNotRunning", "Process is not running"), string.Empty, TimeSpan.FromSeconds(2));
             await RefreshRunningCommandsAsync();
             return;
         }
 
-        NotificationManager.ShowNotification("Process killed successfully", string.Empty, TimeSpan.FromSeconds(2));
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ProcessKilledSuccessfully", "Process killed successfully"), string.Empty, TimeSpan.FromSeconds(2));
     }
 
     /// <summary>
@@ -158,7 +162,7 @@ public sealed partial class CommandsSettingsViewModel
 
         if (existingCommand is null)
         {
-            NotificationManager.ShowNotification("Failed to get command", "Command not found",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToGetCommand", "Failed to get command"), Localizer.GetLocalizedStringOrDefault("/Notifications/CommandNotFound", "Command not found"),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -185,7 +189,7 @@ public sealed partial class CommandsSettingsViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to delete command", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToDeleteCommand", "Failed to delete command"), e.Message, TimeSpan.FromSeconds(5));
             return;
         }
         finally

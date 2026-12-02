@@ -77,8 +77,8 @@
                                     </StackPanel>
                                 </HyperlinkButton.Content>
                             </HyperlinkButton>
-                            <HyperlinkButton NavigateUri="{x:Bind ViewModel.GameBananaUrl, Mode=OneWay}" ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=NavigateUri, Mode=OneWay}">GameBanana</HyperlinkButton>
-                            <HyperlinkButton NavigateUri="https://www.nexusmods.com/" ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=NavigateUri, Mode=OneWay}">Nexusmods</HyperlinkButton>
+                            <HyperlinkButton NavigateUri="{x:Bind ViewModel.GameBananaUrl, Mode=OneWay}" ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=NavigateUri, Mode=OneWay}" l:Uids.Uid="/StartupPage/GameBanana">GameBanana</HyperlinkButton>
+                            <HyperlinkButton NavigateUri="https://www.nexusmods.com/" ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=NavigateUri, Mode=OneWay}" l:Uids.Uid="/StartupPage/Nexusmods">Nexusmods</HyperlinkButton>
                         </StackPanel>
 
                     </StackPanel>
@@ -125,10 +125,10 @@
                         Margin="0,8,0,0"
                         Style="{ThemeResource BodyTextBlockStyle}"
                         TextWrapping="WrapWholeWords"
-                        Text="Unloading of Mods is currently not implemented. However, once implemented it will be possible to unload select mods to an unloaded mods folder." />
+                        Text="Unloading of Mods is currently not implemented. However, once implemented it will be possible to unload select mods to an unloaded mods folder." l:Uids.Uid="/StartupPage/UnloadingOfModsIsCurrentlyNot" />
                 </Grid>
                 <controls:FolderSelector
-                    Title="Unloaded Mods Folder (Optional)"
+                    Title="Unloaded Mods Folder (Optional)" l:Uids.Uid="/StartupPage/UnloadedModsFolderOptional"
                     Margin="4,8,4,8"
                     IsEnabled="False"
                     Visibility="Collapsed" />
@@ -137,7 +137,7 @@
                 <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                     <CheckBox
                         Margin="12,0,12,0"
-                        Content="Reorganize Mods"
+                        Content="Reorganize Mods" l:Uids.Uid="/StartupPage/ReorganizeMods"
                         IsChecked="{x:Bind ViewModel.ReorganizeModsOnStartup, Mode=TwoWay}" />
 
                     <Button Background="Transparent" CornerRadius="8">
@@ -180,7 +180,7 @@
 
                     <CheckBox
                         Margin="40,0,12,0"
-                        Content="Also Disable All Mods"
+                        Content="Also Disable All Mods" l:Uids.Uid="/StartupPage/AlsoDisableAllMods"
                         IsChecked="{x:Bind ViewModel.DisableMods, Mode=TwoWay}"
                         IsEnabled="{x:Bind ViewModel.ReorganizeModsOnStartup, Mode=OneWay}" />
 
@@ -219,7 +219,7 @@
                     Margin="0,16,0,0"
                     HorizontalAlignment="Center"
                     Command="{x:Bind ViewModel.SaveStartupSettingsCommand}"
-                    Content="Save" />
+                    Content="Save" l:Uids.Uid="/StartupPage/Save" />
 
             </StackPanel>
         </ScrollViewer>

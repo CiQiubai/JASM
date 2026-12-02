@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddSearchKey.Content" xml:space="preserve">
+	<value>Add Search Key</value>
+  </data>
+  <data name="CharacterSearchKeys.Text" xml:space="preserve">
+	<value>Character Search Keys</value>
+  </data>
+  <data name="DateAddedToJASM.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Date Added to JASM</value>
+  </data>
+  <data name="DeleteCustomCharacter.Content" xml:space="preserve">
+	<value>Delete Custom Character</value>
+  </data>
+  <data name="DeleteCustomCharacter.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Opens a popup first with more information</value>
+  </data>
+  <data name="DisableCharacter.Content" xml:space="preserve">
+	<value>Disable Character</value>
+  </data>
+  <data name="DisableCharacter.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Opens a popup first with more information</value>
+  </data>
+  <data name="DisplayName.Header" xml:space="preserve">
+	<value>Display Name</value>
+  </data>
+  <data name="EnableCharacter.Content" xml:space="preserve">
+	<value>Enable Character</value>
+  </data>
+  <data name="EnableCharacter.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Opens a popup first with more information</value>
+  </data>
+  <data name="InternalNameId.Text" xml:space="preserve">
+	<value>Internal Name (Id): </value>
+  </data>
+  <data name="IsMultiMod.Content" xml:space="preserve">
+	<value>Is Multi Mod</value>
+  </data>
+  <data name="JASMUsesKeysToHelpImprove.Text" xml:space="preserve">
+	<value>JASM uses keys to help improve search functionality. Some characters may have multiple names, so you can add additional name or search terms as Keys.</value>
+  </data>
+  <data name="ModFolderPath.Text" xml:space="preserve">
+	<value>Mod Folder Path:</value>
+  </data>
+  <data name="NewKeyName.PlaceholderText" xml:space="preserve">
+	<value>New Key Name...</value>
+  </data>
+  <data name="OpenCharacterSModFolder.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Open Character's mod folder</value>
+  </data>
+  <data name="Remove.Content" xml:space="preserve">
+	<value>Remove</value>
+  </data>
+  <data name="ResetCharacter.Content" xml:space="preserve">
+	<value>Reset Character</value>
+  </data>
+  <data name="ResetCharacter.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Resets Character values to their default</value>
+  </data>
+  <data name="ResetCharacterSettings.Content" xml:space="preserve">
+	<value>Reset Character Settings</value>
+  </data>
+  <data name="Save.Content" xml:space="preserve">
+	<value>Save</value>
+  </data>
+  <data name="SaveChanges.Content" xml:space="preserve">
+	<value>Save changes</value>
+  </data>
+  <data name="SaveChanges.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Saves changes to disk</value>
+  </data>
+  <data name="ShowCharacterDataModel.Text" xml:space="preserve">
+	<value>Show Character Data Model...</value>
+  </data>
+  <data name="TotalMods.Text" xml:space="preserve">
+	<value>Total Mods:</value>
+  </data>
+  <data name="UndoChanges.Content" xml:space="preserve">
+	<value>Undo changes</value>
+  </data>
+  <data name="UndoChanges.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Reverts changes not saved</value>
+  </data>
+  <data name="GoToCharacter.Content" xml:space="preserve">
+	<value>Go to character</value>
+  </data>
+  <data name="TheInternalNameIsUsedBy.Text" xml:space="preserve">
+	<value>The Internal Name is used by JASM to identify characters/ModObjects. It is also used as the name of mod folder. Must be unique.
+Changing this after character has been created means JASM will identify this as a new character.</value>
+  </data>
+  <data name="IfCheckedJASMWonTShow.Text" xml:space="preserve">
+	<value>If Checked JASM won't show a warning when multiple mods are enabled for this mod object.</value>
+  </data>
+</root>

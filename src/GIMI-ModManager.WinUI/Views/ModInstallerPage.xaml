@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="GIMI_ModManager.WinUI.Views.ModInstallerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -20,20 +21,20 @@
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.SetModPreviewImageCommand, Mode=OneWay}"
                 CommandParameter="{Binding}"
-                Text="Set mod preview image" />
+                Text="Set mod preview image" l:Uids.Uid="/ModInstallerPage/SetModPreviewImage" />
         </MenuFlyout>
 
         <MenuFlyout x:Name="FolderFlyout">
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.SetRootFolderCommand, Mode=OneWay}"
                 CommandParameter="{Binding}"
-                Text="Set Root Mod Folder" />
+                Text="Set Root Mod Folder" l:Uids.Uid="/ModInstallerPage/SetRootModFolder" />
             <!--  TODO: Enable Later  -->
             <MenuFlyoutItem
                 Command="{x:Bind ViewModel.SetShaderFixesFolderCommand}"
                 CommandParameter="{Binding}"
                 Visibility="Collapsed"
-                Text="Set ShaderFixes Folder" />
+                Text="Set ShaderFixes Folder" l:Uids.Uid="/ModInstallerPage/SetShaderFixesFolder" />
         </MenuFlyout>
 
         <DataTemplate x:Key="RootFolderTemplate" x:DataType="viewModels:RootFolder">
@@ -88,7 +89,7 @@
         <ContentDialog
             x:Name="DuplicateModDialog"
             Title="A folder with the same name exists"
-            CloseButtonText="Cancel"
+            CloseButtonText="Cancel" l:Uids.Uid="/ModInstallerPage/AFolderWithTheSameName"
             DefaultButton="Primary"
             IsPrimaryButtonEnabled="{x:Bind ViewModel.CanExecuteDialogCommand, Mode=OneWay}"
             PrimaryButtonCommand="{x:Bind ViewModel.AddModDialogCommand, Mode=OneWay}"
@@ -115,36 +116,36 @@
 
 
                         <StackPanel Margin="4">
-                            <TextBlock Text="New Mod:" />
+                            <TextBlock Text="New Mod:" l:Uids.Uid="/ModInstallerPage/NewMod" />
                             <TextBox
                                 Margin="4"
                                 Header="Custom name"
                                 IsEnabled="{x:Bind ViewModel.OverwriteExistingMod, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                                PlaceholderText="CustomName"
+                                PlaceholderText="CustomName" l:Uids.Uid="/ModInstallerPage/CustomName"
                                 Text="{x:Bind ViewModel.CustomName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox
                                 Margin="4"
                                 Header="Folder name"
                                 IsEnabled="{x:Bind ViewModel.OverwriteExistingMod, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                                PlaceholderText="FolderName"
+                                PlaceholderText="FolderName" l:Uids.Uid="/ModInstallerPage/FolderName"
                                 Text="{x:Bind ViewModel.ModFolderName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Margin="4">
-                            <TextBlock Text="Other Mod:" />
+                            <TextBlock Text="Other Mod:" l:Uids.Uid="/ModInstallerPage/OtherMod" />
                             <TextBox
                                 Margin="4"
                                 Header="Custom name"
                                 IsEnabled="{x:Bind ViewModel.OverwriteExistingMod, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                                PlaceholderText="CustomName"
+                                PlaceholderText="CustomName" l:Uids.Uid="/ModInstallerPage/CustomName"
                                 Text="{x:Bind ViewModel.DuplicateModCustomName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox
                                 Margin="4"
                                 Header="Folder name"
                                 IsEnabled="{x:Bind ViewModel.OverwriteExistingMod, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                                PlaceholderText="FolderName"
+                                PlaceholderText="FolderName" l:Uids.Uid="/ModInstallerPage/FolderName"
                                 Text="{x:Bind ViewModel.DuplicateModFolderName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:LinkButton Link="{x:Bind ViewModel.DuplicateModPath, Mode=OneWay}" Text="Open existing mod folder..." />
+                            <controls:LinkButton Link="{x:Bind ViewModel.DuplicateModPath, Mode=OneWay}" Text="Open existing mod folder..." l:Uids.Uid="/ModInstallerPage/OpenExistingModFolder" />
                         </StackPanel>
 
                     </Grid>
@@ -152,15 +153,15 @@
                     <StackPanel Grid.Row="2">
                         <CheckBox
                             Margin="4"
-                            Content="Overwrite existing mod"
+                            Content="Overwrite existing mod" l:Uids.Uid="/ModInstallerPage/OverwriteExistingMod"
                             IsChecked="{x:Bind ViewModel.OverwriteExistingMod, Mode=TwoWay}" />
 
                         <CheckBox
                             Margin="4"
                             Command="{x:Bind ViewModel.ToggleReplaceDuplicateModInPresetCommand}"
                             IsChecked="{x:Bind ViewModel.ReplaceDuplicateModInPreset, Mode=OneWay}"
-                            ToolTipService.ToolTip="The duplicate mod will be replaced in presets by the newly installed mod. This is mutually exclusive with the 'replace old mod in presets' checkbox.">
-                            <TextBlock TextWrapping="WrapWholeWords" Text="Replace duplicate mod in presets with new mod" />
+                            ToolTipService.ToolTip="The duplicate mod will be replaced in presets by the newly installed mod. This is mutually exclusive with the 'replace old mod in presets' checkbox." l:Uids.Uid="/ModInstallerPage/TheDuplicateModWillBeReplaced">
+                            <TextBlock TextWrapping="WrapWholeWords" Text="Replace duplicate mod in presets with new mod" l:Uids.Uid="/ModInstallerPage/ReplaceDuplicateModInPresetsWith" />
                         </CheckBox>
                     </StackPanel>
 
@@ -196,7 +197,7 @@
                     VerticalAlignment="Top"
                     Command="{x:Bind ViewModel.ToggleAlwaysOnTopCommand}"
                     IsChecked="{x:Bind ViewModel.AlwaysOnTop, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Keep window always on top">
+                    ToolTipService.ToolTip="Keep window always on top" l:Uids.Uid="/ModInstallerPage/KeepWindowAlwaysOnTop">
                     <FontIcon Glyph="&#xE718;" />
                 </ToggleButton>
                 <controls:CustomImage
@@ -214,7 +215,7 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Bottom"
                     Command="{x:Bind ViewModel.ReRetrieveModInfoCommand}"
-                    ToolTipService.ToolTip="Retrieve mod info from the mod page">
+                    ToolTipService.ToolTip="Retrieve mod info from the mod page" l:Uids.Uid="/ModInstallerPage/RetrieveModInfoFromTheMod">
                     <Button.Content>
                         <FontIcon Glyph="&#xE72C;" />
                     </Button.Content>
@@ -231,17 +232,17 @@
                     Header="Mod page url"
                     IsReadOnly="{x:Bind ViewModel.IsRetrievingModInfo, Mode=OneWay}"
                     KeyDown="UrlTextBox_KeyDown"
-                    PlaceholderText="Paste URL to auto populate fields (GameBanana only)"
+                    PlaceholderText="Paste URL to auto populate fields (GameBanana only)" l:Uids.Uid="/ModInstallerPage/ModPageUrl"
                     Text="{x:Bind ViewModel.ModUrl, Mode=TwoWay}" />
                 <TextBox
                     Grid.Row="2"
                     Header="Mod Custom Name"
                     IsReadOnly="{x:Bind ViewModel.IsRetrievingModInfo, Mode=OneWay}"
-                    PlaceholderText="Custom Name displayed throughout JASM"
+                    PlaceholderText="Custom Name displayed throughout JASM" l:Uids.Uid="/ModInstallerPage/ModCustomName"
                     Text="{x:Bind ViewModel.CustomName, Mode=TwoWay}" />
                 <TextBox
                     Grid.Row="3"
-                    Header="Author"
+                    Header="Author" l:Uids.Uid="/ModInstallerPage/Author"
                     IsReadOnly="{x:Bind ViewModel.IsRetrievingModInfo, Mode=OneWay}"
                     Text="{x:Bind ViewModel.Author, Mode=TwoWay}" />
                 <TextBox
@@ -249,7 +250,7 @@
                     Margin="0,0,0,8"
                     AcceptsReturn="False"
                     Header="Note"
-                    PlaceholderText="Custom free text note, shown in grid on character details page"
+                    PlaceholderText="Custom free text note, shown in grid on character details page" l:Uids.Uid="/ModInstallerPage/Note"
                     Text="{x:Bind ViewModel.Description, Mode=TwoWay}" />
             </Grid>
 
@@ -290,7 +291,7 @@
 
                     <StackPanel Margin="0,8,0,12" Orientation="Horizontal">
                         <FontIcon Margin="4,0" Glyph="{x:Bind ViewModel.RootFolderIcon}" />
-                        <TextBlock Margin="4,0" Text="ModFolder:" />
+                        <TextBlock Margin="4,0" Text="ModFolder:" l:Uids.Uid="/ModInstallerPage/ModFolder" />
                         <TextBlock Text="{x:Bind ViewModel.LastSelectedRootFolder.Name, Mode=OneWay, FallbackValue=Unknown}" />
                         <FontIcon Margin="4,0" Glyph="&#xEA62;" />
                         <TextBlock Text="{x:Bind ViewModel.ModCharacterName, Mode=OneWay}" />
@@ -301,7 +302,7 @@
 
                     <StackPanel Orientation="Horizontal">
                         <FontIcon Margin="4,0" Glyph="{x:Bind ViewModel.SelectedImageIcon}" />
-                        <TextBlock Margin="4,0" Text="Preview Image Source:" />
+                        <TextBlock Margin="4,0" Text="Preview Image Source:" l:Uids.Uid="/ModInstallerPage/PreviewImageSource" />
                         <TextBlock Text="{x:Bind ViewModel.ImageSource, Mode=OneWay}" />
                     </StackPanel>
                     <StackPanel
@@ -309,31 +310,31 @@
                         Orientation="Horizontal"
                         Visibility="Collapsed">
                         <CheckBox
-                            Content="Auto"
+                            Content="Auto" l:Uids.Uid="/ModInstallerPage/Auto"
                             IsChecked="True"
                             IsEnabled="False" />
-                        <CheckBox Content="Url" IsEnabled="False" />
-                        <CheckBox Content="Mod Files" IsEnabled="False" />
-                        <CheckBox Content="Ignore" IsEnabled="False" />
+                        <CheckBox Content="Url" l:Uids.Uid="/ModInstallerPage/Url" IsEnabled="False" />
+                        <CheckBox Content="Mod Files" l:Uids.Uid="/ModInstallerPage/ModFiles" IsEnabled="False" />
+                        <CheckBox Content="Ignore" l:Uids.Uid="/ModInstallerPage/Ignore" IsEnabled="False" />
                     </StackPanel>
 
                     <TextBlock
                         Padding="8"
                         HorizontalAlignment="Left"
                         TextWrapping="WrapWholeWords"
-                        Text="Here you can select the root of the mod folder." />
+                        Text="Here you can select the root of the mod folder." l:Uids.Uid="/ModInstallerPage/HereYouCanSelectTheRoot" />
 
                     <TextBlock
                         Padding="8"
                         HorizontalAlignment="Left"
                         TextWrapping="WrapWholeWords"
-                        Text="This is usually the folder that contains the 'merged.ini/Script.ini' or '.JASM_ModConfig.json'.&#x0a;JASM will automatically detect the mod folder and the merged.ini file. If you want to manually select the mod folder, you can do so by right clicking the folder in the overview above. " />
+                        Text="This is usually the folder that contains the 'merged.ini/Script.ini' or '.JASM_ModConfig.json'.&#x0a;JASM will automatically detect the mod folder and the merged.ini file. If you want to manually select the mod folder, you can do so by right clicking the folder in the overview above. " l:Uids.Uid="/ModInstallerPage/ThisIsUsuallyTheFolderThat" />
 
                     <TextBlock
                         Padding="8"
                         HorizontalAlignment="Left"
                         TextWrapping="WrapWholeWords"
-                        Text="You can also manually select image file for the mod preview image. It's usually fine to just press 'Add Mod'" />
+                        Text="You can also manually select image file for the mod preview image. It's usually fine to just press 'Add Mod'" l:Uids.Uid="/ModInstallerPage/YouCanAlsoManuallySelectImage" />
 
 
 
@@ -341,30 +342,30 @@
 
                         <StackPanel Orientation="Horizontal">
                             <FontIcon Margin="4,0" Glyph="{x:Bind ViewModel.SelectedMergeIniIcon}" />
-                            <TextBlock Margin="4,0" Text="MergedIniFile Folder:" />
-                            <TextBlock Text="Auto" />
+                            <TextBlock Margin="4,0" Text="MergedIniFile Folder:" l:Uids.Uid="/ModInstallerPage/MergedIniFileFolder" />
+                            <TextBlock Text="Auto" l:Uids.Uid="/ModInstallerPage/Auto" />
                         </StackPanel>
 
                         <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
                             <CheckBox
-                                Content="Auto"
+                                Content="Auto" l:Uids.Uid="/ModInstallerPage/Auto"
                                 IsChecked="True"
                                 IsEnabled="False" />
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal">
                             <FontIcon Margin="4,0" Glyph="{x:Bind ViewModel.ShaderFixesFolderIcon}" />
-                            <TextBlock Margin="4,0" Text="ShaderFixes Folder:" />
+                            <TextBlock Margin="4,0" Text="ShaderFixes Folder:" l:Uids.Uid="/ModInstallerPage/ShaderFixesFolder" />
                             <TextBlock Text="{x:Bind ViewModel.LastSelectedShaderFixesFolder.Name, Mode=OneWay, FallbackValue=Unknown}" />
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal">
-                            <CheckBox Content="Auto" IsEnabled="False" />
+                            <CheckBox Content="Auto" l:Uids.Uid="/ModInstallerPage/Auto" IsEnabled="False" />
                             <CheckBox
-                                Content="Manual Select"
+                                Content="Manual Select" l:Uids.Uid="/ModInstallerPage/ManualSelect"
                                 IsChecked="True"
                                 IsEnabled="False" />
-                            <CheckBox Content="Ignore" IsEnabled="False" />
+                            <CheckBox Content="Ignore" l:Uids.Uid="/ModInstallerPage/Ignore" IsEnabled="False" />
                         </StackPanel>
 
                     </StackPanel>
@@ -387,7 +388,7 @@
                         Command="{x:Bind ViewModel.EnableOnlyToggleCommand}"
                         Content="Enable this mod and disable others?"
                         IsChecked="{x:Bind ViewModel.EnableThisMod, Mode=OneWay}"
-                        ToolTipService.ToolTip="This will enable this mod and disable all other mods. If a character then it will only disable for that characters skin" />
+                        ToolTipService.ToolTip="This will enable this mod and disable all other mods. If a character then it will only disable for that characters skin" l:Uids.Uid="/ModInstallerPage/EnableThisModAndDisableOthers" />
 
 
                     <CheckBox
@@ -395,7 +396,7 @@
                         Command="{x:Bind ViewModel.ToggleReplaceModToUpdateInPresetCommand}"
                         Content="Replace mod to update with new mod in presets"
                         IsChecked="{x:Bind ViewModel.ReplaceModToUpdateInPreset, Mode=OneWay}"
-                        ToolTipService.ToolTip="This will replace the old mod with an update with this new installed mod for all presets. This checkbox is separate from the checkbox for when a duplicate mod is detected"
+                        ToolTipService.ToolTip="This will replace the old mod with an update with this new installed mod for all presets. This checkbox is separate from the checkbox for when a duplicate mod is detected" l:Uids.Uid="/ModInstallerPage/ReplaceModToUpdateWithNew"
                         Visibility="{x:Bind ViewModel.IsUpdatingMod, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
                     <Button
@@ -403,7 +404,7 @@
                         Margin="4,0"
                         HorizontalAlignment="Right"
                         Command="{x:Bind ViewModel.AddModCommand}"
-                        Content="Add Mod">
+                        Content="Add Mod" l:Uids.Uid="/ModInstallerPage/AddMod">
                         <Button.KeyboardAccelerators>
                             <KeyboardAccelerator Key="S" Modifiers="Control" />
                         </Button.KeyboardAccelerators>

@@ -26,6 +26,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 public partial class PresetViewModel
     : ObservableRecipient, INavigationAware
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>Elevator 服务，负责启动游戏内 Mod 同步工具。</summary>
     [Inject]
     public partial ElevatorService ElevatorService { get; set; }
@@ -153,7 +156,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to create preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToCreatePreset", "Failed to create preset"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -176,7 +179,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to duplicate preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToDuplicatePreset", "Failed to duplicate preset"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -197,7 +200,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to delete preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToDeletePreset", "Failed to delete preset"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -255,12 +258,12 @@ public partial class PresetViewModel
                 }
             });
 
-            NotificationManager.ShowNotification("Preset applied", $"Preset '{preset.Name}' has been applied",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/PresetApplied", "Preset applied"), $"Preset '{preset.Name}' has been applied",
                 TimeSpan.FromSeconds(5));
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to apply preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToApplyPreset", "Failed to apply preset"), e.Message, TimeSpan.FromSeconds(5));
         }
         finally
         {
@@ -286,7 +289,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to rename preset", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToRenamePreset", "Failed to rename preset"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -305,7 +308,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to save preset order", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToSavePresetOrder", "Failed to save preset order"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -351,7 +354,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to toggle read only", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToToggleReadOnly", "Failed to toggle read only"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         ReloadPresets();
@@ -373,8 +376,8 @@ public partial class PresetViewModel
             var isStarted = await Task.Run(() => ElevatorService.StartElevator());
 
             if (!isStarted)
-                NotificationManager.ShowNotification("Failed to start elevator",
-                    "Elevator failed to start",
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToStartElevator", "Failed to start elevator"),
+                    Localizer.GetLocalizedStringOrDefault("/Notifications/ElevatorFailedToStart", "Elevator failed to start"),
                     TimeSpan.FromSeconds(5));
 
             AutoSync3DMigotoConfig = ElevatorService.ElevatorStatus == ElevatorStatus.Running &&
@@ -383,7 +386,7 @@ public partial class PresetViewModel
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to start elevator", e.Message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToStartElevator", "Failed to start elevator"), e.Message, TimeSpan.FromSeconds(5));
         }
 
         IsBusy = false;
@@ -405,14 +408,14 @@ public partial class PresetViewModel
                     await UserPreferencesService.Clear3DMigotoModPreferencesAsync(ResetOnlyEnabledMods)
                         .ConfigureAwait(false);
 
-                NotificationManager.ShowNotification("Mod preferences reset",
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModPreferencesReset", "Mod preferences reset"),
                     $"Mod preferences have been removed{(AlsoReset3DmigotoConfig ? $" and {Constants.UserIniFileName} have been cleared" : "")}",
                     TimeSpan.FromSeconds(5));
             });
         }
         catch (Exception e)
         {
-            NotificationManager.ShowNotification("Failed to reset mod preferences", e.Message,
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToResetModPreferences", "Failed to reset mod preferences"), e.Message,
                 TimeSpan.FromSeconds(5));
         }
     }

@@ -27,6 +27,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 public partial class StartupViewModel : ObservableRecipient, INavigationAware
 {
     [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
+    [Inject]
     public partial INavigationService NavigationService { get; set; }
     [Inject]
     public partial ILogger<StartupViewModel> Logger { get; set; }
@@ -189,7 +192,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         NavigationService.NavigateTo(typeof(CharactersViewModel).FullName!, null, true);
         WindowManagerService.ResizeWindowPercent(WindowManagerService.MainWindow, 80, 80);
         WindowManagerService.MainWindow.CenterOnScreen();
-        NotificationManager.ShowNotification("Startup settings saved",
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/StartupSettingsSaved", "Startup settings saved"),
             $"Startup settings saved successfully to '{LocalSettingsService.GameScopedSettingsLocation}'",
             TimeSpan.FromSeconds(7));
         // 延迟显示 alpha 提示，避免与“设置已保存”通知同时出现而互相覆盖
@@ -198,8 +201,8 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
         {
             await Task.Delay(TimeSpan.FromSeconds(7));
-            NotificationManager.ShowNotification("JASM is still in alpha",
-                "There will be bugs and things will most likely break. Anyway, hope you enjoy using Just Another Skin Manager!",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/JASMIsStillInAlpha", "JASM is still in alpha"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/ThereWillBeBugsAndThingsWillMostLikelyBreakAnywayHopeYouEnjo", "There will be bugs and things will most likely break. Anyway, hope you enjoy using Just Another Skin Manager!"),
                 TimeSpan.FromSeconds(20));
         });
     }

@@ -9,6 +9,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 /// </summary>
 internal partial class CharacterSkinsDialog
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 获取或设置窗口管理服务（依赖注入）。
     /// </summary>
@@ -33,7 +36,7 @@ internal partial class CharacterSkinsDialog
             },
             DefaultButton = ContentDialogButton.Primary,
             PrimaryButtonText = isEnabled ? DisablePrimaryButtonText : EnablePrimaryButtonText,
-            CloseButtonText = "Cancel"
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel")
         };
 
 

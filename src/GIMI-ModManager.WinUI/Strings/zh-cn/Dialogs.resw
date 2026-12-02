@@ -1,0 +1,315 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DoNotShowThisWarningAgain" xml:space="preserve">
+	<value>不再显示此警告</value>
+  </data>
+  <data name="RunningAsAdministratorWarning" xml:space="preserve">
+	<value>以管理员身份运行警告</value>
+  </data>
+  <data name="IUnderstand" xml:space="preserve">
+	<value>我明白了</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+	<value>退出</value>
+  </data>
+  <data name="NewFolderStructure" xml:space="preserve">
+	<value>新的文件夹结构</value>
+  </data>
+  <data name="ReorganizeMyMods" xml:space="preserve">
+	<value>重新整理我的 Mod</value>
+  </data>
+  <data name="IWillDoItMyself" xml:space="preserve">
+	<value>我自己来处理</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+	<value>取消</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+	<value>关闭</value>
+  </data>
+  <data name="RandomizeMods" xml:space="preserve">
+	<value>随机化 Mod</value>
+  </data>
+  <data name="Randomize" xml:space="preserve">
+	<value>随机化</value>
+  </data>
+  <data name="AllowNoModsAsAResultThisMeansItIsPossibleForNoModsToBeEnable" xml:space="preserve">
+	<value>允许结果中没有 Mod。这意味着某个 Mod 文件夹可能不会启用任何 Mod</value>
+  </data>
+  <data name="DoNotAskAgain" xml:space="preserve">
+	<value>不再询问</value>
+  </data>
+  <data name="DeleteMod" xml:space="preserve">
+	<value>删除 Mod</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+	<value>删除</value>
+  </data>
+  <data name="DisplayNameCannotBeEmpty" xml:space="preserve">
+	<value>显示名称不能为空</value>
+  </data>
+  <data name="CharacterModelJsonExport" xml:space="preserve">
+	<value>角色模型 JSON 导出</value>
+  </data>
+  <data name="CopyToClipboardAndClose" xml:space="preserve">
+	<value>复制到剪贴板并关闭</value>
+  </data>
+  <data name="DeleteCharacterFolderAndItsContentsMods" xml:space="preserve">
+	<value>删除角色文件夹及其内容/Mod？\n文件将被永久删除！</value>
+  </data>
+  <data name="DisableCharacter" xml:space="preserve">
+	<value>禁用角色</value>
+  </data>
+  <data name="YesDisableThisCharacter" xml:space="preserve">
+	<value>是，禁用此角色</value>
+  </data>
+  <data name="No" xml:space="preserve">
+	<value>否</value>
+  </data>
+  <data name="DeleteCustomCharacterFolderAndItsContentsMods" xml:space="preserve">
+	<value>删除自定义角色文件夹及其内容/Mod？\n文件将被永久删除！</value>
+  </data>
+  <data name="DeleteCustomCharacter" xml:space="preserve">
+	<value>删除自定义角色</value>
+  </data>
+  <data name="YesDeleteThisCustomCharacter" xml:space="preserve">
+	<value>是，删除此自定义角色</value>
+  </data>
+  <data name="EnableCharacter" xml:space="preserve">
+	<value>启用角色</value>
+  </data>
+  <data name="YesEnableThisCharacter" xml:space="preserve">
+	<value>是，启用此角色</value>
+  </data>
+  <data name="CharacterModel" xml:space="preserve">
+	<value>角色模型</value>
+  </data>
+  <data name="InternalNameCannotBeEmpty" xml:space="preserve">
+	<value>内部名称不能为空</value>
+  </data>
+  <data name="ImageCannotBeEmptyOrNull" xml:space="preserve">
+	<value>图片不能为空</value>
+  </data>
+  <data name="ImageMustBeAValidExistingImage" xml:space="preserve">
+	<value>图片必须是有效的现有图片</value>
+  </data>
+  <data name="RarityMustBeGreaterThan1" xml:space="preserve">
+	<value>稀有度必须大于 -1</value>
+  </data>
+  <data name="RarityMustBeLessThan11" xml:space="preserve">
+	<value>稀有度必须小于 11</value>
+  </data>
+  <data name="ModWasSuccessfullyAdded" xml:space="preserve">
+	<value>Mod 已成功添加</value>
+  </data>
+  <data name="DownloadModFiles" xml:space="preserve">
+	<value>下载 Mod 文件</value>
+  </data>
+  <data name="SelectMods" xml:space="preserve">
+	<value>选择 Mod</value>
+  </data>
+  <data name="RestartRequired" xml:space="preserve">
+	<value>需要重启</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+	<value>重启</value>
+  </data>
+  <data name="UpdateFolderPaths" xml:space="preserve">
+	<value>更新文件夹路径？</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+	<value>保存</value>
+  </data>
+  <data name="DoYouWantToSaveTheNewFolderPathsTheAppWillRestartAfterwards" xml:space="preserve">
+	<value>是否保存新的文件夹路径？应用随后将重启。</value>
+  </data>
+  <data name="ReorganizeMods" xml:space="preserve">
+	<value>重新整理 Mod？</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+	<value>是</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+	<value>启动</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+	<value>导出</value>
+  </data>
+  <data name="ExportMods" xml:space="preserve">
+	<value>导出 Mod</value>
+  </data>
+  <data name="RestartRequired2" xml:space="preserve">
+	<value>需要重启</value>
+  </data>
+  <data name="ChangeLanguageAndRestart" xml:space="preserve">
+	<value>更改语言并重启</value>
+  </data>
+  <data name="SwitchGame" xml:space="preserve">
+	<value>切换游戏</value>
+  </data>
+  <data name="ClearEmptyFolders" xml:space="preserve">
+	<value>清理空文件夹</value>
+  </data>
+  <data name="FriendlyWarning" xml:space="preserve">
+	<value>友好提醒</value>
+  </data>
+  <data name="DisableMods" xml:space="preserve">
+	<value>禁用 Mod</value>
+  </data>
+  <data name="DisableModsInCategories" xml:space="preserve">
+	<value>禁用分类中的 Mod</value>
+  </data>
+  <data name="MoveToRecycleBin" xml:space="preserve">
+	<value>移到回收站？</value>
+  </data>
+  <data name="RemoveFromPresets" xml:space="preserve">
+	<value>从预设中移除？</value>
+  </data>
+  <data name="ThisCharacterOnlyHasOneDefaultInGameSkinSoYouCanTChangeIt" xml:space="preserve">
+	<value>此角色只有一个默认游戏内皮肤，因此无法更改。</value>
+  </data>
+  <data name="HowPresetsWork" xml:space="preserve">
+	<value>预设的工作方式</value>
+  </data>
+  <data name="AdminWarningText" xml:space="preserve">
+	<value>你正在以管理员身份运行 JASM，这不被推荐。&#x0a;JASM 并非为以管理员权限运行而设计。&#x0a;即使可能性很低，简单的 Bug 也可能对你的文件系统造成严重损坏。&#x0a;&#x0a;请考虑以非管理员权限运行 JASM。&#x0a;&#x0a;风险自负，你已被警告</value>
+  </data>
+  <data name="NewFolderStructureText" xml:space="preserve">
+	<value>此版本的 JASM 采用了新的文件夹结构。&#x0a;&#x0a;现在角色按分类组织，每个分类都有自己的文件夹。因此新的格式如下：&#x0a;Mods/分类/角色/&lt;Mod 文件夹&gt;&#x0a;因此，在你重新整理之前，JASM 将无法看到你的任何 Mod。&#x0a;这是一次性操作，你也可以选择手动完成。&#x0a;&#x0a;此外，角色文件夹现在按需创建，并且可以在设置页面清理空文件夹。</value>
+  </data>
+  <data name="BackupModsFirstText" xml:space="preserve">
+	<value>如果你对此不确定，请先备份你的 Mod。我已在自己的 Mod 上测试过。</value>
+  </data>
+  <data name="NewFolderStructureFooterText" xml:space="preserve">
+	<value>&#x0a;在你从下方选择一个选项之前，此弹窗会一直显示。你也可以使用设置页面上的重新整理按钮。&#x0a;如果想了解发生了什么，请查看日志。</value>
+  </data>
+  <data name="SelectCategoriesToRandomizeText" xml:space="preserve">
+	<value>选择你希望随机化 Mod 的分类：</value>
+  </data>
+  <data name="RandomizeModsNoteText" xml:space="preserve">
+	<value>注意：此操作只会随机化那些设计为仅启用一个 Mod 的 Mod 文件夹。因此 'Others __' 文件夹不会被随机化。每个游戏内角色皮肤只会启用一个 Mod。</value>
+  </data>
+  <data name="RandomizeModsPresetSuggestionText" xml:space="preserve">
+	<value>如果你启用了大量 Mod，建议在随机化之前创建一个预设（或备份）。</value>
+  </data>
+  <data name="CommandsWarningText" xml:space="preserve">
+	<value>创建命令时请务必小心。命令可用于运行你系统上的任何可执行文件。请只使用来自可信来源的命令。&#x0a;JASM 并不完美，无法保护你免受恶意脚本或 JASM Bug/故障的影响。&#x0a;&#x0a;点击“我明白了”即表示你已了解这些风险。</value>
+  </data>
+  <data name="SelectCategoriesToDisableText" xml:space="preserve">
+	<value>选择你希望禁用 Mod 的分类：</value>
+  </data>
+  <data name="DisableModsPresetSuggestionText" xml:space="preserve">
+	<value>如果你启用了大量 Mod，建议在禁用 Mod 之前创建一个预设（或备份）。&#x0a;&#x0a;只有由 JASM 追踪的 Mod 会在所选分类中被禁用</value>
+  </data>
+  <data name="NoModsFoundForCharacterText" xml:space="preserve">
+	<value>未找到此角色的 Mod 😖</value>
+  </data>
+  <data name="DropModsHereText" xml:space="preserve">
+	<value>将 Mod 拖放到此处</value>
+  </data>
+  <data name="ThemeRestartRequiredText" xml:space="preserve">
+	<value>你需要重启应用才能使主题生效，否则应用可能会变得不稳定。这很可能是我没有正确配置主题导致的。推荐使用深色模式。\n\n抱歉给你带来不便。</value>
+  </data>
+  <data name="ReorganizeModsText" xml:space="preserve">
+	<value>是否要重新整理 Mods 文件夹？\n这将提示应用把直接位于 Mods 文件夹和 Others 文件夹中的现有 Mod 整理到各自角色对应的文件夹中。\n\n无法合理匹配的 Mod 会被放入 'Others' 文件夹，而已经在 'Others' 文件夹中的 Mod 会保留在原处。</value>
+  </data>
+  <data name="SwitchGameText" xml:space="preserve">
+	<value>切换游戏会重启应用。这是确保应用针对所选游戏正确配置所必需的。\n\n是否要切换游戏？</value>
+  </data>
+  <data name="DisableCharacterConfirmText" xml:space="preserve">
+	<value>确定要禁用此角色吗？这不会删除角色，但 JASM 将不再识别该角色。之后可以重新启用该角色。点击“是”后将立即执行</value>
+  </data>
+  <data name="DeleteCustomCharacterConfirmText" xml:space="preserve">
+	<value>确定要删除此自定义角色吗？这将删除该角色，JASM 将不再识别它。点击“是”后将立即执行</value>
+  </data>
+  <data name="EnableCharacterConfirmText" xml:space="preserve">
+	<value>确定要启用此角色吗？点击“是”后将立即执行</value>
+  </data>
+  <data name="ClearEmptyFoldersText" xml:space="preserve">
+	<value>这将删除角色 modList 中的所有空文件夹（当文件夹为空或仅包含 .JASM_ 文件/文件夹时）\n如果角色文件夹为空，也会被一并删除。\nMods 文件夹根目录下的空文件夹也会被删除</value>
+  </data>
+  <data name="ShowOnlyWithMods" xml:space="preserve">
+	<value>只显示带有 Mod 的{0}</value>
+  </data>
+  <data name="ShowOnlyWithEnabledMods" xml:space="preserve">
+	<value>只显示带有已启用 Mod 的{0}</value>
+  </data>
+  <data name="ShowOnlyWithModNotifications" xml:space="preserve">
+	<value>只显示带有 Mod 通知的{0}</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+	<value>搜索{0}...</value>
+  </data>
+  <data name="ModCount" xml:space="preserve">
+	<value>{0} 个 Mod</value>
+  </data>
+  <data name="ReadOnlySuffix" xml:space="preserve">
+	<value>（只读）</value>
+  </data>
+  <data name="PresetDetailsTitle" xml:space="preserve">
+	<value>预设详情：{0}（{1}）{2}</value>
+  </data>
+  <data name="ModRefreshSummary" xml:space="preserve">
+	<value>发现 {0} 个新 Mod，{1} 个已不存在。</value>
+  </data>
+  <data name="ModRefreshDuplicates" xml:space="preserve">
+	<value>&#x0a;{0} 个重复文件夹已重命名。</value>
+  </data>
+  <data name="ModRefreshErrors" xml:space="preserve">
+	<value>&#x0a;{0} 个文件夹无法读取，详见日志。</value>
+  </data>
+  <data name="SwitchToGame" xml:space="preserve">
+	<value>切换到 {0}</value>
+  </data>
+  <data name="DeleteTheseModsTitle" xml:space="preserve">
+	<value>删除这 {0} 个 Mod？</value>
+  </data>
+  <data name="ConfirmDeleteItem" xml:space="preserve">
+	<value>确定要删除 {0} 吗？</value>
+  </data>
+  <data name="InternalNameAlreadyInUse" xml:space="preserve">
+	<value>内部名称 {0} 已被 {1} 使用</value>
+  </data>
+  <data name="InternalNameInvalidCharacter" xml:space="preserve">
+	<value>内部名称包含无效的文件系统字符“{0}”</value>
+  </data>
+  <data name="ModFilesNameAlreadyInUse" xml:space="preserve">
+	<value>Mod 文件名已被 {0} 使用</value>
+  </data>
+  <data name="DisplayNameAlreadyInUse" xml:space="preserve">
+	<value>另一个 Mod 对象（{0}）已使用此显示名称，这可能会导致搜索出现异常</value>
+  </data>
+  <data name="ElementDoesNotExist" xml:space="preserve">
+	<value>元素 {0} 不存在。有效值：{1}</value>
+  </data>
+  <data name="ShortcutKeyAlreadyInUse" xml:space="preserve">
+	<value>按键 {0} 已被 {1} 使用</value>
+  </data>
+  <data name="NewModFilesAvailableTitle" xml:space="preserve">
+	<value>有新的 Mod 文件可用：{0}</value>
+  </data>
+  <data name="DownloadsForTitle" xml:space="preserve">
+	<value>{0} 的下载</value>
+  </data>
+  <data name="ProcessExitedWithExitCode" xml:space="preserve">
+	<value>进程已退出，退出码：{0}</value>
+  </data>
+  <data name="ModInstallerWindowTitle" xml:space="preserve">
+	<value>Mod 安装助手：{0}</value>
+  </data>
+  <data name="DoubleClickToSwitchGame" xml:space="preserve">
+	<value>双击切换到 {0}</value>
+  </data>
+</root>

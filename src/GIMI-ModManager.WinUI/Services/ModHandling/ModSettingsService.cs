@@ -18,6 +18,9 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// </summary>
 public partial class ModSettingsService
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModSettingsService> Logger { get; set; }
@@ -150,8 +153,8 @@ public partial class ModSettingsService
                )
             {
                 change.ImagePath = null;
-                _notificationManager.ShowNotification("Image path not found",
-                    "When saving mod settings the currently set image could not be found",
+                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ImagePathNotFound", "Image path not found"),
+                    Localizer.GetLocalizedStringOrDefault("/Notifications/WhenSavingModSettingsTheCurrentlySetImageCouldNotBeFound", "When saving mod settings the currently set image could not be found"),
                     TimeSpan.FromSeconds(5));
             }
 

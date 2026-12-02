@@ -63,13 +63,13 @@ public partial class CharacterDetailsViewModel
 
         var moveToRecycleBinCheckBox = new CheckBox()
         {
-            Content = "Move to Recycle Bin?",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/MoveToRecycleBin", "Move to Recycle Bin?"),
             IsChecked = _moveToRecycleBinCheckBox
         };
 
         var removeFromPresetsCheckBox = new CheckBox()
         {
-            Content = "Remove from Presets?",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/RemoveFromPresets", "Remove from Presets?"),
             IsChecked = _removeFromPresetCheckBox
         };
 
@@ -108,10 +108,11 @@ public partial class CharacterDetailsViewModel
 
         var dialog = new ContentDialog()
         {
-            Title = $"Delete These {selectedModsCount} Mods?",
+            Title = Localizer.GetFormattedStringOrDefault("/Dialogs/DeleteTheseModsTitle", "Delete These {0} Mods?",
+                selectedModsCount),
             Content = contentWrapper,
-            PrimaryButtonText = "Delete",
-            SecondaryButtonText = "Cancel",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Delete", "Delete"),
+            SecondaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -207,7 +208,7 @@ public partial class CharacterDetailsViewModel
                     }
                 }
 
-                NotificationService.ShowNotification("Error Deleting Mods", content.ToString(), TimeSpan.FromSeconds(10));
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorDeletingMods", "Error Deleting Mods"), content.ToString(), TimeSpan.FromSeconds(10));
                 return;
             }
 

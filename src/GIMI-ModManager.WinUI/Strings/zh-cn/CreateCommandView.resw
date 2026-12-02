@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Arguments.Header" xml:space="preserve">
+	<value>参数</value>
+  </data>
+  <data name="Arguments.PlaceholderText" xml:space="preserve">
+	<value>将传递给可执行文件的参数</value>
+  </data>
+  <data name="CommandName.Header" xml:space="preserve">
+	<value>* 命令名称：</value>
+  </data>
+  <data name="CommandName.PlaceholderText" xml:space="preserve">
+	<value>命令显示名称（必填）</value>
+  </data>
+  <data name="CommandThatWillBeRun.Header" xml:space="preserve">
+	<value>将要运行的命令：</value>
+  </data>
+  <data name="CreateCommand.Text" xml:space="preserve">
+	<value>创建命令</value>
+  </data>
+  <data name="CreateWindow.Content" xml:space="preserve">
+	<value>创建窗口</value>
+  </data>
+  <data name="CreateWindow.ToolTipService.ToolTip" xml:space="preserve">
+	<value>勾选后将在外部窗口中运行</value>
+  </data>
+  <data name="CustomChainedCommand.Content" xml:space="preserve">
+	<value>自定义链式命令</value>
+  </data>
+  <data name="CustomChainedCommand.ToolTipService.ToolTip" xml:space="preserve">
+	<value>尚未实现</value>
+  </data>
+  <data name="CustomCommand.Content" xml:space="preserve">
+	<value>自定义命令</value>
+  </data>
+  <data name="Executable.Text" xml:space="preserve">
+	<value>必须位于 $PATH 中，或是可执行文件的绝对路径（必填）</value>
+  </data>
+  <data name="Executable.Title" xml:space="preserve">
+	<value>* 可执行文件</value>
+  </data>
+  <data name="KillProcessOnJASMExit.Content" xml:space="preserve">
+	<value>JASM 退出时结束进程</value>
+  </data>
+  <data name="KillProcessOnJASMExit.ToolTipService.ToolTip" xml:space="preserve">
+	<value>勾选后，JASM 退出时将结束该进程</value>
+  </data>
+  <data name="RunAsAdmin.Content" xml:space="preserve">
+	<value>以管理员身份运行</value>
+  </data>
+  <data name="RunAsAdmin.ToolTipService.ToolTip" xml:space="preserve">
+	<value>以管理员身份运行可执行文件</value>
+  </data>
+  <data name="SaveCommand.Content" xml:space="preserve">
+	<value>保存命令</value>
+  </data>
+  <data name="UseShellExecute.Content" xml:space="preserve">
+	<value>使用 Shell 执行</value>
+  </data>
+  <data name="UseShellExecute.ToolTipService.ToolTip" xml:space="preserve">
+	<value>使用操作系统启动可执行文件</value>
+  </data>
+  <data name="WorkingDirectory.Text" xml:space="preserve">
+	<value>手动指定路径时，该文件夹必须存在</value>
+  </data>
+  <data name="WorkingDirectory.Title" xml:space="preserve">
+	<value>工作目录</value>
+  </data>
+</root>

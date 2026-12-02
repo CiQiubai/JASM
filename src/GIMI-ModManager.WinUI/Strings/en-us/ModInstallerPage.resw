@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AFolderWithTheSameName.CloseButtonText" xml:space="preserve">
+	<value>Cancel</value>
+  </data>
+  <data name="AFolderWithTheSameName.Title" xml:space="preserve">
+	<value>A folder with the same name exists</value>
+  </data>
+  <data name="AddMod.Content" xml:space="preserve">
+	<value>Add Mod</value>
+  </data>
+  <data name="Author.Header" xml:space="preserve">
+	<value>Author</value>
+  </data>
+  <data name="Auto.Content" xml:space="preserve">
+	<value>Auto</value>
+  </data>
+  <data name="Auto.Text" xml:space="preserve">
+	<value>Auto</value>
+  </data>
+  <data name="CustomName.Header" xml:space="preserve">
+	<value>Custom name</value>
+  </data>
+  <data name="CustomName.PlaceholderText" xml:space="preserve">
+	<value>CustomName</value>
+  </data>
+  <data name="EnableThisModAndDisableOthers.Content" xml:space="preserve">
+	<value>Enable this mod and disable others?</value>
+  </data>
+  <data name="EnableThisModAndDisableOthers.ToolTipService.ToolTip" xml:space="preserve">
+	<value>This will enable this mod and disable all other mods. If a character then it will only disable for that characters skin</value>
+  </data>
+  <data name="FolderName.Header" xml:space="preserve">
+	<value>Folder name</value>
+  </data>
+  <data name="FolderName.PlaceholderText" xml:space="preserve">
+	<value>FolderName</value>
+  </data>
+  <data name="HereYouCanSelectTheRoot.Text" xml:space="preserve">
+	<value>Here you can select the root of the mod folder.</value>
+  </data>
+  <data name="Ignore.Content" xml:space="preserve">
+	<value>Ignore</value>
+  </data>
+  <data name="KeepWindowAlwaysOnTop.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Keep window always on top</value>
+  </data>
+  <data name="ManualSelect.Content" xml:space="preserve">
+	<value>Manual Select</value>
+  </data>
+  <data name="MergedIniFileFolder.Text" xml:space="preserve">
+	<value>MergedIniFile Folder:</value>
+  </data>
+  <data name="ModCustomName.Header" xml:space="preserve">
+	<value>Mod Custom Name</value>
+  </data>
+  <data name="ModCustomName.PlaceholderText" xml:space="preserve">
+	<value>Custom Name displayed throughout JASM</value>
+  </data>
+  <data name="ModFiles.Content" xml:space="preserve">
+	<value>Mod Files</value>
+  </data>
+  <data name="ModFolder.Text" xml:space="preserve">
+	<value>ModFolder:</value>
+  </data>
+  <data name="ModPageUrl.Header" xml:space="preserve">
+	<value>Mod page url</value>
+  </data>
+  <data name="ModPageUrl.PlaceholderText" xml:space="preserve">
+	<value>Paste URL to auto populate fields (GameBanana only)</value>
+  </data>
+  <data name="NewMod.Text" xml:space="preserve">
+	<value>New Mod:</value>
+  </data>
+  <data name="Note.Header" xml:space="preserve">
+	<value>Note</value>
+  </data>
+  <data name="Note.PlaceholderText" xml:space="preserve">
+	<value>Custom free text note, shown in grid on character details page</value>
+  </data>
+  <data name="OpenExistingModFolder.Text" xml:space="preserve">
+	<value>Open existing mod folder...</value>
+  </data>
+  <data name="OtherMod.Text" xml:space="preserve">
+	<value>Other Mod:</value>
+  </data>
+  <data name="OverwriteExistingMod.Content" xml:space="preserve">
+	<value>Overwrite existing mod</value>
+  </data>
+  <data name="PreviewImageSource.Text" xml:space="preserve">
+	<value>Preview Image Source:</value>
+  </data>
+  <data name="ReplaceDuplicateModInPresetsWith.Text" xml:space="preserve">
+	<value>Replace duplicate mod in presets with new mod</value>
+  </data>
+  <data name="ReplaceModToUpdateWithNew.Content" xml:space="preserve">
+	<value>Replace mod to update with new mod in presets</value>
+  </data>
+  <data name="ReplaceModToUpdateWithNew.ToolTipService.ToolTip" xml:space="preserve">
+	<value>This will replace the old mod with an update with this new installed mod for all presets. This checkbox is separate from the checkbox for when a duplicate mod is detected</value>
+  </data>
+  <data name="RetrieveModInfoFromTheMod.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Retrieve mod info from the mod page</value>
+  </data>
+  <data name="SetModPreviewImage.Text" xml:space="preserve">
+	<value>Set mod preview image</value>
+  </data>
+  <data name="SetRootModFolder.Text" xml:space="preserve">
+	<value>Set Root Mod Folder</value>
+  </data>
+  <data name="SetShaderFixesFolder.Text" xml:space="preserve">
+	<value>Set ShaderFixes Folder</value>
+  </data>
+  <data name="ShaderFixesFolder.Text" xml:space="preserve">
+	<value>ShaderFixes Folder:</value>
+  </data>
+  <data name="TheDuplicateModWillBeReplaced.ToolTipService.ToolTip" xml:space="preserve">
+	<value>The duplicate mod will be replaced in presets by the newly installed mod. This is mutually exclusive with the 'replace old mod in presets' checkbox.</value>
+  </data>
+  <data name="ThisIsUsuallyTheFolderThat.Text" xml:space="preserve">
+	<value>This is usually the folder that contains the 'merged.ini/Script.ini' or '.JASM_ModConfig.json'.
+JASM will automatically detect the mod folder and the merged.ini file. If you want to manually select the mod folder, you can do so by right clicking the folder in the overview above. </value>
+  </data>
+  <data name="Url.Content" xml:space="preserve">
+	<value>Url</value>
+  </data>
+  <data name="YouCanAlsoManuallySelectImage.Text" xml:space="preserve">
+	<value>You can also manually select image file for the mod preview image. It's usually fine to just press 'Add Mod'</value>
+  </data>
+</root>

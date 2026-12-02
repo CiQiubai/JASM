@@ -19,6 +19,9 @@ public sealed partial class ModPresetHandlerService(
     ElevatorService elevatorService,
     ILocalSettingsService localSettingsService)
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModPresetHandlerService> Logger { get; set; }
@@ -74,8 +77,8 @@ public sealed partial class ModPresetHandlerService(
 
         if (!preferencesResult)
         {
-            _notificationManager.ShowNotification("Could not write mod preferences to 3Dmigoto user .ini",
-                "See logs for details", null);
+            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotWriteModPreferencesTo3DmigotoUserIni", "Could not write mod preferences to 3Dmigoto user .ini"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/SeeLogsForDetails", "See logs for details"), null);
         }
 
 

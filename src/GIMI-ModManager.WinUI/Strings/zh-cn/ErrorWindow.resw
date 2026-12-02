@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorOccurred.Text" xml:space="preserve">
+	<value>发生错误：</value>
+  </data>
+  <data name="UnhandedExceptionDescription.Text" xml:space="preserve">
+	<value>发生了未处理的异常。应用程序遇到了无法处理的问题。JASM 可能处于不稳定状态，建议重启 JASM。</value>
+  </data>
+  <data name="StackTrace.Text" xml:space="preserve">
+	<value>堆栈跟踪：</value>
+  </data>
+  <data name="InnerException.Text" xml:space="preserve">
+	<value>内部异常</value>
+  </data>
+</root>

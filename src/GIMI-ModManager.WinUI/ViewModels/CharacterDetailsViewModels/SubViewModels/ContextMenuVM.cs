@@ -27,6 +27,9 @@ public partial class ContextMenuVM
     : ObservableRecipient
 {
     [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
+    [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
     [Inject]
     public partial IGameService GameService { get; set; }
@@ -207,8 +210,8 @@ public partial class ContextMenuVM
         if (destinationModList is null)
         {
             Logger.LogWarning("Destination mod list not found");
-            NotificationManager.ShowNotification("Destination Mod List Not Found",
-                "Destination mod list not found", TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/DestinationModListNotFound", "Destination Mod List Not Found"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/DestinationModListNotFound2", "Destination mod list not found"), TimeSpan.FromSeconds(5));
             return;
         }
 
@@ -224,7 +227,7 @@ public partial class ContextMenuVM
         {
             Logger.LogError(e, "Error moving mods");
             NotificationManager
-                .ShowNotification("Invalid Operation Exception",
+                .ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/InvalidOperationException", "Invalid Operation Exception"),
                     $"Cannot move mods\n{e.Message}, see logs for details.", TimeSpan.FromSeconds(10));
             return;
         }
@@ -324,7 +327,7 @@ public partial class ContextMenuVM
 
         if (result is Success)
         {
-            NotificationManager.ShowNotification("Changed skin override for mod",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ChangedSkinOverrideForMod", "Changed skin override for mod"),
                 $"Set skin override for mod '{modEntry.Mod.GetDisplayName()}' to {characterSkinToSet.DisplayName}", null);
         }
         else if (result is JasmError error)

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Added.Header" xml:space="preserve">
+	<value>Added</value>
+  </data>
+  <data name="Author.Header" xml:space="preserve">
+	<value>Author</value>
+  </data>
+  <data name="Enabled.Header" xml:space="preserve">
+	<value>Enabled</value>
+  </data>
+  <data name="ModFolderName.Header" xml:space="preserve">
+	<value>Mod Folder Name</value>
+  </data>
+  <data name="ModName.Header" xml:space="preserve">
+	<value>Mod Name</value>
+  </data>
+  <data name="Notes.Header" xml:space="preserve">
+	<value>Notes</value>
+  </data>
+  <data name="Presets.Header" xml:space="preserve">
+	<value>Presets</value>
+  </data>
+  <data name="MoveMod.Content" xml:space="preserve">
+	<value>Move Mod...</value>
+  </data>
+  <data name="ModDetails.Content" xml:space="preserve">
+	<value>Mod Details...</value>
+  </data>
+  <data name="Presets.Content" xml:space="preserve">
+	<value>Presets...</value>
+  </data>
+  <data name="Commands.Content" xml:space="preserve">
+	<value>Commands...</value>
+  </data>
+</root>

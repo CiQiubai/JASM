@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ApplyPreset.Text" xml:space="preserve">
+	<value>应用预设：</value>
+  </data>
+  <data name="CheckForUpdates.Text" xml:space="preserve">
+	<value>检查更新</value>
+  </data>
+  <data name="ClearNotifications.Text" xml:space="preserve">
+	<value>清除通知</value>
+  </data>
+  <data name="Confirm.Text" xml:space="preserve">
+	<value>确认</value>
+  </data>
+  <data name="CreateAdvancedCommand.Content" xml:space="preserve">
+	<value>创建高级命令</value>
+  </data>
+  <data name="DisableAllMods.Text" xml:space="preserve">
+	<value>禁用所有模组</value>
+  </data>
+  <data name="DropHereToAutoDetectMod.Text" xml:space="preserve">
+	<value>拖放到此处以自动检测模组...</value>
+  </data>
+  <data name="GameBanana.Text" xml:space="preserve">
+	<value>GameBanana</value>
+  </data>
+  <data name="Mods.Text" xml:space="preserve">
+	<value>模组</value>
+  </data>
+  <data name="OnlyShowIfAtLeastOne.ToolTipService.ToolTip" xml:space="preserve">
+	<value>仅在至少启用一个模组时显示</value>
+  </data>
+  <data name="OpenFolder.Text" xml:space="preserve">
+	<value>打开文件夹...</value>
+  </data>
+  <data name="OpensADialogWithMoreInfo.ToolTipService.ToolTip" xml:space="preserve">
+	<value>打开对话框显示更多信息</value>
+  </data>
+  <data name="RandomizeMods.Text" xml:space="preserve">
+	<value>随机排序模组</value>
+  </data>
+  <data name="RefreshMods.Content" xml:space="preserve">
+	<value>刷新模组</value>
+  </data>
+  <data name="SelectProcessPath.PrimaryButtonText" xml:space="preserve">
+	<value>保存</value>
+  </data>
+  <data name="SelectProcessPath.SecondaryButtonText" xml:space="preserve">
+	<value>取消</value>
+  </data>
+  <data name="SelectProcessPath.Title" xml:space="preserve">
+	<value>选择进程路径</value>
+  </data>
+  <data name="SelectThePathToTheProcess.Text" xml:space="preserve">
+	<value>选择要启动的进程路径。保存后，按下开始按钮时将启动该进程。可在设置页面重置。</value>
+  </data>
+  <data name="SortBy.Text" xml:space="preserve">
+	<value>排序方式：</value>
+  </data>
+  <data name="SortCharacters.PlaceholderText" xml:space="preserve">
+	<value>排序角色...</value>
+  </data>
+  <data name="Start3Dmigoto.Content" xml:space="preserve">
+	<value>启动 3Dmigoto</value>
+  </data>
+</root>

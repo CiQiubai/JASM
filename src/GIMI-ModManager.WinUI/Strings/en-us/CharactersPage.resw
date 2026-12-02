@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ApplyPreset.Text" xml:space="preserve">
+	<value>Apply Preset:</value>
+  </data>
+  <data name="CheckForUpdates.Text" xml:space="preserve">
+	<value>Check for updates</value>
+  </data>
+  <data name="ClearNotifications.Text" xml:space="preserve">
+	<value>Clear Notifications</value>
+  </data>
+  <data name="Confirm.Text" xml:space="preserve">
+	<value>Confirm</value>
+  </data>
+  <data name="CreateAdvancedCommand.Content" xml:space="preserve">
+	<value>Create Advanced Command</value>
+  </data>
+  <data name="DisableAllMods.Text" xml:space="preserve">
+	<value>Disable all mods</value>
+  </data>
+  <data name="DropHereToAutoDetectMod.Text" xml:space="preserve">
+	<value>Drop Here to Auto Detect Mod...</value>
+  </data>
+  <data name="GameBanana.Text" xml:space="preserve">
+	<value>GameBanana</value>
+  </data>
+  <data name="Mods.Text" xml:space="preserve">
+	<value>Mods</value>
+  </data>
+  <data name="OnlyShowIfAtLeastOne.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Only show if at least one mod is enabled</value>
+  </data>
+  <data name="OpenFolder.Text" xml:space="preserve">
+	<value>Open folder...</value>
+  </data>
+  <data name="OpensADialogWithMoreInfo.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Opens a dialog with more info</value>
+  </data>
+  <data name="RandomizeMods.Text" xml:space="preserve">
+	<value>Randomize Mods</value>
+  </data>
+  <data name="RefreshMods.Content" xml:space="preserve">
+	<value>Refresh Mods</value>
+  </data>
+  <data name="SelectProcessPath.PrimaryButtonText" xml:space="preserve">
+	<value>Save</value>
+  </data>
+  <data name="SelectProcessPath.SecondaryButtonText" xml:space="preserve">
+	<value>Cancel</value>
+  </data>
+  <data name="SelectProcessPath.Title" xml:space="preserve">
+	<value>Select Process Path</value>
+  </data>
+  <data name="SelectThePathToTheProcess.Text" xml:space="preserve">
+	<value>Select the path to the process you want to start. Once saved this will be started when pressing the start button. This can be reset on the settings page.</value>
+  </data>
+  <data name="SortBy.Text" xml:space="preserve">
+	<value>Sort by:</value>
+  </data>
+  <data name="SortCharacters.PlaceholderText" xml:space="preserve">
+	<value>Sort Characters...</value>
+  </data>
+  <data name="Start3Dmigoto.Content" xml:space="preserve">
+	<value>Start 3Dmigoto</value>
+  </data>
+</root>

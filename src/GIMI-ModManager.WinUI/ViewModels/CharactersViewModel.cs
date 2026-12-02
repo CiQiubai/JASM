@@ -390,10 +390,14 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         _category = category;
         CategoryPageTitle =
             $"{category.DisplayName} {Localizer.GetLocalizedStringOrDefault("Overview", useUidAsDefaultValue: true)}";
-        ModToggleText = $"Show only {category.DisplayNamePlural} with Mods";
-        ModEnabledToggleText = $"Show only {category.DisplayNamePlural} with Enabled Mods";
-        ModNotificationsToggleText = $"Show only {category.DisplayNamePlural} with Mod Notifications";
-        SearchBoxPlaceHolder = $"Search {category.DisplayNamePlural}...";
+        ModToggleText = Localizer.GetFormattedStringOrDefault("/Dialogs/ShowOnlyWithMods",
+            "Show only {0} with Mods", category.DisplayNamePlural);
+        ModEnabledToggleText = Localizer.GetFormattedStringOrDefault("/Dialogs/ShowOnlyWithEnabledMods",
+            "Show only {0} with Enabled Mods", category.DisplayNamePlural);
+        ModNotificationsToggleText = Localizer.GetFormattedStringOrDefault("/Dialogs/ShowOnlyWithModNotifications",
+            "Show only {0} with Mod Notifications", category.DisplayNamePlural);
+        SearchBoxPlaceHolder = Localizer.GetFormattedStringOrDefault("/Dialogs/SearchPlaceholder",
+            "Search {0}...", category.DisplayNamePlural);
 
 
         var characters = GameService.GetModdableObjects(_category);
@@ -954,13 +958,13 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             Logger.LogError(e, "Error disabling mods for character {Character}", character.Character.InternalName);
-            NotificationManager.ShowNotification("Error disabling mods", e.Message, TimeSpan.FromSeconds(6));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorDisablingMods", "Error disabling mods"), e.Message, TimeSpan.FromSeconds(6));
             return;
         }
 
         character.SetMods(updatedMods);
         await RefreshMultipleModsWarningAsync();
-        NotificationManager.ShowNotification("Mods Disabled", $"Alls mods for {character.Character.DisplayName} have been disabled", null);
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsDisabled", "Mods Disabled"), $"Alls mods for {character.Character.DisplayName} have been disabled", null);
     }
 
     /// <summary>在资源管理器中打开指定角色的 Mod 文件夹；若不存在则先创建。</summary>
@@ -1065,7 +1069,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             Logger.LogError(e, "Error adding mod");
-            NotificationManager.ShowNotification("Error adding mod", e.Message, TimeSpan.FromSeconds(10));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorAddingMod", "Error adding mod"), e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -1093,7 +1097,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         // 仅接受 GameBanana 的 Mod 页面链接
         if (!GameBananaUrlHelper.TryGetModIdFromUrl(uri, out _))
         {
-            NotificationManager.ShowNotification("Invalid GameBanana mod page link", "", null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/InvalidGameBananaModPageLink", "Invalid GameBanana mod page link"), "", null);
             return;
         }
 
@@ -1105,7 +1109,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             Logger.LogError(e, "Error opening mod page window");
-            NotificationManager.ShowNotification("Error opening mod page window", e.Message, TimeSpan.FromSeconds(10));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorOpeningModPageWindow", "Error opening mod page window"), e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {

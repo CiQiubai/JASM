@@ -15,6 +15,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels
     /// </summary>
     public partial class ModGridItemVm : ObservableObject
     {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
         /// <summary>
         /// 获取或设置图片处理服务（依赖注入）。
         /// </summary>
@@ -254,7 +257,7 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels
             }
             catch (Exception e)
             {
-                notificationService.ShowNotification("Failed to save image", e.Message, null);
+                notificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToSaveImage", "Failed to save image"), e.Message, null);
             }
         },
         () => CanSaveImage);

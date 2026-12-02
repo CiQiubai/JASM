@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddedToPresetAt.Text" xml:space="preserve">
+	<value>添加到预设时间：</value>
+  </data>
+  <data name="FindReplacementMod.Text" xml:space="preserve">
+	<value>查找替代模组</value>
+  </data>
+  <data name="MoreOptions.AutomationProperties.Name" xml:space="preserve">
+	<value>更多选项</value>
+  </data>
+  <data name="OriginalPath.Text" xml:space="preserve">
+	<value>原始路径：</value>
+  </data>
+  <data name="ReadCurrent3DmigotoUserIniFor.Text" xml:space="preserve">
+	<value>读取并保存偏好</value>
+  </data>
+  <data name="ReadCurrent3DmigotoUserIniFor.ToolTipService.ToolTip" xml:space="preserve">
+	<value>读取该模组当前的 3Dmigoto 用户 ini，并为该预设保存偏好</value>
+  </data>
+  <data name="RemoveModFromPreset.Text" xml:space="preserve">
+	<value>从预设中移除模组</value>
+  </data>
+  <data name="SearchMods.PlaceholderText" xml:space="preserve">
+	<value>搜索模组...</value>
+  </data>
+  <data name="ThisModCouldNotBeFound.Text" xml:space="preserve">
+	<value>在磁盘上找不到该模组！</value>
+  </data>
+</root>

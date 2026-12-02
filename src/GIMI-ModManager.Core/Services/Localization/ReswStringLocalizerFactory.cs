@@ -21,6 +21,9 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
     /// <summary>当当前 UI 区域性没有匹配资源时使用的默认区域性代码。</summary>
     public const string DefaultLanguageCode = "en-us";
 
+    /// <summary>当前 UI 区域性缺少条目时优先回退的语言代码（中文）。</summary>
+    public const string PreferredFallbackLanguageCode = "zh-cn";
+
     private const string DefaultResourceFileStem = "Resources";
     private static readonly string[] _supportedExtensions = [".resw", ".resx"];
 
@@ -85,20 +88,33 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
     internal string? GetLocalizedValue(string uid)
     {
         var snapshot = Volatile.Read(ref _snapshot);
-        var language = ResolveLanguage(snapshot, includeDefaultLanguage: false);
 
-        if (language is not null &&
-            snapshot.Languages[language].TryGetValue(uid, out var items) &&
-            items.Count > 0)
+        // 当前 UI 语言优先；缺失时先回退到首选语言（中文），最后回退到默认语言（英文）。
+        if (ResolveLanguage(snapshot, includeDefaultLanguage: false) is { } language &&
+            TryGetValue(snapshot, language, uid, out var value))
         {
-            return items[^1].Value;
+            return value;
         }
 
-        return snapshot.Languages.TryGetValue(DefaultLanguageCode, out var defaultLanguage) &&
-               defaultLanguage.TryGetValue(uid, out var defaultItems) &&
-               defaultItems.Count > 0
-            ? defaultItems[^1].Value
-            : null;
+        if (TryGetValue(snapshot, PreferredFallbackLanguageCode, uid, out value))
+            return value;
+
+        return TryGetValue(snapshot, DefaultLanguageCode, uid, out value) ? value : null;
+    }
+
+    // 尝试读取指定语言下 Uid 的最后一个条目。
+    private static bool TryGetValue(Snapshot snapshot, string language, string uid, out string value)
+    {
+        if (snapshot.Languages.TryGetValue(language, out var items) &&
+            items.TryGetValue(uid, out var localizedItems) &&
+            localizedItems.Count > 0)
+        {
+            value = localizedItems[^1].Value;
+            return true;
+        }
+
+        value = string.Empty;
+        return false;
     }
 
     /// <summary>

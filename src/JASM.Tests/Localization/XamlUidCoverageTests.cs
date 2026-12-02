@@ -14,12 +14,8 @@ public class XamlUidCoverageTests
 {
     private static readonly string _winUiProjectPath = FindWinUiProjectPath();
 
-    // 当前需要校验 Uid 覆盖的 XAML 页面清单。
-    private static readonly string[] _xamlFiles =
-    [
-        Path.Combine(_winUiProjectPath, "Views", "Settings", "SettingsPage.xaml"),
-        Path.Combine(_winUiProjectPath, "Views", "StartupPage.xaml")
-    ];
+    // 需要校验 Uid 覆盖的 XAML 文件清单：所有实际使用了 l:Uids.Uid 的文件。
+    private static readonly string[] _xamlFiles = DiscoverXamlFilesWithUids();
 
     [Fact]
     public void EveryXamlUid_HasAtLeastOneResource()
@@ -89,6 +85,19 @@ public class XamlUidCoverageTests
         {
             CultureInfo.CurrentUICulture = previousCulture;
         }
+    }
+
+    // 枚举 WinUI 项目中声明了 Uid 的 XAML 文件，跳过 obj/bin 生成目录。
+    private static string[] DiscoverXamlFilesWithUids()
+    {
+        var separator = Path.DirectorySeparatorChar;
+
+        return Directory.EnumerateFiles(_winUiProjectPath, "*.xaml", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{separator}obj{separator}", StringComparison.OrdinalIgnoreCase))
+            .Where(file => !file.Contains($"{separator}bin{separator}", StringComparison.OrdinalIgnoreCase))
+            .Where(file => File.ReadAllText(file).Contains("Uids.Uid", StringComparison.Ordinal))
+            .OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     // 从测试输出目录向上逐级查找仓库内的 WinUI 项目目录。

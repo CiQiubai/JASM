@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CleanModsFolder.Content" xml:space="preserve">
+	<value>清理模组文件夹</value>
+  </data>
+  <data name="Commands.Text" xml:space="preserve">
+	<value>命令</value>
+  </data>
+  <data name="CommandsScriptsCanBeDefinedAnd.Description" xml:space="preserve">
+	<value>可以定义命令（脚本），然后在指定的模组上运行</value>
+  </data>
+  <data name="CommandsScriptsCanBeDefinedAnd.Header" xml:space="preserve">
+	<value>创建自定义命令</value>
+  </data>
+  <data name="CurrentSizeOfModCacheFor.Text" xml:space="preserve">
+	<value>模组缓存当前大小：</value>
+  </data>
+  <data name="DisableAllMods.Content" xml:space="preserve">
+	<value>禁用所有模组</value>
+  </data>
+  <data name="GB.Text" xml:space="preserve">
+	<value>GB</value>
+  </data>
+  <data name="IgnoreCurrentUpdate.Content" xml:space="preserve">
+	<value>忽略当前更新？</value>
+  </data>
+  <data name="JASMWillExitAndTheUpdate.Text" xml:space="preserve">
+	<value>JASM 将退出并开始更新。是否继续？</value>
+  </data>
+  <data name="JustAnotherSkinManagerGameBanana.Content" xml:space="preserve">
+	<value>Just Another Skin Manager GameBanana</value>
+  </data>
+  <data name="JustAnotherSkinManagerGithub.Content" xml:space="preserve">
+	<value>Just Another Skin Manager GitHub</value>
+  </data>
+  <data name="KeepsTheJasmModFolderStructure.ToolTipService.ToolTip" xml:space="preserve">
+	<value>保留 JASM 模组文件夹结构，即 Characters/Diluc/SomeDilucSkinMod</value>
+  </data>
+  <data name="NewUpdateAvailableOnGitHub.Text" xml:space="preserve">
+	<value>GitHub 上有新更新：</value>
+  </data>
+  <data name="OpenCacheFolder.Text" xml:space="preserve">
+	<value>打开缓存文件夹...</value>
+  </data>
+  <data name="RefreshMods.Content" xml:space="preserve">
+	<value>刷新模组</value>
+  </data>
+  <data name="RefreshMods.ToolTipService.ToolTip" xml:space="preserve">
+	<value>重新扫描模组文件夹并从磁盘重新加载所有模组元数据。不会移动任何文件夹。</value>
+  </data>
+  <data name="RememberWindowPosition.Content" xml:space="preserve">
+	<value>记住窗口位置</value>
+  </data>
+  <data name="RememberWindowPosition.ToolTipService.ToolTip" xml:space="preserve">
+	<value>勾选后，JASM 退出时会保存主窗口位置</value>
+  </data>
+  <data name="RememberWindowSize.Content" xml:space="preserve">
+	<value>记住窗口大小</value>
+  </data>
+  <data name="RememberWindowSize.ToolTipService.ToolTip" xml:space="preserve">
+	<value>勾选后，JASM 退出时会保存主窗口大小</value>
+  </data>
+  <data name="ReorganizeMods.Content" xml:space="preserve">
+	<value>重新整理模组</value>
+  </data>
+  <data name="Reset3DmigotoExePath.Content" xml:space="preserve">
+	<value>重置 3Dmigoto 可执行文件路径</value>
+  </data>
+  <data name="ResetGenshinExePath.Content" xml:space="preserve">
+	<value>重置原神可执行文件路径</value>
+  </data>
+  <data name="SeeWhatSNewInThe.Text" xml:space="preserve">
+	<value>查看最新版本的新内容</value>
+  </data>
+  <data name="SettingsAreSavedIndependentlyForEach.Text" xml:space="preserve">
+	<value>每个所选游戏的设置单独保存。</value>
+  </data>
+  <data name="ThisIsRecursiveAndRemovesAll.ToolTipService.ToolTip" xml:space="preserve">
+	<value>这是递归操作，会移除所有以 .JASM_ 开头的文件和文件夹</value>
+  </data>
+  <data name="TreatCharacterSkinsAsSeparateCharacters.Content" xml:space="preserve">
+	<value>将角色皮肤视为独立角色</value>
+  </data>
+  <data name="UpdateFolderPathS.ToolTipService.ToolTip" xml:space="preserve">
+	<value>更新文件夹路径？</value>
+  </data>
+  <data name="UpdateJASMTo.Text" xml:space="preserve">
+	<value>将 JASM 更新到</value>
+  </data>
+  <data name="WhenUsingJASMToDownloadMods.Text" xml:space="preserve">
+	<value>使用 JASM 下载模组时，会自动缓存压缩包或 zip 文件。你可以为缓存目录指定以 GB 为单位的最大限制，JASM 启动时会将缓存大小保持在限制以内。</value>
+  </data>
+  <data name="WhetherToPrependOrRemoveThe.ToolTipService.ToolTip" xml:space="preserve">
+	<value>是否为导出的模组添加或移除“DISABLED_”前缀</value>
+  </data>
+  <data name="Window.Text" xml:space="preserve">
+	<value>窗口</value>
+  </data>
+  <data name="YesUpdateJASM.Content" xml:space="preserve">
+	<value>是，更新 JASM 😎</value>
+  </data>
+  <data name="UpdateFolderPathS.Content" xml:space="preserve">
+	<value>更新</value>
+  </data>
+</root>

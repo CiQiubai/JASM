@@ -31,6 +31,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 public partial class CharacterDetailsViewModel : ObservableObject, INavigationAware
 {
     [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
+    [Inject]
     public partial INavigationService NavigationService { get; set; }
     [Inject]
     public partial IGameService GameService { get; set; }
@@ -417,10 +420,10 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         {
             await Task.Delay(500);
             if (exception is not null)
-                NotificationService.ShowNotification("An error occurred while loading the character details page.",
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurredWhileLoadingTheCharacterDetailsPage", "An error occurred while loading the character details page."),
                     exception.Message, null);
             else
-                NotificationService.ShowNotification("An error occurred while loading the character details page.", "",
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurredWhileLoadingTheCharacterDetailsPage", "An error occurred while loading the character details page."), "",
                     null);
             UiDispatcher.TryEnqueue(() =>
             {
@@ -473,7 +476,7 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
         }
         catch (Exception e)
         {
-            NotificationService.ShowNotification("An unknown error occured while executing the command", e.Message,
+            NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnUnknownErrorOccuredWhileExecutingTheCommand", "An unknown error occured while executing the command"), e.Message,
                 TimeSpan.FromSeconds(5));
         }
     }

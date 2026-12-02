@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddSearchKey.Content" xml:space="preserve">
+	<value>添加搜索键</value>
+  </data>
+  <data name="CharacterImage.Text" xml:space="preserve">
+	<value>角色图片</value>
+  </data>
+  <data name="CreateCharacter.Text" xml:space="preserve">
+	<value>创建角色</value>
+  </data>
+  <data name="DisplayName.Header" xml:space="preserve">
+	<value>显示名称</value>
+  </data>
+  <data name="Element.Header" xml:space="preserve">
+	<value>元素</value>
+  </data>
+  <data name="InternalNameRequired.Header" xml:space="preserve">
+	<value>内部名称（必填）</value>
+  </data>
+  <data name="IsMultiMod.Content" xml:space="preserve">
+	<value>是否为多模组</value>
+  </data>
+  <data name="JASMUsesKeysToHelpImprove.Text" xml:space="preserve">
+	<value>JASM 使用“键”来改进搜索功能。部分角色可能有多个名称，因此你可以添加其他名称或搜索词作为键。</value>
+  </data>
+  <data name="ModFilesName.Header" xml:space="preserve">
+	<value>模组文件名称</value>
+  </data>
+  <data name="NewKeyName.PlaceholderText" xml:space="preserve">
+	<value>新键名...</value>
+  </data>
+  <data name="ReleaseDate.Header" xml:space="preserve">
+	<value>发布日期</value>
+  </data>
+  <data name="Remove.Content" xml:space="preserve">
+	<value>移除</value>
+  </data>
+  <data name="SearchKeys.Text" xml:space="preserve">
+	<value>搜索键</value>
+  </data>
+  <data name="SliderWithTicks.AutomationProperties.Name" xml:space="preserve">
+	<value>带刻度的滑块</value>
+  </data>
+  <data name="SliderWithTicks.Header" xml:space="preserve">
+	<value>稀有度</value>
+  </data>
+  <data name="TheInternalNameIsUsedBy.Text" xml:space="preserve">
+	<value>内部名称由 JASM 用于识别角色/ModObjects，同时也用作模组文件夹的名称。必须唯一。
+角色创建后更改此项，JASM 会将其识别为新角色。</value>
+  </data>
+  <data name="JASMCanInSomeCasesTry.Text" xml:space="preserve">
+	<value>在某些情况下，JASM 会尝试判断模组属于哪个角色。此时它会使用 ModFilesName 文本查找同名模组文件。例如，假设 ModFilesName 为 'paimon'，它将匹配名为 PaimonHeadLightMap.dds 的文件。
+如果你不希望 JASM 尝试匹配模组文件，请留空。</value>
+  </data>
+  <data name="IfCheckedJASMWonTShow.Text" xml:space="preserve">
+	<value>勾选后，当此模组对象启用了多个模组时，JASM 不会显示警告。</value>
+  </data>
+  <data name="ExportCharacterJson.Content" xml:space="preserve">
+	<value>导出角色 JSON</value>
+  </data>
+  <data name="OpenCustomCharacterJsonFile.Content" xml:space="preserve">
+	<value>打开自定义角色 JSON 文件</value>
+  </data>
+  <data name="CreateCharacter.Content" xml:space="preserve">
+	<value>创建角色</value>
+  </data>
+</root>

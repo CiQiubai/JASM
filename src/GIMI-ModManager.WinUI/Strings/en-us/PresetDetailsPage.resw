@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddedToPresetAt.Text" xml:space="preserve">
+	<value>Added To Preset At:</value>
+  </data>
+  <data name="FindReplacementMod.Text" xml:space="preserve">
+	<value>Find Replacement Mod</value>
+  </data>
+  <data name="MoreOptions.AutomationProperties.Name" xml:space="preserve">
+	<value>More Options</value>
+  </data>
+  <data name="OriginalPath.Text" xml:space="preserve">
+	<value>Original Path:</value>
+  </data>
+  <data name="ReadCurrent3DmigotoUserIniFor.Text" xml:space="preserve">
+	<value>Read and Save Preferences</value>
+  </data>
+  <data name="ReadCurrent3DmigotoUserIniFor.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Read current 3Dmigoto user ini for his mod and save preference for this preset</value>
+  </data>
+  <data name="RemoveModFromPreset.Text" xml:space="preserve">
+	<value>Remove Mod From Preset</value>
+  </data>
+  <data name="SearchMods.PlaceholderText" xml:space="preserve">
+	<value>Search Mods...</value>
+  </data>
+  <data name="ThisModCouldNotBeFound.Text" xml:space="preserve">
+	<value>This mod could not be found on disk!</value>
+  </data>
+</root>

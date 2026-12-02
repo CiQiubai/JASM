@@ -29,6 +29,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 /// </summary>
 public partial class EditCharacterViewModel : ObservableRecipient, INavigationAware
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>游戏数据服务，用于读取角色、可修改对象以及应用角色覆盖设置。</summary>
     [Inject]
     public partial IGameService GameService { get; set; }
@@ -209,12 +212,12 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             if (image is not null)
                 Form.Image.Value = image;
             else
-                NotificationManager.ShowNotification("Failed to paste image", "No image found in clipboard", null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToPasteImage", "Failed to paste image"), Localizer.GetLocalizedStringOrDefault("/Notifications/NoImageFoundInClipboard", "No image found in clipboard"), null);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to paste image");
-            NotificationManager.ShowNotification("Failed to paste image", ex.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToPasteImage", "Failed to paste image"), ex.Message, null);
         }
     }
 
@@ -245,8 +248,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         // 删除文件夹默认不勾选，避免误删用户文件
         var deleteFolderCheckBox = new CheckBox()
         {
-            Content = "Delete Character folder and its contents/Mods?\n" +
-                      "Files will be permanently deleted!",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/DeleteCharacterFolderAndItsContentsMods",
+                "Delete Character folder and its contents/Mods?\nFiles will be permanently deleted!"),
             IsChecked = false
         };
 
@@ -256,11 +259,11 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             {
                 new TextBlock()
                 {
-                    Text =
+                    Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/DisableCharacterConfirmText",
                         "Are you sure you want to disable this character? " +
                         "This will not remove the character, but JASM will no longer recognize the character. " +
                         "Character can be reactivated later. " +
-                        "This will be executed immediately on pressing yes",
+                        "This will be executed immediately on pressing yes"),
                     TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(0, 0, 0, 8)
                 },
@@ -271,10 +274,10 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
         var disableDialog = new ContentDialog
         {
-            Title = "Disable Character",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/DisableCharacter", "Disable Character"),
             Content = dialogContent,
-            PrimaryButtonText = "Yes, disable this character",
-            CloseButtonText = "No",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/YesDisableThisCharacter", "Yes, disable this character"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/No", "No"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
@@ -310,8 +313,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         // 删除文件夹默认不勾选，避免误删用户文件
         var deleteFolderCheckBox = new CheckBox()
         {
-            Content = "Delete Custom Character folder and its contents/Mods?\n" +
-                      "Files will be permanently deleted!",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/DeleteCustomCharacterFolderAndItsContentsMods",
+                "Delete Custom Character folder and its contents/Mods?\nFiles will be permanently deleted!"),
             IsChecked = false
         };
 
@@ -321,10 +324,10 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             {
                 new TextBlock()
                 {
-                    Text =
+                    Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/DeleteCustomCharacterConfirmText",
                         "Are you sure you want to delete this custom character? " +
                         "This will remove the character, and JASM will no longer recognize the character. " +
-                        "This will be executed immediately on pressing yes",
+                        "This will be executed immediately on pressing yes"),
                     TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(0, 0, 0, 8)
                 },
@@ -335,10 +338,10 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
         var disableDialog = new ContentDialog
         {
-            Title = "Delete Custom Character",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/DeleteCustomCharacter", "Delete Custom Character"),
             Content = dialogContent,
-            PrimaryButtonText = "Yes, delete this custom character",
-            CloseButtonText = "No",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/YesDeleteThisCustomCharacter", "Yes, delete this custom character"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/No", "No"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
@@ -360,7 +363,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
         // 角色已不存在，清空导航栈后返回角色管理页
         NavigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, new object(), clearNavigation: true);
-        NotificationManager.ShowNotification("Custom Character Deleted", $"Custom Character '{_character.DisplayName}' was deleted successfully", null);
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CustomCharacterDeleted", "Custom Character Deleted"), $"Custom Character '{_character.DisplayName}' was deleted successfully", null);
     }
 
     /// <summary>仅当角色为内置角色、当前已禁用且没有未保存修改时才允许启用。</summary>
@@ -372,19 +375,19 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     {
         var dialogContent = new TextBlock()
         {
-            Text =
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/EnableCharacterConfirmText",
                 "Are you sure you want to enable this character? " +
-                "This will be executed immediately on pressing yes",
+                "This will be executed immediately on pressing yes"),
             TextWrapping = TextWrapping.WrapWholeWords,
             Margin = new Thickness(0, 0, 0, 8)
         };
 
         var enableDialog = new ContentDialog
         {
-            Title = "Enable Character",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/EnableCharacter", "Enable Character"),
             Content = dialogContent,
-            PrimaryButtonText = "Yes, enable this character",
-            CloseButtonText = "No",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/YesEnableThisCharacter", "Yes, enable this character"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/No", "No"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
@@ -436,7 +439,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to save changes to character");
-            NotificationManager.ShowNotification("Failed to save changes to character", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToSaveChangesToCharacter", "Failed to save changes to character"), e.Message, null);
             return;
         }
 
@@ -606,9 +609,9 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
         var characterModelDialog = new ContentDialog
         {
-            Title = "Character Model",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/CharacterModel", "Character Model"),
             Content = contentWrapper,
-            CloseButtonText = "Close",
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Close", "Close"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot,
             Resources =

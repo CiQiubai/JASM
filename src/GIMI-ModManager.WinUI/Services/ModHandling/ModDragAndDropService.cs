@@ -16,6 +16,9 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// </summary>
 public partial class ModDragAndDropService
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModDragAndDropService> Logger { get; set; }
@@ -73,7 +76,7 @@ public partial class ModDragAndDropService
         if (storageItems.Count > 1)
         {
             _notificationManager.ShowNotification(
-                "Drag and drop called with more than one storage item, this is currently not supported", "",
+                Localizer.GetLocalizedStringOrDefault("/Notifications/DragAndDropCalledWithMoreThanOneStorageItemThisIsCurrentlyNo", "Drag and drop called with more than one storage item, this is currently not supported"), "",
                 TimeSpan.FromSeconds(5));
             return null;
         }

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlsoClearPreferencesInTo3Dmigoto.Content" xml:space="preserve">
+	<value>同时清除 3Dmigoto 用户 ini 中的偏好</value>
+  </data>
+  <data name="ApplyPreset.Content" xml:space="preserve">
+	<value>应用预设</value>
+  </data>
+  <data name="ApplyPreset.ToolTipService.ToolTip" xml:space="preserve">
+	<value>启用此预设中的所有模组，并将预设的模组偏好写入模组</value>
+  </data>
+  <data name="ApplySavedModPreferencesKeySwaps.Content" xml:space="preserve">
+	<value>应用已保存的模组偏好（按键替换）</value>
+  </data>
+  <data name="ApplySavedModPreferencesKeySwaps.ToolTipService.ToolTip" xml:space="preserve">
+	<value>读取当前启用模组的偏好（来自 .JASM_Config.json），并写入 d3dx_user.ini 供 3Dmigoto 读取</value>
+  </data>
+  <data name="AutoSyncModPreferencesWhenSwitching.Content" xml:space="preserve">
+	<value>切换预设时自动同步模组偏好</value>
+  </data>
+  <data name="AutoSyncModPreferencesWhenSwitching.ToolTipService.ToolTip" xml:space="preserve">
+	<value>勾选后，JASM 在创建预设和切换预设时会自动同步偏好。</value>
+  </data>
+  <data name="AutoSyncNotEnabledRememberTo.Text" xml:space="preserve">
+	<value>未启用自动同步！更改时请记住用 F10 键手动重新加载 3Dmigoto 配置</value>
+  </data>
+  <data name="Confirm.Content" xml:space="preserve">
+	<value>确认</value>
+  </data>
+  <data name="CreateAsAnEmptyPreset.Content" xml:space="preserve">
+	<value>创建为空预设</value>
+  </data>
+  <data name="CreateAsAnEmptyPreset.ToolTipService.ToolTip" xml:space="preserve">
+	<value>勾选后，新预设将在未启用任何模组的情况下创建。</value>
+  </data>
+  <data name="CreatedAt.Text" xml:space="preserve">
+	<value>创建时间：</value>
+  </data>
+  <data name="Delete.Text" xml:space="preserve">
+	<value>删除</value>
+  </data>
+  <data name="Delete.ToolTipService.ToolTip" xml:space="preserve">
+	<value>永久删除此预设</value>
+  </data>
+  <data name="Duplicate.Text" xml:space="preserve">
+	<value>复制</value>
+  </data>
+  <data name="GoToPresetDetails.Content" xml:space="preserve">
+	<value>转到预设详情</value>
+  </data>
+  <data name="ModPresetsAndModPreferences.Text" xml:space="preserve">
+	<value>模组预设与模组偏好</value>
+  </data>
+  <data name="NewPresetName.Header" xml:space="preserve">
+	<value>新预设名称</value>
+  </data>
+  <data name="Options.AutomationProperties.Name" xml:space="preserve">
+	<value>选项</value>
+  </data>
+  <data name="PresetEnabledModsCount.Text" xml:space="preserve">
+	<value>预设启用的模组数量：</value>
+  </data>
+  <data name="RandomizeMods.Content" xml:space="preserve">
+	<value>随机排序模组</value>
+  </data>
+  <data name="RandomizeMods.ToolTipService.ToolTip" xml:space="preserve">
+	<value>打开对话框显示更多信息</value>
+  </data>
+  <data name="ReadOnly.Text" xml:space="preserve">
+	<value>只读</value>
+  </data>
+  <data name="ResetModPreferences.Content" xml:space="preserve">
+	<value>重置模组偏好</value>
+  </data>
+  <data name="ResetModPreferences.ToolTipService.ToolTip" xml:space="preserve">
+	<value>清除模组 .JASM_ModConfig.json 中存储的模组偏好</value>
+  </data>
+  <data name="ResetOnlyForEnabledMods.Content" xml:space="preserve">
+	<value>仅重置已启用的模组</value>
+  </data>
+  <data name="ResetPersistedModPreferences.Text" xml:space="preserve">
+	<value>重置已持久化的模组偏好</value>
+  </data>
+  <data name="SaveActiveModPreferencesAndCreate.Content" xml:space="preserve">
+	<value>保存当前模组偏好并创建新预设</value>
+  </data>
+  <data name="SaveActiveModPreferencesKeySwapsTo.Content" xml:space="preserve">
+	<value>将当前模组偏好（按键替换）保存到模组</value>
+  </data>
+  <data name="SaveActiveModPreferencesKeySwapsTo.ToolTipService.ToolTip" xml:space="preserve">
+	<value>读取当前模组的 3Dmigoto 偏好（d3dx_user.ini），并将设置保存到每个模组的 .JASM_Config.json 文件中</value>
+  </data>
+  <data name="ShowManualControls.Content" xml:space="preserve">
+	<value>显示手动控制</value>
+  </data>
+  <data name="ShowManualControls.ToolTipService.ToolTip" xml:space="preserve">
+	<value>如果你希望手动控制偏好设置，而不是让 JASM 通过 Elevator 为你处理</value>
+  </data>
+  <data name="StartElevator.Content" xml:space="preserve">
+	<value>启动 Elevator...</value>
+  </data>
+</root>

@@ -1,4 +1,4 @@
-using CommunityToolkit.WinUI.Animations;
+﻿using CommunityToolkit.WinUI.Animations;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Helpers.Xaml;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
@@ -21,6 +21,9 @@ namespace GIMI_ModManager.WinUI.Views.CharacterDetailsPages;
 /// </summary>
 public sealed partial class CharacterDetailsPage : Page
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 由依赖注入容器提供的日志记录器。
     /// </summary>
@@ -76,7 +79,7 @@ public sealed partial class CharacterDetailsPage : Page
             return;
         var toolTip = new ToolTip
         {
-            Content = "This character only has one default in-game skin, so you can't change it.",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/ThisCharacterOnlyHasOneDefaultInGameSkinSoYouCanTChangeIt", "This character only has one default in-game skin, so you can't change it."),
             Placement = PlacementMode.Bottom
         };
 
@@ -211,7 +214,8 @@ public sealed partial class CharacterDetailsPage : Page
 
         var title = new TextBlock()
         {
-            Text = "No mods found for this character 😖",
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/NoModsFoundForCharacterText",
+                "No mods found for this character 😖"),
             FontSize = 28,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
@@ -248,7 +252,7 @@ public sealed partial class CharacterDetailsPage : Page
         // “拖放到此处”提示文本
         var dropText = new TextBlock
         {
-            Text = "Drop Mods Here",
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/DropModsHereText", "Drop Mods Here"),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 20,

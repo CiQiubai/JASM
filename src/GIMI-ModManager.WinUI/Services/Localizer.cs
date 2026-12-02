@@ -56,12 +56,15 @@ public partial class Localizer : ILanguageLocalizer
         return SetLanguage(cultureCode);
     }
 
-    // 语言不在可用列表中时回退到资源目录的默认语言
+    // 语言不在可用列表中时优先回退到中文，其次回退到资源目录的默认语言
     private Task SetLanguage(string languageCode)
     {
         var code = ResourceCatalog.AvailableLanguages.Contains(languageCode, StringComparer.OrdinalIgnoreCase)
             ? languageCode.ToLowerInvariant()
-            : ResourceCatalog.DefaultLanguage;
+            : ResourceCatalog.AvailableLanguages.Contains(
+                ReswStringLocalizerFactory.PreferredFallbackLanguageCode, StringComparer.OrdinalIgnoreCase)
+                ? ReswStringLocalizerFactory.PreferredFallbackLanguageCode
+                : ResourceCatalog.DefaultLanguage;
 
         var culture = CultureInfo.GetCultureInfo(code);
         CultureInfo.CurrentUICulture = culture;

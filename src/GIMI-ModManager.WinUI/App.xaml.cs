@@ -359,11 +359,14 @@ public partial class App : Application
                                --------------------------------------------------------------------
                                """);
 
+        var localizer = _host.Services.GetRequiredService<ILanguageLocalizer>();
+
         // 显示错误对话框，窗口关闭时通过回调递减计数
         var window = new ErrorWindow(e.Exception, () => _errorWindowsOpen--, _mainWindow)
         {
             IsAlwaysOnTop = true,
-            Title = "JASM - Unhandled Exception",
+            Title = localizer.GetLocalizedStringOrDefault("/Errors/UnhandledExceptionWindowTitle") ??
+                    "JASM - Unhandled Exception",
             SystemBackdrop = new MicaBackdrop()
         };
 
@@ -372,7 +375,10 @@ public partial class App : Application
         window.CenterOnScreen();
 
         _host.Services.GetRequiredService<NotificationManager>()
-            .ShowNotification("An error occured!",
+            .ShowNotification(
+                localizer.GetLocalizedStringOrDefault("/Errors/UnhandledExceptionNotificationTitle") ??
+                "An error occured!",
+                localizer.GetLocalizedStringOrDefault("/Errors/UnhandledExceptionNotificationMessage") ??
                 "JASM may be in an unstable state could crash at any moment. It is suggested to restart the app.",
                 TimeSpan.FromMinutes(60));
 

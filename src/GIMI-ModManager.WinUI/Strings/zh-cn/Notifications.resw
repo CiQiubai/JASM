@@ -1,0 +1,378 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ModsReorganizationFailed" xml:space="preserve">
+	<value>Mod 重新整理失败。</value>
+  </data>
+  <data name="SeeLogsForMoreDetails" xml:space="preserve">
+	<value>详情请查看日志。</value>
+  </data>
+  <data name="ModsReorganized" xml:space="preserve">
+	<value>Mod 已重新整理。</value>
+  </data>
+  <data name="ErrorRestartingApp" xml:space="preserve">
+	<value>重启应用时出错</value>
+  </data>
+  <data name="PleaseRestartManually" xml:space="preserve">
+	<value>请手动重启</value>
+  </data>
+  <data name="DragAndDropCalledWithMoreThanOneStorageItemThisIsCurrentlyNo" xml:space="preserve">
+	<value>拖放时包含多个项目，当前不支持此操作</value>
+  </data>
+  <data name="CouldNotWriteModPreferencesTo3DmigotoUserIni" xml:space="preserve">
+	<value>无法将 Mod 偏好设置写入 3Dmigoto user .ini</value>
+  </data>
+  <data name="SeeLogsForDetails" xml:space="preserve">
+	<value>详情请查看日志</value>
+  </data>
+  <data name="ImagePathNotFound" xml:space="preserve">
+	<value>未找到图片路径</value>
+  </data>
+  <data name="WhenSavingModSettingsTheCurrentlySetImageCouldNotBeFound" xml:space="preserve">
+	<value>保存 Mod 设置时找不到当前设置的图片</value>
+  </data>
+  <data name="AnErrorOccurredWhileCheckingForModUpdates" xml:space="preserve">
+	<value>检查 Mod 更新时发生错误。</value>
+  </data>
+  <data name="StoppingBackgroundModUpdateChecker" xml:space="preserve">
+	<value>正在停止后台 Mod 更新检查…</value>
+  </data>
+  <data name="NoModsToCheckForUpdates" xml:space="preserve">
+	<value>没有需要检查更新的 Mod</value>
+  </data>
+  <data name="FinishedCheckingForModUpdates" xml:space="preserve">
+	<value>已完成 Mod 更新检查</value>
+  </data>
+  <data name="NoCategoriesSelected" xml:space="preserve">
+	<value>未选择任何分类</value>
+  </data>
+  <data name="NoCategoriesWereSelectedToRandomize" xml:space="preserve">
+	<value>未选择任何要随机化的分类。</value>
+  </data>
+  <data name="FailedToRandomizeMods" xml:space="preserve">
+	<value>随机化 Mod 失败</value>
+  </data>
+  <data name="ModsRandomized" xml:space="preserve">
+	<value>Mod 已随机化</value>
+  </data>
+  <data name="CouldNotStartProcess" xml:space="preserve">
+	<value>无法启动进程</value>
+  </data>
+  <data name="AnUnknownErrorOccurred" xml:space="preserve">
+	<value>发生未知错误</value>
+  </data>
+  <data name="AnErrorOccurredWhileLoadingTheCharacterDetailsPage" xml:space="preserve">
+	<value>加载角色详情页面时发生错误。</value>
+  </data>
+  <data name="AnUnknownErrorOccuredWhileExecutingTheCommand" xml:space="preserve">
+	<value>执行命令时发生未知错误</value>
+  </data>
+  <data name="DestinationModListNotFound" xml:space="preserve">
+	<value>未找到目标 Mod 列表</value>
+  </data>
+  <data name="DestinationModListNotFound2" xml:space="preserve">
+	<value>未找到目标 Mod 列表</value>
+  </data>
+  <data name="InvalidOperationException" xml:space="preserve">
+	<value>无效的操作异常</value>
+  </data>
+  <data name="ChangedSkinOverrideForMod" xml:space="preserve">
+	<value>已更改 Mod 的皮肤覆盖</value>
+  </data>
+  <data name="ErrorRefreshingMods" xml:space="preserve">
+	<value>刷新 Mod 时出错</value>
+  </data>
+  <data name="DuplicateModsDetected" xml:space="preserve">
+	<value>检测到重复的 Mod</value>
+  </data>
+  <data name="AnErrorOccuredDisablingMod" xml:space="preserve">
+	<value>禁用 Mod 时发生错误</value>
+  </data>
+  <data name="AnErrorOccuredTogglingMod" xml:space="preserve">
+	<value>切换 Mod 时发生错误</value>
+  </data>
+  <data name="AnErrorOccuredSavingModSettings" xml:space="preserve">
+	<value>保存 Mod 设置时发生错误</value>
+  </data>
+  <data name="ModSettingsSaved" xml:space="preserve">
+	<value>Mod 设置已保存</value>
+  </data>
+  <data name="FilesFoldersWereChangedInTheCharactersModFolderAndModsHaveBe" xml:space="preserve">
+	<value>角色 Mod 文件夹中的文件/文件夹已变更，Mod 已刷新。</value>
+  </data>
+  <data name="ErrorLoadingMod" xml:space="preserve">
+	<value>加载 Mod 时出错</value>
+  </data>
+  <data name="ModFolderPathCopiedToClipboard" xml:space="preserve">
+	<value>Mod 文件夹路径已复制到剪贴板</value>
+  </data>
+  <data name="ClipboardDoesNotContainAValidImage" xml:space="preserve">
+	<value>剪贴板中不包含有效的图片</value>
+  </data>
+  <data name="CouldNotRetrieveImageFromClipboard" xml:space="preserve">
+	<value>无法从剪贴板获取图片</value>
+  </data>
+  <data name="FailedToSaveKeySwaps" xml:space="preserve">
+	<value>保存按键交换失败</value>
+  </data>
+  <data name="FailedToDeleteMod" xml:space="preserve">
+	<value>删除 Mod 失败</value>
+  </data>
+  <data name="ModDeleted" xml:space="preserve">
+	<value>Mod 已删除</value>
+  </data>
+  <data name="FailedToSaveImage" xml:space="preserve">
+	<value>保存图片失败</value>
+  </data>
+  <data name="FailedToCreateCharacter" xml:space="preserve">
+	<value>创建角色失败</value>
+  </data>
+  <data name="CharacterCreatedButFailedToEnableModListForCharacter" xml:space="preserve">
+	<value>角色已创建，但无法为该角色启用 Mod 列表</value>
+  </data>
+  <data name="CharacterCreated" xml:space="preserve">
+	<value>角色已创建</value>
+  </data>
+  <data name="FailedToPasteImage" xml:space="preserve">
+	<value>粘贴图片失败</value>
+  </data>
+  <data name="NoImageFoundInClipboard" xml:space="preserve">
+	<value>剪贴板中未找到图片</value>
+  </data>
+  <data name="FailedToCreateJsonExport" xml:space="preserve">
+	<value>创建 JSON 导出失败</value>
+  </data>
+  <data name="CharacterJsonCopiedToClipboard" xml:space="preserve">
+	<value>角色 JSON 已复制到剪贴板</value>
+  </data>
+  <data name="CustomCharacterDeleted" xml:space="preserve">
+	<value>自定义角色已删除</value>
+  </data>
+  <data name="FailedToSaveChangesToCharacter" xml:space="preserve">
+	<value>保存角色更改失败</value>
+  </data>
+  <data name="ErrorDisablingMods" xml:space="preserve">
+	<value>禁用 Mod 时出错</value>
+  </data>
+  <data name="ModsDisabled" xml:space="preserve">
+	<value>Mod 已禁用</value>
+  </data>
+  <data name="ErrorAddingMod" xml:space="preserve">
+	<value>添加 Mod 时出错</value>
+  </data>
+  <data name="InvalidGameBananaModPageLink" xml:space="preserve">
+	<value>无效的 GameBanana Mod 页面链接</value>
+  </data>
+  <data name="ErrorOpeningModPageWindow" xml:space="preserve">
+	<value>打开 Mod 页面窗口时出错</value>
+  </data>
+  <data name="FailedRetrieveImageFromClipboard" xml:space="preserve">
+	<value>从剪贴板获取图片失败</value>
+  </data>
+  <data name="FailedToGetPresetsCouldNotAutomaticallyUpdateModEntriesInPre" xml:space="preserve">
+	<value>获取预设失败，无法自动更新预设中的 Mod 条目</value>
+  </data>
+  <data name="FailedToDownloadImageFromModUrl" xml:space="preserve">
+	<value>从 modUrl 下载图片失败</value>
+  </data>
+  <data name="AnErrorOccurred" xml:space="preserve">
+	<value>发生错误</value>
+  </data>
+  <data name="AnErrorOccurredWhileAddingTheModSeeLogsForMoreDetails" xml:space="preserve">
+	<value>添加 Mod 时发生错误。详情请查看日志</value>
+  </data>
+  <data name="FailedToGetModUpdateInfo" xml:space="preserve">
+	<value>获取 Mod 更新信息失败</value>
+  </data>
+  <data name="FailedToDownloadModFile" xml:space="preserve">
+	<value>下载 Mod 文件失败</value>
+  </data>
+  <data name="FailedToInstallModFile" xml:space="preserve">
+	<value>安装 Mod 文件失败</value>
+  </data>
+  <data name="LogFileNotFound" xml:space="preserve">
+	<value>未找到日志文件</value>
+  </data>
+  <data name="LogFileCouldNotBeOpened" xml:space="preserve">
+	<value>无法打开日志文件</value>
+  </data>
+  <data name="ModRemovedFromPreset" xml:space="preserve">
+	<value>Mod 已从预设中移除</value>
+  </data>
+  <data name="FailedToRemoveModFromPreset" xml:space="preserve">
+	<value>从预设中移除 Mod 失败</value>
+  </data>
+  <data name="ModAddedToPreset" xml:space="preserve">
+	<value>Mod 已添加到预设</value>
+  </data>
+  <data name="FailedToAddModToPreset" xml:space="preserve">
+	<value>将 Mod 添加到预设失败</value>
+  </data>
+  <data name="PreferencesSavedForMod" xml:space="preserve">
+	<value>Mod 偏好设置已保存</value>
+  </data>
+  <data name="FailedToSaveModPreferences" xml:space="preserve">
+	<value>保存 Mod 偏好设置失败</value>
+  </data>
+  <data name="FailedToCreatePreset" xml:space="preserve">
+	<value>创建预设失败</value>
+  </data>
+  <data name="FailedToDuplicatePreset" xml:space="preserve">
+	<value>复制预设失败</value>
+  </data>
+  <data name="FailedToDeletePreset" xml:space="preserve">
+	<value>删除预设失败</value>
+  </data>
+  <data name="PresetApplied" xml:space="preserve">
+	<value>预设已应用</value>
+  </data>
+  <data name="FailedToApplyPreset" xml:space="preserve">
+	<value>应用预设失败</value>
+  </data>
+  <data name="FailedToRenamePreset" xml:space="preserve">
+	<value>重命名预设失败</value>
+  </data>
+  <data name="FailedToSavePresetOrder" xml:space="preserve">
+	<value>保存预设顺序失败</value>
+  </data>
+  <data name="FailedToToggleReadOnly" xml:space="preserve">
+	<value>切换只读状态失败</value>
+  </data>
+  <data name="FailedToStartElevator" xml:space="preserve">
+	<value>启动 Elevator 失败</value>
+  </data>
+  <data name="ElevatorFailedToStart" xml:space="preserve">
+	<value>Elevator 启动失败</value>
+  </data>
+  <data name="ModPreferencesReset" xml:space="preserve">
+	<value>Mod 偏好设置已重置</value>
+  </data>
+  <data name="FailedToResetModPreferences" xml:space="preserve">
+	<value>重置 Mod 偏好设置失败</value>
+  </data>
+  <data name="Restarting" xml:space="preserve">
+	<value>正在重启…</value>
+  </data>
+  <data name="TheApplicationWillRestartNow" xml:space="preserve">
+	<value>应用即将重启。</value>
+  </data>
+  <data name="SettingsSavedRestartingApp" xml:space="preserve">
+	<value>设置已保存，正在重启应用…</value>
+  </data>
+  <data name="ModsRefreshed" xml:space="preserve">
+	<value>Mod 已刷新</value>
+  </data>
+  <data name="UnableToStartElevator" xml:space="preserve">
+	<value>无法启动 Elevator</value>
+  </data>
+  <data name="ModsExported" xml:space="preserve">
+	<value>Mod 已导出</value>
+  </data>
+  <data name="ErrorExportingMods" xml:space="preserve">
+	<value>导出 Mod 时出错</value>
+  </data>
+  <data name="ErrorStartingUpdateProcess" xml:space="preserve">
+	<value>启动更新进程时出错</value>
+  </data>
+  <data name="CouldNotStartUpdateProcess" xml:space="preserve">
+	<value>无法启动更新进程</value>
+  </data>
+  <data name="EmptyFoldersDeleted" xml:space="preserve">
+	<value>空文件夹已删除</value>
+  </data>
+  <data name="FailedToKillProcess" xml:space="preserve">
+	<value>终止进程失败</value>
+  </data>
+  <data name="ProcessIsNotRunning" xml:space="preserve">
+	<value>进程未运行</value>
+  </data>
+  <data name="ProcessKilledSuccessfully" xml:space="preserve">
+	<value>进程已成功终止</value>
+  </data>
+  <data name="FailedToGetCommand" xml:space="preserve">
+	<value>获取命令失败</value>
+  </data>
+  <data name="CommandNotFound" xml:space="preserve">
+	<value>未找到命令</value>
+  </data>
+  <data name="FailedToDeleteCommand" xml:space="preserve">
+	<value>删除命令失败</value>
+  </data>
+  <data name="NoCategoriesWereSelectedToDisableMods" xml:space="preserve">
+	<value>未选择任何要禁用 Mod 的分类。</value>
+  </data>
+  <data name="ModsDisabled2" xml:space="preserve">
+	<value>Mod 已禁用</value>
+  </data>
+  <data name="ErrorsWhileDisablingMods" xml:space="preserve">
+	<value>禁用 Mod 时出现错误</value>
+  </data>
+  <data name="ElevatorIsNotRunning" xml:space="preserve">
+	<value>Elevator 未运行</value>
+  </data>
+  <data name="PleaseStartTheElevatorFirstInTheSettingsPage" xml:space="preserve">
+	<value>请先在设置页面启动 Elevator</value>
+  </data>
+  <data name="StartupSettingsSaved" xml:space="preserve">
+	<value>启动设置已保存</value>
+  </data>
+  <data name="JASMIsStillInAlpha" xml:space="preserve">
+	<value>JASM 仍处于 Alpha 阶段</value>
+  </data>
+  <data name="ThereWillBeBugsAndThingsWillMostLikelyBreakAnywayHopeYouEnjo" xml:space="preserve">
+	<value>可能存在 Bug 与功能异常。总之，希望你喜欢使用 Just Another Skin Manager！</value>
+  </data>
+  <data name="ErrorWhileSwitchingCharacterSkin" xml:space="preserve">
+	<value>切换角色皮肤时出错。</value>
+  </data>
+  <data name="ErrorWhileDisablingMods" xml:space="preserve">
+	<value>禁用 Mod 时出错</value>
+  </data>
+  <data name="CouldNotDisableAllMods" xml:space="preserve">
+	<value>无法禁用所有 Mod。</value>
+  </data>
+  <data name="ErrorDeletingMods" xml:space="preserve">
+	<value>删除 Mod 时出错</value>
+  </data>
+  <data name="DragAndDropOperationFailed" xml:space="preserve">
+	<value>拖放操作失败</value>
+  </data>
+  <data name="TheOperationFailedBecauseTheSelectedItemIsNotAValidModFileOr" xml:space="preserve">
+	<value>操作失败：所选项目不是有效的 Mod 文件或文件夹。</value>
+  </data>
+  <data name="TheOperationFailedBecauseTheSelectedItemIsNotAValidHttpsGame" xml:space="preserve">
+	<value>操作失败：所选项目不是有效的 https GameBanana Mod 链接。</value>
+  </data>
+  <data name="ErrorWhileAddingStorageItems" xml:space="preserve">
+	<value>添加项目时出错。</value>
+  </data>
+  <data name="FailedToStartProcess" xml:space="preserve">
+	<value>无法启动 {0}</value>
+  </data>
+  <data name="FailedToStartProcessUac" xml:space="preserve">
+	<value>无法启动 {0}，这可能是因为用户取消了 UAC（管理员）提示</value>
+  </data>
+  <data name="FailedToStartProcessRunAsAdmin" xml:space="preserve">
+	<value>无法启动 {0}，这可能是因为该 exe 的属性中启用了“以管理员身份运行”</value>
+  </data>
+  <data name="NewOrUpdatedModsAvailable" xml:space="preserve">
+	<value>有可用于 {0} 的新 Mod 或更新 Mod</value>
+  </data>
+  <data name="DuplicateModsDetectedBody" xml:space="preserve">
+	<value>在 {0} 的 Mod 文件夹中检测到重复的 Mod。&#x0a;</value>
+  </data>
+  <data name="DuplicateModRenamed" xml:space="preserve">
+	<value>Mod：“{0}”已重命名为“{1}”以避免冲突。&#x0a;</value>
+  </data>
+</root>

@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="GIMI_ModManager.WinUI.Views.Controls.LinkButton"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -11,7 +12,7 @@
 
     <UserControl.Resources>
         <MenuFlyout x:Key="Flyout">
-            <MenuFlyoutItem Click="MenuFlyoutItem_CopyLink" Text="Copy Link">
+            <MenuFlyoutItem Click="MenuFlyoutItem_CopyLink" Text="Copy Link" l:Uids.Uid="/LinkButton/CopyLink">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8C8;" />
                 </MenuFlyoutItem.Icon>

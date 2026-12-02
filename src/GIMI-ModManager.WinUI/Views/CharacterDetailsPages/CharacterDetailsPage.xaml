@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="GIMI_ModManager.WinUI.Views.CharacterDetailsPages.CharacterDetailsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:characterDetailsPages="using:GIMI_ModManager.WinUI.Views.CharacterDetailsPages"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls1="using:GIMI_ModManager.WinUI.Views.Controls"
@@ -39,7 +40,7 @@
                                 <TextBlock
                                     Margin="0,0,4,0"
                                     HorizontalAlignment="Left"
-                                    Text="Mods Selected:" />
+                                    Text="Mods Selected:" l:Uids.Uid="/CharacterDetailsPage/ModsSelected" />
                                 <TextBlock HorizontalAlignment="Left" Text="{x:Bind ViewModel.ContextMenuVM.SelectedModsCount, Mode=OneWay}" />
                             </StackPanel>
                             <Button
@@ -61,14 +62,14 @@
                             x:Name="MoveModsButton"
                             Margin="0,8,16,0"
                             Command="{x:Bind ViewModel.ContextMenuVM.MoveModsCommand}"
-                            Content="Move" />
+                            Content="Move" l:Uids.Uid="/CharacterDetailsPage/Move" />
                         <StackPanel>
-                            <TextBlock Text="Move Mods To Another Character: " />
+                            <TextBlock Text="Move Mods To Another Character: " l:Uids.Uid="/CharacterDetailsPage/MoveModsToAnotherCharacter" />
                             <AutoSuggestBox
                                 x:Name="MoveModSearchBox"
                                 IsEnabled="{x:Bind ViewModel.IsNotHardBusy, Mode=OneWay}"
                                 ItemsSource="{x:Bind ViewModel.ContextMenuVM.SuggestedModdableObjects, Mode=OneWay}"
-                                PlaceholderText="Search..."
+                                PlaceholderText="Search..." l:Uids.Uid="/CharacterDetailsPage/Search"
                                 QuerySubmitted="MoveModSearch_OnQuerySubmitted"
                                 TextChanged="MoveModSearch_OnTextChanged"
                                 Text="{x:Bind ViewModel.ContextMenuVM.MoveModsSearchText, Mode=TwoWay}">
@@ -92,7 +93,7 @@
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Top"
                             ExpandDirection="Down"
-                            Header="Move Mods to another Skin"
+                            Header="Move Mods to another Skin" l:Uids.Uid="/CharacterDetailsPage/MoveModsToAnotherSkin"
                             IsEnabled="{x:Bind ViewModel.ContextMenuVM.MultipleSkins, Mode=OneWay}"
                             IsExpanded="False">
                             <Expander.Content>
@@ -104,13 +105,13 @@
                                             <Button.Content>
                                                 <StackPanel Orientation="Horizontal">
                                                     <FontIcon Margin="0,0,4,0" Glyph="&#xE74E;" />
-                                                    <TextBlock Text="Override" />
+                                                    <TextBlock Text="Override" l:Uids.Uid="/CharacterDetailsPage/Override" />
                                                 </StackPanel>
                                             </Button.Content>
                                         </Button>
 
                                         <StackPanel Margin="4,0,0,0" Visibility="{x:Bind ViewModel.ContextMenuVM.ModHasCharacterSkinOverride, Mode=OneWay}">
-                                            <TextBlock Text="Override Skin Set To: " />
+                                            <TextBlock Text="Override Skin Set To: " l:Uids.Uid="/CharacterDetailsPage/OverrideSkinSetTo" />
                                             <TextBlock HorizontalAlignment="Center" Text="{x:Bind ViewModel.ContextMenuVM.ModCharacterSkinOverride.DisplayName, FallbackValue='', Mode=OneWay}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -140,7 +141,7 @@
                     Visibility="Visible">
                     <ProgressRing />
                     <TextBlock>
-                        <Run Text="Loading" />
+                        <Run Text="Loading" l:Uids.Uid="/CharacterDetailsPage/Loading" />
                         <Run Text="{x:Bind ViewModel.LoadingItemText, Mode=OneWay}" />
                         <Run Text="..." />
 
@@ -173,24 +174,24 @@
 
                         <StackPanel Orientation="Horizontal">
                             <MenuBar IsEnabled="{x:Bind ViewModel.IsNotHardBusy, Mode=OneWay}">
-                                <MenuBarItem Title="Mods">
+                                <MenuBarItem Title="Mods" l:Uids.Uid="/CharacterDetailsPage/Mods">
                                     <MenuBarItem.Items>
                                         <MenuFlyoutItem
                                             Command="{x:Bind ViewModel.AddModFolderCommand}"
                                             ToolTipService.ToolTip="Add a mod folder"
-                                            Text="Add Mod..." />
+                                            Text="Add Mod..." l:Uids.Uid="/CharacterDetailsPage/AddAModFolder" />
 
                                         <MenuFlyoutItem
                                             Command="{x:Bind ViewModel.AddModArchiveCommand}"
                                             ToolTipService.ToolTip="Add a mod inside a compressed archive"
-                                            Text="Add Archive...">
+                                            Text="Add Archive..." l:Uids.Uid="/CharacterDetailsPage/AddAModInsideACompressed">
                                             <MenuFlyoutItem.KeyboardAccelerators>
                                                 <KeyboardAccelerator Key="O" Modifiers="Control" />
                                             </MenuFlyoutItem.KeyboardAccelerators>
                                         </MenuFlyoutItem>
 
                                         <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Command="{x:Bind ViewModel.RefreshAllModsCommand}" Text="Refresh Mods">
+                                        <MenuFlyoutItem Command="{x:Bind ViewModel.RefreshAllModsCommand}" Text="Refresh Mods" l:Uids.Uid="/CharacterDetailsPage/RefreshMods">
                                             <MenuFlyoutItem.KeyboardAccelerators>
                                                 <KeyboardAccelerator Key="F5" />
                                             </MenuFlyoutItem.KeyboardAccelerators>
@@ -198,36 +199,36 @@
                                     </MenuBarItem.Items>
                                 </MenuBarItem>
 
-                                <MenuBarItem Title="Folders">
-                                    <MenuFlyoutItem Command="{x:Bind ViewModel.OpenGIMIRootFolderCommand}" Text="Open 3Dmigoto Root folder..." />
+                                <MenuBarItem Title="Folders" l:Uids.Uid="/CharacterDetailsPage/Folders">
+                                    <MenuFlyoutItem Command="{x:Bind ViewModel.OpenGIMIRootFolderCommand}" Text="Open 3Dmigoto Root folder..." l:Uids.Uid="/CharacterDetailsPage/Open3DmigotoRootFolder" />
                                     <MenuFlyoutSeparator />
-                                    <MenuFlyoutItem Command="{x:Bind ViewModel.OpenCharacterFolderCommand}" Text="Open Character's Mod folder..." />
+                                    <MenuFlyoutItem Command="{x:Bind ViewModel.OpenCharacterFolderCommand}" Text="Open Character's Mod folder..." l:Uids.Uid="/CharacterDetailsPage/OpenCharacterSModFolder" />
                                     <MenuFlyoutSeparator />
                                     <MenuFlyoutItem
                                         Command="{x:Bind ViewModel.OpenModFolderCommand}"
                                         IsEnabled="{x:Bind ViewModel.ModGridVM.IsSingleModSelected, Mode=OneWay}"
-                                        Text="Open Selected Mod folder..." />
+                                        Text="Open Selected Mod folder..." l:Uids.Uid="/CharacterDetailsPage/OpenSelectedModFolder" />
                                 </MenuBarItem>
 
-                                <MenuBarItem Title="View">
+                                <MenuBarItem Title="View" l:Uids.Uid="/CharacterDetailsPage/View">
                                     <ToggleMenuFlyoutItem
                                         Command="{x:Bind ViewModel.ToggleSingleSelectCommand}"
                                         IsChecked="{x:Bind ViewModel.IsSingleSelectEnabled, Mode=OneWay}"
                                         ToolTipService.ToolTip="Selecting this will only allow one mod to be enabled at a time."
-                                        Text="Single Select" />
+                                        Text="Single Select" l:Uids.Uid="/CharacterDetailsPage/SelectingThisWillOnlyAllowOne" />
                                     <ToggleMenuFlyoutItem
                                         Command="{x:Bind ViewModel.ToggleHideModFolderColumnCommand}"
                                         IsChecked="{x:Bind ViewModel.IsModFolderNameColumnVisible, Mode=OneWay}"
-                                        Text="Show 'Mod Folder Names' column" />
+                                        Text="Show 'Mod Folder Names' column" l:Uids.Uid="/CharacterDetailsPage/ShowModFolderNamesColumn" />
                                 </MenuBarItem>
 
                                 <MenuBarItem
-                                    Title="Mod Preferences"
+                                    Title="Mod Preferences" l:Uids.Uid="/CharacterDetailsPage/ModPreferences"
                                     IsEnabled="{x:Bind ViewModel.IsSingleModSelected, Mode=OneWay}"
                                     Visibility="Collapsed">
-                                    <ToggleMenuFlyoutItem ToolTipService.ToolTip="Reads 3Dmigoto mod preferences (d3dx_user.ini) for the selected mod and stores the settings in the Mod's .JASM_Config.json file" Text="Save preferences for selected mod" />
+                                    <ToggleMenuFlyoutItem ToolTipService.ToolTip="Reads 3Dmigoto mod preferences (d3dx_user.ini) for the selected mod and stores the settings in the Mod's .JASM_Config.json file" Text="Save preferences for selected mod" l:Uids.Uid="/CharacterDetailsPage/Reads3DmigotoModPreferencesD3dxUser" />
                                     <MenuFlyoutSeparator />
-                                    <ToggleMenuFlyoutItem ToolTipService.ToolTip="Reads the currently selected mod's preferences from .JASM_Config.json and writes them to d3dx_user.ini for 3Dmigoto to read" Text="Read preferences for selected mod" />
+                                    <ToggleMenuFlyoutItem ToolTipService.ToolTip="Reads the currently selected mod's preferences from .JASM_Config.json and writes them to d3dx_user.ini for 3Dmigoto to read" Text="Read preferences for selected mod" l:Uids.Uid="/CharacterDetailsPage/ReadsTheCurrentlySelectedModS" />
                                 </MenuBarItem>
                             </MenuBar>
 
@@ -268,7 +269,7 @@
                                 MinWidth="200"
                                 MaxWidth="500"
                                 IsEnabled="{x:Bind ViewModel.IsNotHardBusy, Mode=OneWay}"
-                                PlaceholderText="Search Mods..."
+                                PlaceholderText="Search Mods..." l:Uids.Uid="/CharacterDetailsPage/SearchMods"
                                 TextChanged="SearchModsTextBox_OnTextChanged"
                                 Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
 
@@ -287,7 +288,7 @@
                             x:Name="ViewToggleSwitch"
                             IsOn="False"
                             OffContent="Detailed View"
-                            OnContent="Gallery View"
+                            OnContent="Gallery View" l:Uids.Uid="/CharacterDetailsPage/DetailedView"
                             Toggled="ViewToggleSwitch_OnToggled" />
 
                         <Grid MinWidth="32">

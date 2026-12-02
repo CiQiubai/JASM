@@ -1,4 +1,4 @@
-using GIMI_ModManager.Core.Contracts.Services;
+﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Services.AppManagement;
@@ -15,6 +15,9 @@ namespace GIMI_ModManager.WinUI.Services;
 /// </summary>
 public partial class ModRandomizationService
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModRandomizationService> Logger { get; set; }
@@ -55,9 +58,9 @@ public partial class ModRandomizationService
     {
         var dialog = new ContentDialog
         {
-            Title = "Randomize Mods",
-            PrimaryButtonText = "Randomize",
-            CloseButtonText = "Cancel",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeMods", "Randomize Mods"),
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Randomize", "Randomize"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -66,12 +69,14 @@ public partial class ModRandomizationService
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = "Select the categories you want to randomize mods for:"
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/SelectCategoriesToRandomizeText",
+                "Select the categories you want to randomize mods for:")
         });
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = "Note: This will only randomize mod folders that are meant to only have one mod active. So 'Others __' folders will not be randomized. While only one mod wil be enabled per in game character skin",
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeModsNoteText",
+                "Note: This will only randomize mod folders that are meant to only have one mod active. So 'Others __' folders will not be randomized. While only one mod wil be enabled per in game character skin"),
             TextWrapping = TextWrapping.WrapWholeWords,
             Margin = new Thickness(0, 0, 0, 10)
         });
@@ -89,13 +94,14 @@ public partial class ModRandomizationService
         stackPanel.Children.Add(new CheckBox
         {
             Margin = new Thickness(0, 10, 0, 0),
-            Content = "Allow no mods as a result. This means it is possible for no mods to be enabled for a mod folder",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/AllowNoModsAsAResultThisMeansItIsPossibleForNoModsToBeEnable", "Allow no mods as a result. This means it is possible for no mods to be enabled for a mod folder"),
             IsChecked = false
         });
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = "I suggest creating a preset (or a backup) of your mods before randomizing if you have a lot of enabled mods",
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeModsPresetSuggestionText",
+                "I suggest creating a preset (or a backup) of your mods before randomizing if you have a lot of enabled mods"),
             TextWrapping = TextWrapping.WrapWholeWords,
             Margin = new Thickness(0, 10, 0, 0)
         });
@@ -123,7 +129,7 @@ public partial class ModRandomizationService
 
         if (selectedCategories.Count == 0)
         {
-            _notificationManager.ShowNotification("No categories selected", "No categories were selected to randomize.",
+            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesSelected", "No categories selected"), Localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesWereSelectedToRandomize", "No categories were selected to randomize."),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -193,7 +199,7 @@ public partial class ModRandomizationService
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to randomize mods");
-            _notificationManager.ShowNotification("Failed to randomize mods", e.Message, TimeSpan.FromSeconds(5));
+            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToRandomizeMods", "Failed to randomize mods"), e.Message, TimeSpan.FromSeconds(5));
             return;
         }
 
@@ -203,7 +209,7 @@ public partial class ModRandomizationService
             await Task.Run(() => _elevatorService.RefreshGenshinMods());
         }
 
-        _notificationManager.ShowNotification("Mods randomized",
+        _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsRandomized", "Mods randomized"),
             "Mods have been randomized for the categories: " +
             string.Join(", ", selectedCategories.Select(c => c.DisplayNamePlural)),
             TimeSpan.FromSeconds(5));

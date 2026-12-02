@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CleanModsFolder.Content" xml:space="preserve">
+	<value>Clean Mods folder</value>
+  </data>
+  <data name="Commands.Text" xml:space="preserve">
+	<value>Commands</value>
+  </data>
+  <data name="CommandsScriptsCanBeDefinedAnd.Description" xml:space="preserve">
+	<value>Commands (scripts) can be defined and then be run on specified mods</value>
+  </data>
+  <data name="CommandsScriptsCanBeDefinedAnd.Header" xml:space="preserve">
+	<value>Create Custom Commands</value>
+  </data>
+  <data name="CurrentSizeOfModCacheFor.Text" xml:space="preserve">
+	<value>Current Size of Mod Cache for</value>
+  </data>
+  <data name="DisableAllMods.Content" xml:space="preserve">
+	<value>Disable All Mods</value>
+  </data>
+  <data name="GB.Text" xml:space="preserve">
+	<value>GB</value>
+  </data>
+  <data name="IgnoreCurrentUpdate.Content" xml:space="preserve">
+	<value>Ignore Current Update?</value>
+  </data>
+  <data name="JASMWillExitAndTheUpdate.Text" xml:space="preserve">
+	<value>JASM will exit and the update will start. Do you want to continue?</value>
+  </data>
+  <data name="JustAnotherSkinManagerGameBanana.Content" xml:space="preserve">
+	<value>Just Another Skin Manager GameBanana</value>
+  </data>
+  <data name="JustAnotherSkinManagerGithub.Content" xml:space="preserve">
+	<value>Just Another Skin Manager Github</value>
+  </data>
+  <data name="KeepsTheJasmModFolderStructure.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Keeps the jasm mod folder structure. I.e. Characters/Diluc/SomeDilucSkinMod</value>
+  </data>
+  <data name="NewUpdateAvailableOnGitHub.Text" xml:space="preserve">
+	<value>New Update Available on GitHub:</value>
+  </data>
+  <data name="OpenCacheFolder.Text" xml:space="preserve">
+	<value>Open cache folder...</value>
+  </data>
+  <data name="RefreshMods.Content" xml:space="preserve">
+	<value>Refresh Mods</value>
+  </data>
+  <data name="RefreshMods.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Rescan the Mods folder and reload all mod metadata from disk. Does not move any folders.</value>
+  </data>
+  <data name="RememberWindowPosition.Content" xml:space="preserve">
+	<value>Remember window position</value>
+  </data>
+  <data name="RememberWindowPosition.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If checked then the main window position is saved when JASM exits</value>
+  </data>
+  <data name="RememberWindowSize.Content" xml:space="preserve">
+	<value>Remember window size</value>
+  </data>
+  <data name="RememberWindowSize.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If checked then the main window size is saved when JASM exits</value>
+  </data>
+  <data name="ReorganizeMods.Content" xml:space="preserve">
+	<value>Reorganize Mods</value>
+  </data>
+  <data name="Reset3DmigotoExePath.Content" xml:space="preserve">
+	<value>Reset 3Dmigoto Exe Path</value>
+  </data>
+  <data name="ResetGenshinExePath.Content" xml:space="preserve">
+	<value>Reset Genshin Exe Path</value>
+  </data>
+  <data name="SeeWhatSNewInThe.Text" xml:space="preserve">
+	<value>See what's new in the latest release</value>
+  </data>
+  <data name="SettingsAreSavedIndependentlyForEach.Text" xml:space="preserve">
+	<value>Settings are saved independently for each selected game.</value>
+  </data>
+  <data name="ThisIsRecursiveAndRemovesAll.ToolTipService.ToolTip" xml:space="preserve">
+	<value>This is recursive and removes all files AND folders starting with .JASM_</value>
+  </data>
+  <data name="TreatCharacterSkinsAsSeparateCharacters.Content" xml:space="preserve">
+	<value>Treat Character Skins as separate characters</value>
+  </data>
+  <data name="UpdateFolderPathS.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Update folder path(s)?</value>
+  </data>
+  <data name="UpdateJASMTo.Text" xml:space="preserve">
+	<value>Update JASM to </value>
+  </data>
+  <data name="WhenUsingJASMToDownloadMods.Text" xml:space="preserve">
+	<value>When using JASM to download mods, it automatically caches the archives or zip files. You can specify a maximum limit in gigabytes for the cache directory, and JASM will keep the cache size under the limit when starting up.</value>
+  </data>
+  <data name="WhetherToPrependOrRemoveThe.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Whether to prepend or remove the 'DISABLED_' prefix from the exported mods</value>
+  </data>
+  <data name="Window.Text" xml:space="preserve">
+	<value>Window</value>
+  </data>
+  <data name="YesUpdateJASM.Content" xml:space="preserve">
+	<value>Yes, Update JASM 😎</value>
+  </data>
+  <data name="UpdateFolderPathS.Content" xml:space="preserve">
+	<value>Update</value>
+  </data>
+</root>

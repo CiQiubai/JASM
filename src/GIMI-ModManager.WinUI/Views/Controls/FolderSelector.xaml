@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="GIMI_ModManager.WinUI.Views.Controls.FolderSelector"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -44,7 +45,7 @@
                 Margin="5,0,0,0"
                 VerticalAlignment="Center"
                 Command="{x:Bind BrowseCommand}"
-                Content="Browse" />
+                Content="Browse" l:Uids.Uid="/FolderSelector/Browse" />
         </Grid>
 
         <Grid

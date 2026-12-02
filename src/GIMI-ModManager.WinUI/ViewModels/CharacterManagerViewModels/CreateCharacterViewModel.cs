@@ -27,6 +27,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 /// </summary>
 public partial class CreateCharacterViewModel : ObservableObject
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>皮肤（模组）管理服务，用于为新角色启用模组列表。</summary>
     [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
@@ -152,7 +155,7 @@ public partial class CreateCharacterViewModel : ObservableObject
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to create character");
-            NotificationManager.ShowNotification("Failed to create character", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToCreateCharacter", "Failed to create character"), e.Message, null);
             return;
         }
 
@@ -164,13 +167,13 @@ public partial class CreateCharacterViewModel : ObservableObject
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to enable mod list for character");
-            NotificationManager.ShowNotification("Character created, but failed to enable mod list for character", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CharacterCreatedButFailedToEnableModListForCharacter", "Character created, but failed to enable mod list for character"), e.Message, null);
             return;
         }
 
         IsFinished = true;
         NavigationService.NavigateTo(typeof(CharacterManagerViewModel).FullName!, character.InternalName);
-        NotificationManager.ShowNotification("Character created", $"Character '{character.DisplayName}' was created successfully", null);
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CharacterCreated", "Character created"), $"Character '{character.DisplayName}' was created successfully", null);
     }
 
     #region ImageCommands
@@ -185,12 +188,12 @@ public partial class CreateCharacterViewModel : ObservableObject
             if (image is not null)
                 Form.Image.Value = image;
             else
-                NotificationManager.ShowNotification("Failed to paste image", "No image found in clipboard", null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToPasteImage", "Failed to paste image"), Localizer.GetLocalizedStringOrDefault("/Notifications/NoImageFoundInClipboard", "No image found in clipboard"), null);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to paste image");
-            NotificationManager.ShowNotification("Failed to paste image", ex.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToPasteImage", "Failed to paste image"), ex.Message, null);
         }
     }
 
@@ -263,7 +266,7 @@ public partial class CreateCharacterViewModel : ObservableObject
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to create json export");
-            NotificationManager.ShowNotification("Failed to create json export", e.Message, null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToCreateJsonExport", "Failed to create json export"), e.Message, null);
             return;
         }
 
@@ -295,10 +298,10 @@ public partial class CreateCharacterViewModel : ObservableObject
 
         var characterModelDialog = new ContentDialog
         {
-            Title = "Character Model Json Export",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/CharacterModelJsonExport", "Character Model Json Export"),
             Content = contentWrapper,
-            PrimaryButtonText = "Copy to clipboard and Close",
-            CloseButtonText = "Close",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/CopyToClipboardAndClose", "Copy to clipboard and Close"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Close", "Close"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot,
             Resources =
@@ -318,7 +321,7 @@ public partial class CreateCharacterViewModel : ObservableObject
         package.SetText(json);
         Clipboard.SetContent(package);
 
-        NotificationManager.ShowNotification("Character json copied to clipboard", "", null);
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CharacterJsonCopiedToClipboard", "Character json copied to clipboard"), "", null);
 
         // 没有有效图片时，无需再打开临时图片目录
         if (createCharacterRequest.Image is null || !File.Exists(createCharacterRequest.Image.LocalPath))

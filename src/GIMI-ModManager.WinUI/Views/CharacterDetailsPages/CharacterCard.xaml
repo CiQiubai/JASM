@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="GIMI_ModManager.WinUI.Views.CharacterDetailsPages.CharacterCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:GIMI_ModManager.WinUI.Views.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views.CharacterDetailsPages"
@@ -49,7 +50,7 @@
                     <Button
                         HorizontalAlignment="Center"
                         Command="{x:Bind ViewModel.GoToModsOverviewCommand}"
-                        ToolTipService.ToolTip="Go to character in Mods Overview">
+                        ToolTipService.ToolTip="Go to character in Mods Overview" l:Uids.Uid="/CharacterCard/GoToCharacterInModsOverview">
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEA37;" />
                     </Button>
 
@@ -57,7 +58,7 @@
                     <Button
                         HorizontalAlignment="Right"
                         Command="{x:Bind ViewModel.GoToCharacterEditScreenCommand}"
-                        ToolTipService.ToolTip="Edit Character">
+                        ToolTipService.ToolTip="Edit Character" l:Uids.Uid="/CharacterCard/EditCharacter">
                         <FontIcon Glyph="&#xE70F;" />
                     </Button>
                 </StackPanel>
@@ -102,7 +103,7 @@
                     Margin="0,0,4,0"
                     VerticalAlignment="Center"
                     Style="{ThemeResource BodyTextStyle}"
-                    Text="Tracked Mods:" />
+                    Text="Tracked Mods:" l:Uids.Uid="/CharacterCard/TrackedMods" />
                 <TextBlock Style="{ThemeResource BodyTextStyle}" Text="{x:Bind ViewModel.TrackedModsCount, Mode=OneWay}" />
             </StackPanel>
 
@@ -115,7 +116,7 @@
                 <TextBlock
                     Padding="0,0,0,16"
                     HorizontalAlignment="Center"
-                    Text="Selected In-Game Skin:" />
+                    Text="Selected In-Game Skin:" l:Uids.Uid="/CharacterCard/SelectedInGameSkin" />
                 <TextBlock
                     HorizontalAlignment="Center"
                     FontFamily="{StaticResource GenshinFont}"
@@ -125,7 +126,7 @@
                 <Button
                     Margin="0,16,0,0"
                     HorizontalAlignment="Center"
-                    Content="Select Skin"
+                    Content="Select Skin" l:Uids.Uid="/CharacterCard/SelectSkin"
                     Flyout="{StaticResource SelectInGameSkin}"
                     IsEnabled="{x:Bind ViewModel.CanChangeInGameSkins, Mode=OneWay}">
 
@@ -140,7 +141,7 @@
         </StackPanel>
 
         <StackPanel Grid.Row="2" Margin="0,0,0,8">
-            <Button HorizontalAlignment="Center" Command="{x:Bind ViewModel.DisableAllModsCommand}">Disable All Mods</Button>
+            <Button HorizontalAlignment="Center" Command="{x:Bind ViewModel.DisableAllModsCommand}" l:Uids.Uid="/CharacterCard/DisableAllMods">Disable All Mods</Button>
         </StackPanel>
     </Grid>
 </UserControl>

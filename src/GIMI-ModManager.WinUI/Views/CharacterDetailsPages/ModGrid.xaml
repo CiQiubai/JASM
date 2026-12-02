@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="GIMI_ModManager.WinUI.Views.CharacterDetailsPages.ModGrid"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:CommunityToolkit.WinUI.UI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views.CharacterDetailsPages"
@@ -42,10 +43,10 @@
                     </Grid>
 
                     <StackPanel Grid.Row="1">
-                        <Button>Move Mod...</Button>
-                        <Button>Mod Details...</Button>
-                        <Button>Presets...</Button>
-                        <Button>Commands...</Button>
+                        <Button l:Uids.Uid="/ModGrid/MoveMod">Move Mod...</Button>
+                        <Button l:Uids.Uid="/ModGrid/ModDetails">Mod Details...</Button>
+                        <Button l:Uids.Uid="/ModGrid/Presets">Presets...</Button>
+                        <Button l:Uids.Uid="/ModGrid/Commands">Commands...</Button>
                     </StackPanel>
 
                 </Grid>
@@ -84,7 +85,7 @@
                     CanUserResize="False"
                     CanUserSort="True"
                     ClipboardContentBinding="{Binding IsEnabled, Mode=OneWay}"
-                    Header="Enabled"
+                    Header="Enabled" l:Uids.Uid="/ModGrid/Enabled"
                     Tag="IsEnabled">
 
                     <controls:DataGridTemplateColumn.CellTemplate>
@@ -151,7 +152,7 @@
                     Width="SizeToCells"
                     Binding="{Binding DisplayName, Mode=OneWay}"
                     CanUserSort="True"
-                    Header="Mod Name"
+                    Header="Mod Name" l:Uids.Uid="/ModGrid/ModName"
                     IsReadOnly="True"
                     Tag="DisplayName" />
 
@@ -159,7 +160,7 @@
                     Width="SizeToCells"
                     Binding="{Binding FolderName, Mode=OneWay}"
                     CanUserSort="True"
-                    Header="Mod Folder Name"
+                    Header="Mod Folder Name" l:Uids.Uid="/ModGrid/ModFolderName"
                     IsReadOnly="True"
                     Tag="FolderName"
                     Visibility="{x:Bind ViewModel.IsModFolderNameColumnVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
@@ -168,14 +169,14 @@
                     Width="SizeToCells"
                     Binding="{Binding Author, Mode=OneWay}"
                     CanUserSort="True"
-                    Header="Author"
+                    Header="Author" l:Uids.Uid="/ModGrid/Author"
                     Tag="Author" />
 
                 <controls:DataGridTemplateColumn
                     Width="SizeToCells"
                     CanUserSort="True"
                     ClipboardContentBinding="{Binding DateAddedFormated, Mode=OneTime}"
-                    Header="Added"
+                    Header="Added" l:Uids.Uid="/ModGrid/Added"
                     IsReadOnly="True"
                     Tag="DateAdded">
                     <controls:DataGridTemplateColumn.CellTemplate>
@@ -197,7 +198,7 @@
                     Width="SizeToCells"
                     Binding="{Binding InPresets, Mode=OneWay}"
                     CanUserSort="True"
-                    Header="Presets"
+                    Header="Presets" l:Uids.Uid="/ModGrid/Presets"
                     IsReadOnly="True"
                     Tag="Presets" />
 
@@ -206,7 +207,7 @@
                     Width="SizeToCells"
                     Binding="{Binding Description, Mode=OneWay}"
                     CanUserSort="False"
-                    Header="Notes"
+                    Header="Notes" l:Uids.Uid="/ModGrid/Notes"
                     IsReadOnly="False"
                     Tag="Description" />
 

@@ -15,6 +15,9 @@ namespace GIMI_ModManager.WinUI.Views;
 /// </summary>
 public sealed partial class PresetPage : Page
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 由依赖注入容器提供的预设视图模型。
     /// </summary>
@@ -80,8 +83,8 @@ public sealed partial class PresetPage : Page
     {
         var dialog = new ContentDialog
         {
-            Title = "How presets work",
-            CloseButtonText = "Close",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/HowPresetsWork", "How presets work"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Close", "Close"),
             DefaultButton = ContentDialogButton.Close,
             Content = new StackPanel
             {

@@ -10,6 +10,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 /// </summary>
 public sealed partial class EditCharacterForm : Form
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 初始化编辑角色表单。
     /// </summary>
@@ -34,7 +37,7 @@ public sealed partial class EditCharacterForm : Form
 
         DisplayName.ValidationRules.AddDisplayNameValidators(allModdableObjects);
         DisplayName.ValidationRules.Add(context =>
-            context.Value.Trim().IsNullOrEmpty() ? new ValidationResult { Message = "Display name cannot be empty" } : null);
+            context.Value.Trim().IsNullOrEmpty() ? new ValidationResult { Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/DisplayNameCannotBeEmpty", "Display name cannot be empty") } : null);
         DisplayName.ReInitializeInput(character.DisplayName);
 
         Image.ValidationRules.AddImageValidators();

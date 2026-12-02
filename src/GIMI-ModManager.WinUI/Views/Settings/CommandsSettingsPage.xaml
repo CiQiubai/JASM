@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="GIMI_ModManager.WinUI.Views.Settings.CommandsSettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views.Settings"
@@ -20,19 +21,19 @@
             Margin="8,0,8,0"
             HorizontalAlignment="Stretch"
             Spacing="4">
-            <TextBlock Style="{StaticResource PageTitleStyle}" Text="Command Settings " />
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="Command Settings " l:Uids.Uid="/CommandsSettingsPage/CommandSettings" />
 
 
             <controls:SettingsCard
                 Description="Here you can define custom commands that JASM can run for you. Currently, commands that contain {{TargetPath}} can only be run from the Mods Overview page"
-                Header="Create new command"
+                Header="Create new command" l:Uids.Uid="/CommandsSettingsPage/CreateNewCommand"
                 HeaderIcon="{winUi:FontIcon Glyph=&#xE70F;}">
-                <Button Command="{x:Bind ViewModel.OpenCreateCommandCommand}" Content="Create New Command" />
+                <Button Command="{x:Bind ViewModel.OpenCreateCommandCommand}" Content="Create New Command" l:Uids.Uid="/CommandsSettingsPage/CreateNewCommand_2" />
             </controls:SettingsCard>
 
             <controls:SettingsExpander
                 Description="Here you can view and delete created command definitions"
-                Header="Command Definitions"
+                Header="Command Definitions" l:Uids.Uid="/CommandsSettingsPage/HereYouCanViewAndDelete"
                 HeaderIcon="{winUi:FontIcon Glyph=&#xE74E;}"
                 IsExpanded="True">
                 <controls:SettingsExpander.Items>
@@ -70,7 +71,7 @@
                                                     IsTextSelectionEnabled="True"
                                                     TextTrimming="CharacterEllipsis"
                                                     ToolTipService.ToolTip="{x:Bind CommandDisplayName}">
-                                                    <Run Text="Display Name:" />
+                                                    <Run Text="Display Name:" l:Uids.Uid="/CommandsSettingsPage/DisplayName" />
                                                     <Run Text="{x:Bind CommandDisplayName}" />
                                                 </TextBlock>
 
@@ -79,7 +80,7 @@
                                                     IsTextSelectionEnabled="True"
                                                     TextTrimming="CharacterEllipsis"
                                                     ToolTipService.ToolTip="{x:Bind Id}">
-                                                    <Run Text="Command Definition Id:" />
+                                                    <Run Text="Command Definition Id:" l:Uids.Uid="/CommandsSettingsPage/CommandDefinitionId" />
                                                     <Run Text="{x:Bind Id}" />
                                                 </TextBlock>
                                             </StackPanel>
@@ -91,17 +92,17 @@
                                                 Spacing="8">
                                                 <Button
                                                     VerticalAlignment="Center"
-                                                    Content="Run"
+                                                    Content="Run" l:Uids.Uid="/CommandsSettingsPage/Run"
                                                     IsEnabled="{x:Bind HasNoTargetPathVariable, Mode=OneWay}">
                                                     <Button.Flyout>
                                                         <Flyout>
                                                             <StackPanel>
-                                                                <TextBlock Text="Are you sure you want to run this command?" />
+                                                                <TextBlock Text="Are you sure you want to run this command?" l:Uids.Uid="/CommandsSettingsPage/AreYouSureYouWantTo" />
                                                                 <Button
                                                                     HorizontalAlignment="Center"
                                                                     Command="{x:Bind RunCommand}"
                                                                     CommandParameter="{x:Bind}"
-                                                                    Content="Run"
+                                                                    Content="Run" l:Uids.Uid="/CommandsSettingsPage/Run"
                                                                     Style="{ThemeResource AccentButtonStyle}" />
                                                             </StackPanel>
                                                         </Flyout>
@@ -112,21 +113,21 @@
                                                     VerticalAlignment="Center"
                                                     Command="{x:Bind EditCommand}"
                                                     CommandParameter="{x:Bind}"
-                                                    Content="Edit" />
+                                                    Content="Edit" l:Uids.Uid="/CommandsSettingsPage/Edit" />
 
                                                 <Button
                                                     VerticalAlignment="Center"
-                                                    Content="Delete"
+                                                    Content="Delete" l:Uids.Uid="/CommandsSettingsPage/Delete"
                                                     IsEnabled="{x:Bind CanDelete, Mode=OneWay}">
                                                     <Button.Flyout>
                                                         <Flyout x:Name="DeleteFlyout">
                                                             <StackPanel>
-                                                                <TextBlock Text="Are you sure you want to delete this command?" />
+                                                                <TextBlock Text="Are you sure you want to delete this command?" l:Uids.Uid="/CommandsSettingsPage/AreYouSureYouWantTo_2" />
                                                                 <Button
                                                                     HorizontalAlignment="Center"
                                                                     Command="{x:Bind DeleteCommand}"
                                                                     CommandParameter="{x:Bind}"
-                                                                    Content="Delete" />
+                                                                    Content="Delete" l:Uids.Uid="/CommandsSettingsPage/Delete" />
                                                             </StackPanel>
                                                         </Flyout>
                                                     </Button.Flyout>
@@ -139,21 +140,21 @@
                                                 IsTextSelectionEnabled="True"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTipService.ToolTip="{x:Bind Executable}">
-                                                <Run Text="Executable: " />
+                                                <Run Text="Executable: " l:Uids.Uid="/CommandsSettingsPage/Executable" />
                                                 <Run Text="{x:Bind Executable}" />
                                             </TextBlock>
                                             <TextBlock
                                                 IsTextSelectionEnabled="True"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTipService.ToolTip="{x:Bind WorkingDirectory}">
-                                                <Run Text="Working Directory: " />
+                                                <Run Text="Working Directory: " l:Uids.Uid="/CommandsSettingsPage/WorkingDirectory" />
                                                 <Run Text="{x:Bind WorkingDirectory}" />
                                             </TextBlock>
                                             <TextBlock
                                                 IsTextSelectionEnabled="True"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTipService.ToolTip="{x:Bind Arguments}">
-                                                <Run Text="Arguments: " />
+                                                <Run Text="Arguments: " l:Uids.Uid="/CommandsSettingsPage/Arguments" />
                                                 <Run Text="{x:Bind Arguments}" />
                                             </TextBlock>
 
@@ -180,7 +181,7 @@
 
             <controls:SettingsExpander
                 Description="Commands started from JASM for the current running instance"
-                Header="Currently Running Commands"
+                Header="Currently Running Commands" l:Uids.Uid="/CommandsSettingsPage/CommandsStartedFromJASMForThe"
                 HeaderIcon="{winUi:FontIcon Glyph=&#xE768;}"
                 IsExpanded="True">
 
@@ -209,7 +210,7 @@
                                                 IsTextSelectionEnabled="True"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTipService.ToolTip="{x:Bind CommandDisplayName}">
-                                                <Run Text="Display Name: " />
+                                                <Run Text="Display Name: " l:Uids.Uid="/CommandsSettingsPage/DisplayName_2" />
                                                 <Run Text="{x:Bind CommandDisplayName}" />
                                             </TextBlock>
 
@@ -217,7 +218,7 @@
                                                 IsTextSelectionEnabled="True"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTipService.ToolTip="{x:Bind FullCommand}">
-                                                <Run Text="Full Command: " />
+                                                <Run Text="Full Command: " l:Uids.Uid="/CommandsSettingsPage/FullCommand" />
                                                 <Run Text="{x:Bind FullCommand}" />
                                             </TextBlock>
 
@@ -226,7 +227,7 @@
                                                 IsTextSelectionEnabled="True"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTipService.ToolTip="{x:Bind Id}">
-                                                <Run Text="Command Definition Id: " />
+                                                <Run Text="Command Definition Id: " l:Uids.Uid="/CommandsSettingsPage/CommandDefinitionId_2" />
                                                 <Run Text="{x:Bind Id}" />
                                             </TextBlock>
                                         </StackPanel>
@@ -237,7 +238,7 @@
                                             VerticalAlignment="Center"
                                             Command="{x:Bind KillCommand}"
                                             CommandParameter="{x:Bind}"
-                                            Content="Kill" />
+                                            Content="Kill" l:Uids.Uid="/CommandsSettingsPage/Kill" />
 
                                     </Grid>
                                 </DataTemplate>

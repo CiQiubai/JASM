@@ -46,7 +46,7 @@
                         <StackPanel
                             Grid.Row="1"
                             Orientation="Horizontal"
-                            ToolTipService.ToolTip="Keeps the jasm mod folder structure. I.e. Characters/Diluc/SomeDilucSkinMod">
+                            ToolTipService.ToolTip="Keeps the jasm mod folder structure. I.e. Characters/Diluc/SomeDilucSkinMod" l:Uids.Uid="/SettingsPage/KeepsTheJasmModFolderStructure">
                             <CheckBox IsChecked="{x:Bind KeepFolderStructure, Mode=TwoWay}" />
                             <TextBlock
                                 IsTextSelectionEnabled="True"
@@ -57,7 +57,7 @@
                         <StackPanel
                             Grid.Row="2"
                             Orientation="Horizontal"
-                            ToolTipService.ToolTip="This is recursive and removes all files AND folders starting with .JASM_">
+                            ToolTipService.ToolTip="This is recursive and removes all files AND folders starting with .JASM_" l:Uids.Uid="/SettingsPage/ThisIsRecursiveAndRemovesAll">
                             <CheckBox IsChecked="{x:Bind RemoveJasmSettings, Mode=TwoWay}" />
                             <TextBlock
                                 IsTextSelectionEnabled="True"
@@ -68,7 +68,7 @@
                         <StackPanel
                             Grid.Row="3"
                             Orientation="Horizontal"
-                            ToolTipService.ToolTip="Whether to prepend or remove the 'DISABLED_' prefix from the exported mods">
+                            ToolTipService.ToolTip="Whether to prepend or remove the 'DISABLED_' prefix from the exported mods" l:Uids.Uid="/SettingsPage/WhetherToPrependOrRemoveThe">
                             <ComboBox ItemsSource="{x:Bind SetModStatuses, Mode=TwoWay}" SelectedItem="{x:Bind SetModStatus, Mode=TwoWay}" />
                             <TextBlock
                                 VerticalAlignment="Center"
@@ -133,19 +133,19 @@
                     </StackPanel>
 
                     <StackPanel Margin="0,8,0,0">
-                        <TextBlock Text="Window" />
+                        <TextBlock Text="Window" l:Uids.Uid="/SettingsPage/Window" />
                         <CheckBox
                             Command="{x:Bind ViewModel.WindowSizePositionToggleCommand}"
                             CommandParameter="size"
                             Content="Remember window size"
                             IsChecked="{x:Bind ViewModel.PersistWindowSize, Mode=OneWay}"
-                            ToolTipService.ToolTip="If checked then the main window size is saved when JASM exits" />
+                            ToolTipService.ToolTip="If checked then the main window size is saved when JASM exits" l:Uids.Uid="/SettingsPage/RememberWindowSize" />
                         <CheckBox
                             Command="{x:Bind ViewModel.WindowSizePositionToggleCommand}"
                             CommandParameter="position"
                             Content="Remember window position"
                             IsChecked="{x:Bind ViewModel.PersistWindowPosition, Mode=OneWay}"
-                            ToolTipService.ToolTip="If checked then the main window position is saved when JASM exits" />
+                            ToolTipService.ToolTip="If checked then the main window position is saved when JASM exits" l:Uids.Uid="/SettingsPage/RememberWindowPosition" />
                     </StackPanel>
 
 
@@ -186,7 +186,7 @@
                     <TextBlock
                         Margin="0,0,0,8"
                         IsTextSelectionEnabled="True"
-                        Text="Settings are saved independently for each selected game." />
+                        Text="Settings are saved independently for each selected game." l:Uids.Uid="/SettingsPage/SettingsAreSavedIndependentlyForEach" />
 
                     <ComboBox
                         x:Name="GameSelectorComboBox"
@@ -267,11 +267,11 @@
 
                 </StackPanel>
 
-                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Commands" />
+                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="Commands" l:Uids.Uid="/SettingsPage/Commands" />
                 <controls1:SettingsCard
                     Command="{x:Bind ViewModel.NavigateToCommandsSettingsCommand}"
                     Description="Commands (scripts) can be defined and then be run on specified mods"
-                    Header="Create Custom Commands"
+                    Header="Create Custom Commands" l:Uids.Uid="/SettingsPage/CommandsScriptsCanBeDefinedAnd"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE716;}"
                     IsClickEnabled="True" />
 
@@ -301,39 +301,39 @@
                         l:Uids.Uid="/Settings/ModsFolderSelector" />
 
                     <StackPanel Orientation="Horizontal">
-                        <Button Command="{x:Bind ViewModel.SaveSettingsCommand}" ToolTipService.ToolTip="Update folder path(s)?">Update</Button>
+                        <Button Command="{x:Bind ViewModel.SaveSettingsCommand}" ToolTipService.ToolTip="Update folder path(s)?" l:Uids.Uid="/SettingsPage/UpdateFolderPathS">Update</Button>
                         <Button
                             Margin="40,0,0,0"
                             Command="{x:Bind ViewModel.ReorganizeModsCommand}"
-                            Content="Reorganize Mods" />
+                            Content="Reorganize Mods" l:Uids.Uid="/SettingsPage/ReorganizeMods" />
                         <Button
                             Margin="40,0,0,0"
                             Command="{x:Bind ViewModel.RefreshModsCommand}"
                             Content="Refresh Mods"
-                            ToolTipService.ToolTip="Rescan the Mods folder and reload all mod metadata from disk. Does not move any folders." />
+                            ToolTipService.ToolTip="Rescan the Mods folder and reload all mod metadata from disk. Does not move any folders." l:Uids.Uid="/SettingsPage/RefreshMods" />
                         <Button
                             Margin="40,0,0,0"
                             Command="{x:Bind ViewModel.ShowCleanModsFolderDialogCommand}"
-                            Content="Clean Mods folder" />
+                            Content="Clean Mods folder" l:Uids.Uid="/SettingsPage/CleanModsFolder" />
 
                         <Button
                             Margin="40,0,0,0"
                             Command="{x:Bind ViewModel.ShowDisableAllModsDialogCommand}"
-                            Content="Disable All Mods" />
+                            Content="Disable All Mods" l:Uids.Uid="/SettingsPage/DisableAllMods" />
                     </StackPanel>
 
                     <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
                         <Button
                             Margin="0,0,8,0"
                             Command="{x:Bind ViewModel.Reset3DmigotoPathCommand}"
-                            Content="Reset 3Dmigoto Exe Path">
+                            Content="Reset 3Dmigoto Exe Path" l:Uids.Uid="/SettingsPage/Reset3DmigotoExePath">
                             <ToolTipService.ToolTip>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock TextWrapping="WrapWholeWords" Text="{x:Bind ViewModel.ThreeDMigtoProcessManager.ProcessPath, Mode=OneWay}" />
                                 </StackPanel>
                             </ToolTipService.ToolTip>
                         </Button>
-                        <Button Command="{x:Bind ViewModel.ResetGenshinExePathCommand}" Content="Reset Genshin Exe Path">
+                        <Button Command="{x:Bind ViewModel.ResetGenshinExePathCommand}" Content="Reset Genshin Exe Path" l:Uids.Uid="/SettingsPage/ResetGenshinExePath">
                             <ToolTipService.ToolTip>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock TextWrapping="WrapWholeWords" Text="{x:Bind ViewModel.GenshinProcessManager.ProcessPath, Mode=OneWay}" />
@@ -346,7 +346,7 @@
                     <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
                         <CheckBox
                             Command="{x:Bind ViewModel.ToggleCharacterSkinsAsCharactersCommand}"
-                            Content="Treat Character Skins as separate characters"
+                            Content="Treat Character Skins as separate characters" l:Uids.Uid="/SettingsPage/TreatCharacterSkinsAsSeparateCharacters"
                             IsChecked="{x:Bind ViewModel.CharacterAsSkinsCheckbox, Mode=TwoWay}" />
                     </StackPanel>
 
@@ -356,7 +356,7 @@
                             HorizontalAlignment="Left"
                             IsTextSelectionEnabled="True"
                             TextWrapping="WrapWholeWords"
-                            Text="When using JASM to download mods, it automatically caches the archives or zip files. You can specify a maximum limit in gigabytes for the cache directory, and JASM will keep the cache size under the limit when starting up." />
+                            Text="When using JASM to download mods, it automatically caches the archives or zip files. You can specify a maximum limit in gigabytes for the cache directory, and JASM will keep the cache size under the limit when starting up." l:Uids.Uid="/SettingsPage/WhenUsingJASMToDownloadMods" />
 
                         <StackPanel Orientation="Horizontal" Spacing="16">
 
@@ -366,7 +366,7 @@
                                 ValueChanged="LocalCacheSlider_OnValueChanged"
                                 Value="{x:Bind ViewModel.MaxCacheLimit, Mode=OneWay}" />
                             <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.MaxCacheSizeString, Mode=OneWay}" />
-                            <controls:LinkButton Link="{x:Bind ViewModel.ArchiveCacheFolderPath}" Text="Open cache folder..." />
+                            <controls:LinkButton Link="{x:Bind ViewModel.ArchiveCacheFolderPath}" Text="Open cache folder..." l:Uids.Uid="/SettingsPage/OpenCacheFolder" />
 
                         </StackPanel>
 
@@ -374,11 +374,11 @@
 
 
                     <TextBlock IsTextSelectionEnabled="True">
-                        <Run Text="Current Size of Mod Cache for" />
+                        <Run Text="Current Size of Mod Cache for" l:Uids.Uid="/SettingsPage/CurrentSizeOfModCacheFor" />
                         <Run Text="{x:Bind ViewModel.SelectedGame, Mode=OneWay}" />
                         <Run Text=":" />
                         <Run Text="{x:Bind ViewModel.ModCacheSizeGB, Mode=OneWay}" />
-                        <Run Text="GB" />
+                        <Run Text="GB" l:Uids.Uid="/SettingsPage/GB" />
 
                     </TextBlock>
 
@@ -432,21 +432,21 @@
                         l:Uids.Uid="Settings_AboutDescription" />
                     <HyperlinkButton
                         Margin="{StaticResource SettingsPageHyperlinkButtonMargin}"
-                        Content="Just Another Skin Manager Github"
+                        Content="Just Another Skin Manager Github" l:Uids.Uid="/SettingsPage/JustAnotherSkinManagerGithub"
                         NavigateUri="https://github.com/Jorixon/JASM" />
                     <HyperlinkButton
                         Margin="{StaticResource SettingsPageHyperlinkButtonMargin}"
-                        Content="Just Another Skin Manager GameBanana"
+                        Content="Just Another Skin Manager GameBanana" l:Uids.Uid="/SettingsPage/JustAnotherSkinManagerGameBanana"
                         NavigateUri="https://gamebanana.com/tools/14574" />
 
                     <StackPanel Orientation="Horizontal" Visibility="{x:Bind ViewModel.ShowNewVersionAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibleConverter}}">
-                        <TextBlock VerticalAlignment="Center" Text="New Update Available on GitHub:" />
+                        <TextBlock VerticalAlignment="Center" Text="New Update Available on GitHub:" l:Uids.Uid="/SettingsPage/NewUpdateAvailableOnGitHub" />
                         <TextBlock
                             Margin="8,0"
                             VerticalAlignment="Center"
                             Text="{x:Bind ViewModel.LatestVersion, Mode=OneWay}" />
 
-                        <controls:LinkButton Link="https://github.com/Jorixon/JASM/releases/latest" Text="See what's new in the latest release" />
+                        <controls:LinkButton Link="https://github.com/Jorixon/JASM/releases/latest" Text="See what's new in the latest release" l:Uids.Uid="/SettingsPage/SeeWhatSNewInThe" />
 
                     </StackPanel>
 
@@ -460,14 +460,14 @@
                             <Button.Flyout>
                                 <Flyout ShouldConstrainToRootBounds="False">
                                     <StackPanel>
-                                        <TextBlock TextWrapping="WrapWholeWords" Text="JASM will exit and the update will start. Do you want to continue?" />
-                                        <Button Command="{x:Bind ViewModel.UpdateJasmCommand}" Content="Yes, Update JASM 😎" />
+                                        <TextBlock TextWrapping="WrapWholeWords" Text="JASM will exit and the update will start. Do you want to continue?" l:Uids.Uid="/SettingsPage/JASMWillExitAndTheUpdate" />
+                                        <Button Command="{x:Bind ViewModel.UpdateJasmCommand}" Content="Yes, Update JASM 😎" l:Uids.Uid="/SettingsPage/YesUpdateJASM" />
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
                             <Button.Content>
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock VerticalAlignment="Center" Text="Update JASM to " />
+                                    <TextBlock VerticalAlignment="Center" Text="Update JASM to " l:Uids.Uid="/SettingsPage/UpdateJASMTo" />
                                     <TextBlock
                                         Margin="4,0"
                                         VerticalAlignment="Center"
@@ -480,7 +480,7 @@
                         <Button
                             VerticalAlignment="Center"
                             Command="{x:Bind ViewModel.IgnoreNewVersionCommand}"
-                            Content="Ignore Current Update?"
+                            Content="Ignore Current Update?" l:Uids.Uid="/SettingsPage/IgnoreCurrentUpdate"
                             Visibility="{x:Bind ViewModel.ShowNewVersionAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibleConverter}}" />
                     </StackPanel>
                 </StackPanel>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Added.Text" xml:space="preserve">
+	<value>添加时间：</value>
+  </data>
+  <data name="AdjustDesiredWidth.Text" xml:space="preserve">
+	<value>调整目标宽度：</value>
+  </data>
+  <data name="AdjustHeight.Text" xml:space="preserve">
+	<value>调整高度：</value>
+  </data>
+  <data name="Author.Text" xml:space="preserve">
+	<value>作者：</value>
+  </data>
+  <data name="DateAdded.Content" xml:space="preserve">
+	<value>添加日期</value>
+  </data>
+  <data name="DeleteMod.Text" xml:space="preserve">
+	<value>删除模组</value>
+  </data>
+  <data name="DetailedView.Content" xml:space="preserve">
+	<value>详细视图</value>
+  </data>
+  <data name="FolderName.Content" xml:space="preserve">
+	<value>文件夹名称</value>
+  </data>
+  <data name="LoadingMods.Text" xml:space="preserve">
+	<value>正在加载模组...</value>
+  </data>
+  <data name="Name.Content" xml:space="preserve">
+	<value>名称</value>
+  </data>
+  <data name="OpenModFolder.Text" xml:space="preserve">
+	<value>打开模组文件夹...</value>
+  </data>
+  <data name="OpenModPage.Text" xml:space="preserve">
+	<value>打开模组页面...</value>
+  </data>
+  <data name="SaveImage.Text" xml:space="preserve">
+	<value>保存图片</value>
+  </data>
+  <data name="SearchMods.PlaceholderText" xml:space="preserve">
+	<value>搜索模组...</value>
+  </data>
+  <data name="SelectSkin.Content" xml:space="preserve">
+	<value>选择皮肤</value>
+  </data>
+  <data name="SelectingThisWillOnlyAllowOne.ToolTipService.ToolTip" xml:space="preserve">
+	<value>启用此项后，同一时间只允许启用一个模组。</value>
+  </data>
+  <data name="SortBy.Text" xml:space="preserve">
+	<value>排序方式：</value>
+  </data>
+  <data name="SortMods.PlaceholderText" xml:space="preserve">
+	<value>排序模组...</value>
+  </data>
+  <data name="View.Text" xml:space="preserve">
+	<value>视图</value>
+  </data>
+  <data name="SelectingThisWillOnlyAllowOne.Content" xml:space="preserve">
+	<value>单选</value>
+  </data>
+</root>

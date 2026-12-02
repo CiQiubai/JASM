@@ -12,6 +12,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 /// </summary>
 public partial class NotificationsViewModel : ObservableRecipient
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 获取或设置通知管理器（依赖注入）。
     /// </summary>
@@ -37,12 +40,12 @@ public partial class NotificationsViewModel : ObservableRecipient
     {
         if (!File.Exists(LogFilePath))
         {
-            NotificationManager.ShowNotification("Log file not found", "", null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/LogFileNotFound", "Log file not found"), "", null);
             return;
         }
 
         var openResult = await Launcher.LaunchFileAsync(await StorageFile.GetFileFromPathAsync(LogFilePath));
         if (!openResult)
-            NotificationManager.ShowNotification("Log file could not be opened", "", null);
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/LogFileCouldNotBeOpened", "Log file could not be opened"), "", null);
     }
 }

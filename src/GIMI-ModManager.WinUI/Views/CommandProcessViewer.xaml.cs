@@ -71,6 +71,8 @@ public sealed partial class CommandProcessViewer : UserControl
 /// </summary>
 public partial class CommandProcessViewerViewModel : ObservableObject
 {
+    private static ILanguageLocalizer Localizer => InjectServiceLocator.Get<ILanguageLocalizer>();
+
     private ProcessCommand? _command;
     private DispatcherQueue? _dispatcherQueue;
 
@@ -144,7 +146,9 @@ public partial class CommandProcessViewerViewModel : ObservableObject
 
             OutputTextLines.Add(new Run()
             {
-                Text = $"Process exited with exit code: {exitCode}" + Environment.NewLine
+                Text = Localizer.GetFormattedStringOrDefault("/Dialogs/ProcessExitedWithExitCode",
+                           "Process exited with exit code: {0}", exitCode) +
+                       Environment.NewLine
             });
         });
     }

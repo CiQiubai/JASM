@@ -19,6 +19,9 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// </summary>
 public sealed partial class ModUpdateAvailableChecker
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModUpdateAvailableChecker> Logger { get; set; }
@@ -191,8 +194,8 @@ public sealed partial class ModUpdateAvailableChecker
                 Logger.LogError(e,
                     "An error occurred while checking for mod updates. Stopping background mod update checker...");
                 _notificationManager.ShowNotification(
-                    "An error occurred while checking for mod updates.",
-                    "Stopping background mod update checker...",
+                    Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurredWhileCheckingForModUpdates", "An error occurred while checking for mod updates."),
+                    Localizer.GetLocalizedStringOrDefault("/Notifications/StoppingBackgroundModUpdateChecker", "Stopping background mod update checker..."),
                     TimeSpan.FromSeconds(20));
                 Status = RunningState.Error;
                 NextRunAt = null;
@@ -242,7 +245,7 @@ public sealed partial class ModUpdateAvailableChecker
         {
             // 定时检查时不提示“无模组可检查”，避免打扰用户
             if (!modCheckOperation.ModCheckRequest.ScheduledCheck)
-                _notificationManager.ShowNotification("No mods to check for updates",
+                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/NoModsToCheckForUpdates", "No mods to check for updates"),
                     $"None of the mods were valid, therefore no check has been performed", TimeSpan.FromSeconds(4));
             return;
         }
@@ -260,15 +263,15 @@ public sealed partial class ModUpdateAvailableChecker
         if (modCheckOperation.ModCheckRequest.IsCharacterCheck &&
             modCheckOperation.ModCheckRequest.Characters.Length == 1)
         {
-            _notificationManager.ShowNotification("Finished checking for mod updates",
+            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"),
                 $"Finished checking {modCheckOperation.ModsToCheck.Count} mods for updates for" +
                 $" {modCheckOperation.ModCheckRequest.Characters.First().DisplayName}",
                 TimeSpan.FromSeconds(4));
         }
         else if (anyModsChecked)
         {
-            _notificationManager.ShowNotification("Finished checking for mod updates",
-                "Finished checking for mod updates", TimeSpan.FromSeconds(4));
+            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"),
+                Localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"), TimeSpan.FromSeconds(4));
         }
     }
 
@@ -412,7 +415,8 @@ public sealed partial class ModUpdateAvailableChecker
             ModId = characterSkinEntry.Mod.Id,
             ModCustomName = modSettings.CustomName ?? characterSkinEntry.Mod.Name,
             ModFolderName = characterSkinEntry.Mod.Name,
-            Message = $"New or updated mods are available for {characterSkinEntry.Mod.GetNameWithoutDisabledPrefix()}",
+            Message = Localizer.GetFormattedStringOrDefault("/Notifications/NewOrUpdatedModsAvailable",
+                "New or updated mods are available for {0}", characterSkinEntry.Mod.GetNameWithoutDisabledPrefix()),
             ModsRetrievedResult = result
         };
 

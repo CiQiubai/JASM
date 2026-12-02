@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="GIMI_ModManager.WinUI.Views.CharacterManagerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -27,7 +28,7 @@
             HorizontalAlignment="Left"
             FontSize="28"
             Style="{StaticResource TitleTextBlockStyle}"
-            Text="Character Manager" />
+            Text="Character Manager" l:Uids.Uid="/CharacterManagerPage/CharacterManager" />
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -42,7 +43,7 @@
                 HorizontalAlignment="Left"
                 Header="Search for a character to edit or add a new character"
                 ItemsSource="{x:Bind ViewModel.Suggestions}"
-                PlaceholderText="Start typing to search..."
+                PlaceholderText="Start typing to search..." l:Uids.Uid="/CharacterManagerPage/SearchForACharacterToEdit"
                 QuerySubmitted="CharacterSearchBox_OnQuerySubmitted"
                 SuggestionChosen="CharacterSearchBox_OnSuggestionChosen"
                 TextChanged="CharacterSearchBox_OnTextChanged"
@@ -79,7 +80,7 @@
                 Margin="16,0,0,0"
                 VerticalAlignment="Bottom"
                 Command="{x:Bind ViewModel.OpenCreateCharacterFormCommand}"
-                ToolTipService.ToolTip="Add new character">
+                ToolTipService.ToolTip="Add new character" l:Uids.Uid="/CharacterManagerPage/AddNewCharacter">
                 <FontIcon Glyph="&#xE710;" />
             </Button>
 

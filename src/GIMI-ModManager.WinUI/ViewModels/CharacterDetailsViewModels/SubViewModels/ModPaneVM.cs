@@ -32,6 +32,9 @@ public sealed partial class ModPaneVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
     [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
+    [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
@@ -145,7 +148,7 @@ public sealed partial class ModPaneVM
             }
             catch (Exception e)
             {
-                NotificationManager.ShowNotification("Error loading mod", e.Message, null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorLoadingMod", "Error loading mod"), e.Message, null);
             }
         }
     }
@@ -296,7 +299,7 @@ public sealed partial class ModPaneVM
             dataPackage.SetText(modFolderPath);
             Clipboard.SetContent(dataPackage);
 
-            NotificationManager.ShowNotification("Mod folder path copied to clipboard", "", TimeSpan.FromSeconds(3));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModFolderPathCopiedToClipboard", "Mod folder path copied to clipboard"), "", TimeSpan.FromSeconds(3));
         }
         catch (Exception e)
         {
@@ -406,7 +409,7 @@ public sealed partial class ModPaneVM
 
             if (!clipboardHasValidImageResult.Result)
             {
-                NotificationManager.ShowNotification("Clipboard does not contain a valid image", "", null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ClipboardDoesNotContainAValidImage", "Clipboard does not contain a valid image"), "", null);
                 return;
             }
 
@@ -414,7 +417,7 @@ public sealed partial class ModPaneVM
 
             if (imagePath == null)
             {
-                NotificationManager.ShowNotification("Could not retrieve image from clipboard", "", null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotRetrieveImageFromClipboard", "Could not retrieve image from clipboard"), "", null);
                 return;
             }
 
@@ -539,7 +542,7 @@ public sealed partial class ModPaneVM
                 NotificationManager.ShowNotification(result.Notification);
 
             if (savingKeySwapException is not null)
-                NotificationManager.ShowNotification("Failed to save key swaps", savingKeySwapException.Message, null);
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToSaveKeySwaps", "Failed to save key swaps"), savingKeySwapException.Message, null);
 
             _cancellationToken.ThrowIfCancellationRequested();
 

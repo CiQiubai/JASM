@@ -23,6 +23,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.ModPageViewModels;
 /// </summary>
 public partial class ModPageVM : ObservableRecipient
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>GameBanana 核心服务，负责查询模组信息、检查 API 可用性以及下载文件。</summary>
     [Inject]
     public partial GameBananaCoreService GameBananaCoreService { get; set; }
@@ -115,7 +118,7 @@ public partial class ModPageVM : ObservableRecipient
         _moddableObject = moddableObject;
         ModPage = modPage;
         _window = window;
-        _window.Title = "Download Mod files";
+        _window.Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/DownloadModFiles", "Download Mod files");
         _ct = ctsToken;
         Initialize();
     }
@@ -176,7 +179,8 @@ public partial class ModPageVM : ObservableRecipient
             return;
         }
 
-        _window.Title = $"Downloads for: {_modPageInfo.ModName}";
+        _window.Title = Localizer.GetFormattedStringOrDefault("/Dialogs/DownloadsForTitle", "Downloads for: {0}",
+            _modPageInfo.ModName);
         CharacterModListPath = new Uri(_characterModList.AbsModsFolderPath);
 
         _modFiles = _modPageInfo.Files.ToList();
@@ -202,7 +206,7 @@ public partial class ModPageVM : ObservableRecipient
         // 通知需要在 UI 线程弹出，因此通过调度接缝排队执行
         UiDispatcher.TryEnqueue(() =>
         {
-            NotificationManager.ShowNotification("Failed to get mod update info",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToGetModUpdateInfo", "Failed to get mod update info"),
                 e.Message, TimeSpan.FromSeconds(10));
         });
         _window.Close();
@@ -286,7 +290,7 @@ public partial class ModPageVM : ObservableRecipient
         {
             Logger.LogError(e, "Failed to download mod file");
 
-            NotificationManager.ShowNotification("Failed to download mod file",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToDownloadModFile", "Failed to download mod file"),
                 e.Message, TimeSpan.FromSeconds(10));
 
             Reset();
@@ -401,7 +405,7 @@ public partial class ModPageVM : ObservableRecipient
         {
             Logger.LogError(e, "Failed to install mod file");
 
-            NotificationManager.ShowNotification("Failed to install mod file",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToInstallModFile", "Failed to install mod file"),
                 e.InnerException?.Message ?? e.Message, TimeSpan.FromSeconds(10));
 
             fileInfoVm.Status = ModFileInfoVm.InstallStatus.Downloaded;

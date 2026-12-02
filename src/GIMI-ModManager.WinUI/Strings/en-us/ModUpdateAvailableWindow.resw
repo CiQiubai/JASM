@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Download.Content" xml:space="preserve">
+	<value>Download</value>
+  </data>
+  <data name="Downloads.Content" xml:space="preserve">
+	<value>Downloads</value>
+  </data>
+  <data name="IgnoreAndClose.Content" xml:space="preserve">
+	<value>Ignore and Close</value>
+  </data>
+  <data name="IgnoreAndClose.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Removes the notification and closes this window</value>
+  </data>
+  <data name="Install.Content" xml:space="preserve">
+	<value>Install</value>
+  </data>
+  <data name="LastCheck.Text" xml:space="preserve">
+	<value>Last Check:</value>
+  </data>
+  <data name="LoadingModInfoFromGameBanana.Text" xml:space="preserve">
+	<value>Loading Mod Info from GameBanana...</value>
+  </data>
+  <data name="ModPage.Text" xml:space="preserve">
+	<value>Mod Page:</value>
+  </data>
+  <data name="NewDownloadableFilesFound.Text" xml:space="preserve">
+	<value>New Downloadable Files Found</value>
+  </data>
+  <data name="NewSinceLastCheck.Text" xml:space="preserve">
+	<value>New since last check</value>
+  </data>
+  <data name="OpenInDefaultBrowser.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Open in default browser...</value>
+  </data>
+  <data name="OpenModFolder.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Open Mod folder...</value>
+  </data>
+</root>

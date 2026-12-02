@@ -251,7 +251,7 @@ public partial class CharacterDetailsViewModel
             catch (Exception e)
             {
                 Logger.LogError(e, "Error while adding archive.");
-                NotificationService.ShowNotification("Error while adding storage items.",
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorWhileAddingStorageItems", "Error while adding storage items."),
                     $"An error occurred while adding the storage items.\n{e.Message}",
                     TimeSpan.FromSeconds(5));
             }

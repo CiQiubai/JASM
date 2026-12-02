@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <UserControl
     x:Class="GIMI_ModManager.WinUI.Views.Controls.ModListOverview"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:GIMI_ModManager.WinUI.Localization"
     xmlns:controls="using:CommunityToolkit.WinUI.UI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:GIMI_ModManager.WinUI.Views.Controls"
@@ -25,10 +26,10 @@
 
             <StackPanel Orientation="Horizontal">
                 <MenuBar>
-                    <MenuBarItem Title="Mods">
+                    <MenuBarItem Title="Mods" l:Uids.Uid="/ModListOverview/Mods">
                         <MenuBarItem.Items>
 
-                            <MenuFlyoutItem Text="Add Mod...">
+                            <MenuFlyoutItem Text="Add Mod..." l:Uids.Uid="/ModListOverview/AddMod">
                                 <MenuFlyoutItem.KeyboardAccelerators>
                                     <KeyboardAccelerator Key="O" Modifiers="Control" />
                                 </MenuFlyoutItem.KeyboardAccelerators>
@@ -63,14 +64,14 @@
                         Binding="{Binding IsEnabled, Mode=TwoWay}"
                         CanUserResize="False"
                         CanUserSort="True"
-                        Header="ModEnabled"
+                        Header="ModEnabled" l:Uids.Uid="/ModListOverview/ModEnabled"
                         IsReadOnly="True"
                         Tag="IsEnabled" />
                     <controls:DataGridTextColumn
                         Width="SizeToCells"
                         Binding="{Binding Name, Mode=OneWay}"
                         CanUserSort="True"
-                        Header="Mod Name"
+                        Header="Mod Name" l:Uids.Uid="/ModListOverview/ModName"
                         IsReadOnly="True"
                         Tag="Name" />
                 </controls:DataGrid.Columns>

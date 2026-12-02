@@ -242,17 +242,17 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         {
             var result = await WindowManagerService.ShowDialogAsync(new ContentDialog()
             {
-                Title = "Restart required",
+                Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/RestartRequired", "Restart required"),
                 Content = new TextBlock()
                 {
-                    Text =
+                    Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/ThemeRestartRequiredText",
                         "You'll need to restart the application for the theme to take effect or else the application will become unstable. " +
                         "This is most likely me not configuring the theming correctly. Dark Mode is the recommended theme.\n\n" +
-                        "Sorry for the inconvenience.",
+                        "Sorry for the inconvenience."),
                     TextWrapping = TextWrapping.Wrap
                 },
-                PrimaryButtonText = "Restart",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Restart", "Restart"),
+                CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
                 DefaultButton = ContentDialogButton.Primary
             });
 
@@ -261,7 +261,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
             ElementTheme = param;
             await ThemeSelectorService.SetThemeAsync(param);
-            NotificationManager.ShowNotification("Restarting...", "The application will restart now.",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/Restarting", "Restarting..."), Localizer.GetLocalizedStringOrDefault("/Notifications/TheApplicationWillRestartNow", "The application will restart now."),
                 null);
             await RestartAppAsync();
         }
@@ -314,11 +314,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         var dialog = new ContentDialog();
         dialog.XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot;
         dialog.Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style;
-        dialog.Title = "Update Folder Paths?";
-        dialog.CloseButtonText = "Cancel";
-        dialog.PrimaryButtonText = "Save";
+        dialog.Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/UpdateFolderPaths", "Update Folder Paths?");
+        dialog.CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel");
+        dialog.PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Save", "Save");
         dialog.DefaultButton = ContentDialogButton.Primary;
-        dialog.Content = "Do you want to save the new folder paths? The App will restart afterwards.";
+        dialog.Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/DoYouWantToSaveTheNewFolderPathsTheAppWillRestartAfterwards", "Do you want to save the new folder paths? The App will restart afterwards.");
 
         var result = await dialog.ShowAsync();
 
@@ -333,7 +333,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             await LocalSettingsService.SaveSettingAsync(ModManagerOptions.Section,
                 modManagerOptions);
             Logger.LogInformation("Saved startup settings: {@ModManagerOptions}", modManagerOptions);
-            NotificationManager.ShowNotification("Settings saved. Restarting App...", "", TimeSpan.FromSeconds(2));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/SettingsSavedRestartingApp", "Settings saved. Restarting App..."), "", TimeSpan.FromSeconds(2));
 
 
             await RestartAppAsync();
@@ -361,19 +361,19 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     {
         var result = await WindowManagerService.ShowDialogAsync(new ContentDialog()
         {
-            Title = "Reorganize Mods?",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/ReorganizeMods", "Reorganize Mods?"),
             Content = new TextBlock()
             {
-                Text =
+                Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/ReorganizeModsText",
                     "Do you want to reorganize the Mods folder?\n" +
                     "This will prompt the application to sort existing mods that are directly in the Mods folder and Others folder, into folders assigned to their respective characters.\n\n" +
-                    "Any mods that can't be reasonably matched will be placed in an 'Others' folder. While the mods already in 'Others' folder will remain there.",
+                    "Any mods that can't be reasonably matched will be placed in an 'Others' folder. While the mods already in 'Others' folder will remain there."),
                 TextWrapping = TextWrapping.WrapWholeWords,
                 IsTextSelectionEnabled = true
             },
-            PrimaryButtonText = "Yes",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Yes", "Yes"),
             DefaultButton = ContentDialogButton.Primary,
-            CloseButtonText = "Cancel",
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style
         });
 
@@ -394,11 +394,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                 await SkinManagerService.RefreshModsAsync();
 
                 if (movedModsCount == -1)
-                    NotificationManager.ShowNotification("Mods reorganization failed.",
-                        "See logs for more details.", TimeSpan.FromSeconds(5));
+                    NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsReorganizationFailed", "Mods reorganization failed."),
+                        Localizer.GetLocalizedStringOrDefault("/Notifications/SeeLogsForMoreDetails", "See logs for more details."), TimeSpan.FromSeconds(5));
 
                 else
-                    NotificationManager.ShowNotification("Mods reorganized.",
+                    NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsReorganized", "Mods reorganized."),
                         $"Moved {movedModsCount} mods to character folders", TimeSpan.FromSeconds(5));
             }
             finally
@@ -422,15 +422,19 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         {
             var result = await Task.Run(() => SkinManagerService.RefreshModsAsync());
 
-            var message = $"{result.ModsTracked.Count} new mod(s) found, {result.ModsUntracked.Count} no longer present.";
+            var message = Localizer.GetFormattedStringOrDefault("/Dialogs/ModRefreshSummary",
+                "{0} new mod(s) found, {1} no longer present.",
+                result.ModsTracked.Count, result.ModsUntracked.Count);
 
             if (result.ModsDuplicate.Any())
-                message += $"\n{result.ModsDuplicate.Count} duplicate folder(s) were renamed.";
+                message += Localizer.GetFormattedStringOrDefault("/Dialogs/ModRefreshDuplicates",
+                    "\n{0} duplicate folder(s) were renamed.", result.ModsDuplicate.Count);
 
             if (result.Errors.Any())
-                message += $"\n{result.Errors.Count} folder(s) could not be read. See logs for details.";
+                message += Localizer.GetFormattedStringOrDefault("/Dialogs/ModRefreshErrors",
+                    "\n{0} folder(s) could not be read. See logs for details.", result.Errors.Count);
 
-            NotificationManager.ShowNotification("Mods refreshed", message, TimeSpan.FromSeconds(5));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsRefreshed", "Mods refreshed"), message, TimeSpan.FromSeconds(5));
 
             Logger.LogInformation(
                 "Manual mod refresh: {Tracked} tracked, {Untracked} untracked, {Duplicate} duplicates, {Errors} errors",
@@ -499,8 +503,8 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                     "Start Elevator Process?",
             Content = stackPanel,
             DefaultButton = ContentDialogButton.Primary,
-            CloseButtonText = "Cancel",
-            PrimaryButtonText = "Start",
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Start", "Start"),
             XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
 
@@ -521,7 +525,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             }
             catch (Win32Exception e)
             {
-                NotificationManager.ShowNotification("Unable to start Elevator", e.Message, TimeSpan.FromSeconds(10));
+                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/UnableToStartElevator", "Unable to start Elevator"), e.Message, TimeSpan.FromSeconds(10));
                 _showElevatorStartDialog = true;
             }
     }
@@ -587,13 +591,13 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     {
         var dialog = new ContentDialog()
         {
-            PrimaryButtonText = "Export",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Export", "Export"),
             IsPrimaryButtonEnabled = true,
-            CloseButtonText = "Cancel",
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
 
-        dialog.Title = "Export Mods";
+        dialog.Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/ExportMods", "Export Mods");
 
         dialog.ContentTemplate = contentDialog.ContentTemplate;
 
@@ -630,13 +634,13 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                     removeLocalJasmSettings: model.RemoveJasmSettings, zip: false,
                     keepCharacterFolderStructure: model.KeepFolderStructure, setModStatus: model.SetModStatus);
             });
-            NotificationManager.ShowNotification("Mods exported", $"Mods exported to {folder.Path}",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsExported", "Mods exported"), $"Mods exported to {folder.Path}",
                 TimeSpan.FromSeconds(5));
         }
         catch (Exception e)
         {
             Logger.LogError(e, "Error exporting mods");
-            NotificationManager.ShowNotification("Error exporting mods", e.Message, TimeSpan.FromSeconds(10));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorExportingMods", "Error exporting mods"), e.Message, TimeSpan.FromSeconds(10));
         }
         finally
         {
@@ -667,7 +671,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
             var restartDialog = new ContentDialog()
             {
-                Title = "Restart Required",
+                Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/RestartRequired2", "Restart Required"),
                 Content = new TextBlock()
                 {
                     Text = Localizer.GetLocalizedStringOrDefault("/Settings/ChangeLanguageDialogText",
@@ -678,8 +682,8 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                     TextWrapping = TextWrapping.WrapWholeWords,
                     IsTextSelectionEnabled = true
                 },
-                PrimaryButtonText = "Change Language and restart",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/ChangeLanguageAndRestart", "Change Language and restart"),
+                CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
                 DefaultButton = ContentDialogButton.Primary
             };
 
@@ -715,14 +719,14 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         catch (Exception e)
         {
             Logger.LogError(e, "Error starting update process");
-            NotificationManager.ShowNotification("Error starting update process", e.Message, TimeSpan.FromSeconds(10));
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorStartingUpdateProcess", "Error starting update process"), e.Message, TimeSpan.FromSeconds(10));
             return;
         }
 
         if (result is JasmError[] errors && errors.Length > 0)
         {
             var errorMessages = errors.Select(e => e.Message).ToArray();
-            NotificationManager.ShowNotification("Could not start update process", string.Join('\n', errorMessages),
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartUpdateProcess", "Could not start update process"), string.Join('\n', errorMessages),
                 TimeSpan.FromSeconds(10));
             return;
         }
@@ -742,18 +746,19 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
         var switchGameDialog = new ContentDialog()
         {
-            Title = "Switch Game",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/SwitchGame", "Switch Game"),
             Content = new TextBlock()
             {
-                Text =
+                Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/SwitchGameText",
                     "Switching games will restart the application. " +
                     "This is required to ensure that the application is configured correctly for the selected game.\n\n" +
-                    "Do you want to switch games?",
+                    "Do you want to switch games?"),
                 TextWrapping = TextWrapping.WrapWholeWords
             },
 
-            PrimaryButtonText = $"Switch to {game}",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = Localizer.GetFormattedStringOrDefault("/Dialogs/SwitchToGame", "Switch to {0}",
+                game),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
 

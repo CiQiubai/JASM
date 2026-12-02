@@ -149,7 +149,7 @@ public partial class CharacterDetailsViewModel
             {
                 Logger.LogError("Could not find character skin {SkinName} for character {CharacterName}",
                     characterTemplate.DisplayName, ShownModObject.DisplayName);
-                NotificationService.ShowNotification("Error while switching character skin.", "",
+                NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorWhileSwitchingCharacterSkin", "Error while switching character skin."), "",
                     TimeSpan.FromSeconds(5));
                 return;
             }
@@ -224,7 +224,7 @@ public partial class CharacterDetailsViewModel
 
         if (!canDisableAllMods)
         {
-            NotificationService.ShowNotification("Error while disabling mods", "Could not disable all mods.",
+            NotificationService.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorWhileDisablingMods", "Error while disabling mods"), Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotDisableAllMods", "Could not disable all mods."),
                 TimeSpan.FromSeconds(5));
             return;
         }

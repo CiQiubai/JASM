@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BackwardKey.Header" xml:space="preserve">
+	<value>后退键</value>
+  </data>
+  <data name="ChangeModDisplayName.ToolTipService.ToolTip" xml:space="preserve">
+	<value>更改模组显示名称</value>
+  </data>
+  <data name="ForwardKey.Header" xml:space="preserve">
+	<value>前进键</value>
+  </data>
+  <data name="JASMWillNotLookForMerged.Text" xml:space="preserve">
+	<value>忽略此模组的 .ini 文件</value>
+  </data>
+  <data name="JASMWillNotLookForMerged.ToolTipService.ToolTip" xml:space="preserve">
+	<value>JASM 将不会查找 merged.ini/Script.ini 文件，并忽略此模组的按键替换</value>
+  </data>
+  <data name="KeySwapManagementIsDisabledFor.Text" xml:space="preserve">
+	<value>此模组的按键替换管理已禁用</value>
+  </data>
+  <data name="ModEnabled.Text" xml:space="preserve">
+	<value>模组已启用</value>
+  </data>
+  <data name="ModUrl.Header" xml:space="preserve">
+	<value>模组 URL：</value>
+  </data>
+  <data name="OpenModFolder.Content" xml:space="preserve">
+	<value>打开模组文件夹...</value>
+  </data>
+  <data name="Save.Text" xml:space="preserve">
+	<value>保存</value>
+  </data>
+  <data name="SetTheModIniFileTo.Text" xml:space="preserve">
+	<value>设置模组 .ini 文件</value>
+  </data>
+  <data name="SetTheModIniFileTo.ToolTipService.ToolTip" xml:space="preserve">
+	<value>设置供 JASM 读取的模组 .ini 文件</value>
+  </data>
+  <data name="Variations.Text" xml:space="preserve">
+	<value>变体：</value>
+  </data>
+</root>

@@ -38,6 +38,9 @@ namespace GIMI_ModManager.WinUI.ViewModels;
 /// </summary>
 public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDisposable
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>注入的日志记录器。</summary>
     [Inject]
     public partial ILogger<ModInstallerVM> Logger { get; set; }
@@ -433,7 +436,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                 ModFolderName = newMod.Name,
                 ShowOnOverview = true,
                 AttentionType = AttentionType.Added,
-                Message = "Mod was successfully added"
+                Message = Localizer.GetLocalizedStringOrDefault("/Dialogs/ModWasSuccessfullyAdded", "Mod was successfully added")
             }));
     }
 
@@ -627,7 +630,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         catch (Exception e)
         {
             Logger.LogError(e, "Failed retrieve image from clipboard");
-            NotificationManager.ShowNotification("Failed retrieve image from clipboard", e.Message,
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedRetrieveImageFromClipboard", "Failed retrieve image from clipboard"), e.Message,
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -814,7 +817,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             Logger.LogError(e, "Failed to get presets");
 
             NotificationManager.ShowNotification(
-                "Failed to get presets, could not automatically update mod entries in presets", e.Message,
+                Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToGetPresetsCouldNotAutomaticallyUpdateModEntriesInPre", "Failed to get presets, could not automatically update mod entries in presets"), e.Message,
                 TimeSpan.FromSeconds(5));
 
             return;
@@ -1017,7 +1020,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
                 {
                     // 图片下载失败不影响其他信息的填充
                     Logger.LogError(e, "Failed to download image");
-                    NotificationManager.ShowNotification("Failed to download image from modUrl", e.Message,
+                    NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToDownloadImageFromModUrl", "Failed to download image from modUrl"), e.Message,
                         TimeSpan.FromSeconds(5));
                 }
             }
@@ -1083,8 +1086,8 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         PInvoke.PlaySound("SystemAsterisk", null,
             SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_ALIAS | SND_FLAGS.SND_NODEFAULT);
 
-        NotificationManager.ShowNotification("An error occurred",
-            "An error occurred while adding the mod. See logs for more details",
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurred", "An error occurred"),
+            Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurredWhileAddingTheModSeeLogsForMoreDetails", "An error occurred while adding the mod. See logs for more details"),
             TimeSpan.FromSeconds(10));
 
         CloseRequested?.Invoke(this, new CloseRequestedArgs(CloseReasons.Error, e));

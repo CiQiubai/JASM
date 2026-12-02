@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BackwardKey.Header" xml:space="preserve">
+	<value>Backward Key</value>
+  </data>
+  <data name="ChangeModDisplayName.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Change mod display name</value>
+  </data>
+  <data name="ForwardKey.Header" xml:space="preserve">
+	<value>Forward Key</value>
+  </data>
+  <data name="JASMWillNotLookForMerged.Text" xml:space="preserve">
+	<value>Ignore .ini file for this mod</value>
+  </data>
+  <data name="JASMWillNotLookForMerged.ToolTipService.ToolTip" xml:space="preserve">
+	<value>JASM will not look for merged.ini/Script.ini file and ignore keyswaps for this mod</value>
+  </data>
+  <data name="KeySwapManagementIsDisabledFor.Text" xml:space="preserve">
+	<value>Key swap management is disabled for this mod</value>
+  </data>
+  <data name="ModEnabled.Text" xml:space="preserve">
+	<value>Mod Enabled</value>
+  </data>
+  <data name="ModUrl.Header" xml:space="preserve">
+	<value>Mod Url:</value>
+  </data>
+  <data name="OpenModFolder.Content" xml:space="preserve">
+	<value>Open Mod Folder...</value>
+  </data>
+  <data name="Save.Text" xml:space="preserve">
+	<value>Save</value>
+  </data>
+  <data name="SetTheModIniFileTo.Text" xml:space="preserve">
+	<value>Set mod .ini file</value>
+  </data>
+  <data name="SetTheModIniFileTo.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Set the mod .ini file to be read by JASM</value>
+  </data>
+  <data name="Variations.Text" xml:space="preserve">
+	<value>Variations: </value>
+  </data>
+</root>

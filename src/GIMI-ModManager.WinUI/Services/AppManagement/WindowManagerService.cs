@@ -14,6 +14,9 @@ namespace GIMI_ModManager.WinUI.Services.AppManagement;
 /// </summary>
 public partial class WindowManagerService : IWindowManagerService
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<WindowManagerService> Logger { get; set; }
@@ -214,7 +217,7 @@ public partial class WindowManagerService : IWindowManagerService
                 ["ContentDialogMaxWidth"] = 8000,
                 ["ContentDialogMaxHeight"] = 4000
             },
-            CloseButtonText = "Close"
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Close", "Close")
         };
 
         // 对话框尺寸变化时，按窗口尺寸减去边距重新计算内容的最小/最大尺寸

@@ -14,6 +14,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 /// </summary>
 public partial class DisableAllModsDialog
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 获取或设置皮肤管理服务（依赖注入）。
     /// </summary>
@@ -51,9 +54,9 @@ public partial class DisableAllModsDialog
     {
         var dialog = new ContentDialog
         {
-            Title = "Disable Mods",
-            PrimaryButtonText = "Disable Mods in Categories",
-            CloseButtonText = "Cancel",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/DisableMods", "Disable Mods"),
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/DisableModsInCategories", "Disable Mods in Categories"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -64,7 +67,8 @@ public partial class DisableAllModsDialog
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = "Select the categories you want to disable mods for:",
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/SelectCategoriesToDisableText",
+                "Select the categories you want to disable mods for:"),
             IsTextSelectionEnabled = true
         });
 
@@ -83,8 +87,9 @@ public partial class DisableAllModsDialog
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = "I suggest creating a preset (or a backup) of your mods before disabling mods if you have a lot of enabled mods.\n\n" +
-                   "Only mods tracked by JASM will be disabled within the selected categories",
+            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/DisableModsPresetSuggestionText",
+                "I suggest creating a preset (or a backup) of your mods before disabling mods if you have a lot of enabled mods.\n\n" +
+                "Only mods tracked by JASM will be disabled within the selected categories"),
             IsTextSelectionEnabled = true,
             TextWrapping = TextWrapping.WrapWholeWords,
             Margin = new Thickness(0, 10, 0, 0)
@@ -110,7 +115,7 @@ public partial class DisableAllModsDialog
 
         if (selectedCategories.Count == 0)
         {
-            NotificationManager.ShowNotification("No categories selected", "No categories were selected to disable mods.",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesSelected", "No categories selected"), Localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesWereSelectedToDisableMods", "No categories were selected to disable mods."),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -152,7 +157,7 @@ public partial class DisableAllModsDialog
 
         if (errors.Length == 0)
         {
-            NotificationManager.ShowNotification("Mods disabled",
+            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsDisabled2", "Mods disabled"),
                 $"All tracked mods have been disabled for the selected categories: {string.Join(',', selectedCategories.Select(c => c.DisplayNamePlural))}",
                 TimeSpan.FromSeconds(5));
             return;
@@ -168,6 +173,6 @@ public partial class DisableAllModsDialog
         }
 
 
-        NotificationManager.ShowNotification("Errors while disabling mods", sb.ToString(), TimeSpan.FromSeconds(10));
+        NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorsWhileDisablingMods", "Errors while disabling mods"), sb.ToString(), TimeSpan.FromSeconds(10));
     }
 }

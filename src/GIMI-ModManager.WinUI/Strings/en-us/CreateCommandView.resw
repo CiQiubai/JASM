@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Arguments.Header" xml:space="preserve">
+	<value>Arguments</value>
+  </data>
+  <data name="Arguments.PlaceholderText" xml:space="preserve">
+	<value>Arguments that will be passed to the executable</value>
+  </data>
+  <data name="CommandName.Header" xml:space="preserve">
+	<value>* Command Name:</value>
+  </data>
+  <data name="CommandName.PlaceholderText" xml:space="preserve">
+	<value>Command Display Name (Required)</value>
+  </data>
+  <data name="CommandThatWillBeRun.Header" xml:space="preserve">
+	<value>Command that will be run:</value>
+  </data>
+  <data name="CreateCommand.Text" xml:space="preserve">
+	<value>Create Command</value>
+  </data>
+  <data name="CreateWindow.Content" xml:space="preserve">
+	<value>Create window</value>
+  </data>
+  <data name="CreateWindow.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If checked it will be run in an external window</value>
+  </data>
+  <data name="CustomChainedCommand.Content" xml:space="preserve">
+	<value>Custom Chained Command</value>
+  </data>
+  <data name="CustomChainedCommand.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Not Implemented</value>
+  </data>
+  <data name="CustomCommand.Content" xml:space="preserve">
+	<value>Custom Command</value>
+  </data>
+  <data name="Executable.Text" xml:space="preserve">
+	<value>Must either be in $PATH or be an absolute path to the executable (Required)</value>
+  </data>
+  <data name="Executable.Title" xml:space="preserve">
+	<value>* Executable</value>
+  </data>
+  <data name="KillProcessOnJASMExit.Content" xml:space="preserve">
+	<value>Kill Process on JASM exit</value>
+  </data>
+  <data name="KillProcessOnJASMExit.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If checked the process will be killed when JASM exits</value>
+  </data>
+  <data name="RunAsAdmin.Content" xml:space="preserve">
+	<value>Run as Admin</value>
+  </data>
+  <data name="RunAsAdmin.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Run the executable as an Administrator</value>
+  </data>
+  <data name="SaveCommand.Content" xml:space="preserve">
+	<value>Save Command</value>
+  </data>
+  <data name="UseShellExecute.Content" xml:space="preserve">
+	<value>Use Shell Execute</value>
+  </data>
+  <data name="UseShellExecute.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Use the Operating System to start the executable</value>
+  </data>
+  <data name="WorkingDirectory.Text" xml:space="preserve">
+	<value>When manually specifying a path, the folder must exist</value>
+  </data>
+  <data name="WorkingDirectory.Title" xml:space="preserve">
+	<value>Working Directory</value>
+  </data>
+</root>

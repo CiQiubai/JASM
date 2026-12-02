@@ -32,6 +32,9 @@ public partial class LifeCycleService(
     TimeProvider timeProvider,
     IAppPathProvider pathProvider)
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<LifeCycleService> Logger { get; set; }
@@ -90,7 +93,7 @@ public partial class LifeCycleService(
 
             if (notifyOnError)
             {
-                _notificationManager.ShowNotification("Error restarting app",
+                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"),
                     useLegacyRestartOnError
                         ? $"Trying legacy restart method. Reason: {error}"
                         : $"Please restart manually. Reason: {error}",
@@ -107,7 +110,7 @@ public partial class LifeCycleService(
 
             // 清理已经执行且不可逆：继续运行只会留下一个后台服务全停的"半死"应用。
             if (!notifyOnError)
-                _notificationManager.ShowNotification("Error restarting app",
+                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"),
                     $"Please restart manually. Reason: {error}", TimeSpan.FromSeconds(4));
         }
         catch (Exception e)
@@ -154,7 +157,7 @@ public partial class LifeCycleService(
         catch (Exception e)
         {
             Logger.LogError(e, "Error restarting app");
-            _notificationManager.ShowNotification("Error restarting app", "Please restart manually",
+            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"), Localizer.GetLocalizedStringOrDefault("/Notifications/PleaseRestartManually", "Please restart manually"),
                 TimeSpan.FromSeconds(4));
             await Task.Delay(TimeSpan.FromSeconds(3), _timeProvider);
             await ShutdownAsync().ConfigureAwait(false);

@@ -9,6 +9,9 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
 public partial class CharacterGalleryViewModel
 {
+    [Inject]
+    public partial ILanguageLocalizer Localizer { get; set; }
+
     /// <summary>
     /// 判断是否可以打开模组文件夹：文件夹路径存在且未在导航或忙碌中。
     /// </summary>
@@ -51,7 +54,7 @@ public partial class CharacterGalleryViewModel
 
         var doNotAskAgainCheckBox = new CheckBox()
         {
-            Content = "Do not ask again",
+            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/DoNotAskAgain", "Do not ask again"),
             IsChecked = false,
         };
         var stackPanel = new StackPanel()
@@ -60,7 +63,8 @@ public partial class CharacterGalleryViewModel
             {
                 new TextBlock()
                 {
-                    Text = $"Are you sure you want to delete {vm.Name}?",
+                    Text = Localizer.GetFormattedStringOrDefault("/Dialogs/ConfirmDeleteItem",
+                        "Are you sure you want to delete {0}?", vm.Name),
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.WrapWholeWords,
                 },
                 doNotAskAgainCheckBox
@@ -69,10 +73,10 @@ public partial class CharacterGalleryViewModel
 
         var dialog = new ContentDialog()
         {
-            Title = "Delete mod",
+            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/DeleteMod", "Delete mod"),
             Content = stackPanel,
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Delete", "Delete"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
 
@@ -122,10 +126,10 @@ public partial class CharacterGalleryViewModel
         catch (Exception e)
         {
             Logger.LogError(e, "Failed to delete mod");
-            notificationManager.ShowNotification("Failed to delete mod", e.Message, TimeSpan.FromSeconds(10));
+            notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToDeleteMod", "Failed to delete mod"), e.Message, TimeSpan.FromSeconds(10));
             return;
         }
 
-        notificationManager.ShowNotification("Mod deleted", $"{vm.Name} has been deleted", TimeSpan.FromSeconds(5));
+        notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModDeleted", "Mod deleted"), $"{vm.Name} has been deleted", TimeSpan.FromSeconds(5));
     }
 }

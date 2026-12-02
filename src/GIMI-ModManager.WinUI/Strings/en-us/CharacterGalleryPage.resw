@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Added.Text" xml:space="preserve">
+	<value>Added:</value>
+  </data>
+  <data name="AdjustDesiredWidth.Text" xml:space="preserve">
+	<value>Adjust Desired Width:</value>
+  </data>
+  <data name="AdjustHeight.Text" xml:space="preserve">
+	<value>Adjust Height:</value>
+  </data>
+  <data name="Author.Text" xml:space="preserve">
+	<value>Author:</value>
+  </data>
+  <data name="DateAdded.Content" xml:space="preserve">
+	<value>Date Added</value>
+  </data>
+  <data name="DeleteMod.Text" xml:space="preserve">
+	<value>Delete Mod</value>
+  </data>
+  <data name="DetailedView.Content" xml:space="preserve">
+	<value>Detailed View</value>
+  </data>
+  <data name="FolderName.Content" xml:space="preserve">
+	<value>Folder Name</value>
+  </data>
+  <data name="LoadingMods.Text" xml:space="preserve">
+	<value>Loading Mods...</value>
+  </data>
+  <data name="Name.Content" xml:space="preserve">
+	<value>Name</value>
+  </data>
+  <data name="OpenModFolder.Text" xml:space="preserve">
+	<value>Open Mod Folder...</value>
+  </data>
+  <data name="OpenModPage.Text" xml:space="preserve">
+	<value>Open Mod Page...</value>
+  </data>
+  <data name="SaveImage.Text" xml:space="preserve">
+	<value>Save Image</value>
+  </data>
+  <data name="SearchMods.PlaceholderText" xml:space="preserve">
+	<value>Search Mods...</value>
+  </data>
+  <data name="SelectSkin.Content" xml:space="preserve">
+	<value>Select Skin</value>
+  </data>
+  <data name="SelectingThisWillOnlyAllowOne.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Selecting this will only allow one mod to be enabled at a time.</value>
+  </data>
+  <data name="SortBy.Text" xml:space="preserve">
+	<value>Sort by:</value>
+  </data>
+  <data name="SortMods.PlaceholderText" xml:space="preserve">
+	<value>Sort Mods...</value>
+  </data>
+  <data name="View.Text" xml:space="preserve">
+	<value>View</value>
+  </data>
+  <data name="SelectingThisWillOnlyAllowOne.Content" xml:space="preserve">
+	<value>Single Select</value>
+  </data>
+</root>

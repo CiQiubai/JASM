@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AFolderWithTheSameName.CloseButtonText" xml:space="preserve">
+	<value>取消</value>
+  </data>
+  <data name="AFolderWithTheSameName.Title" xml:space="preserve">
+	<value>已存在同名文件夹</value>
+  </data>
+  <data name="AddMod.Content" xml:space="preserve">
+	<value>添加模组</value>
+  </data>
+  <data name="Author.Header" xml:space="preserve">
+	<value>作者</value>
+  </data>
+  <data name="Auto.Content" xml:space="preserve">
+	<value>自动</value>
+  </data>
+  <data name="Auto.Text" xml:space="preserve">
+	<value>自动</value>
+  </data>
+  <data name="CustomName.Header" xml:space="preserve">
+	<value>自定义名称</value>
+  </data>
+  <data name="CustomName.PlaceholderText" xml:space="preserve">
+	<value>CustomName</value>
+  </data>
+  <data name="EnableThisModAndDisableOthers.Content" xml:space="preserve">
+	<value>启用此模组并禁用其他模组？</value>
+  </data>
+  <data name="EnableThisModAndDisableOthers.ToolTipService.ToolTip" xml:space="preserve">
+	<value>这将启用此模组并禁用所有其他模组。如果是角色，则只会禁用该角色的皮肤。</value>
+  </data>
+  <data name="FolderName.Header" xml:space="preserve">
+	<value>文件夹名称</value>
+  </data>
+  <data name="FolderName.PlaceholderText" xml:space="preserve">
+	<value>FolderName</value>
+  </data>
+  <data name="HereYouCanSelectTheRoot.Text" xml:space="preserve">
+	<value>在此处选择模组文件夹的根目录。</value>
+  </data>
+  <data name="Ignore.Content" xml:space="preserve">
+	<value>忽略</value>
+  </data>
+  <data name="KeepWindowAlwaysOnTop.ToolTipService.ToolTip" xml:space="preserve">
+	<value>窗口始终置顶</value>
+  </data>
+  <data name="ManualSelect.Content" xml:space="preserve">
+	<value>手动选择</value>
+  </data>
+  <data name="MergedIniFileFolder.Text" xml:space="preserve">
+	<value>MergedIniFile 文件夹：</value>
+  </data>
+  <data name="ModCustomName.Header" xml:space="preserve">
+	<value>模组自定义名称</value>
+  </data>
+  <data name="ModCustomName.PlaceholderText" xml:space="preserve">
+	<value>在整个 JASM 中显示的自定义名称</value>
+  </data>
+  <data name="ModFiles.Content" xml:space="preserve">
+	<value>模组文件</value>
+  </data>
+  <data name="ModFolder.Text" xml:space="preserve">
+	<value>模组文件夹：</value>
+  </data>
+  <data name="ModPageUrl.Header" xml:space="preserve">
+	<value>模组页面 URL</value>
+  </data>
+  <data name="ModPageUrl.PlaceholderText" xml:space="preserve">
+	<value>粘贴 URL 以自动填充字段（仅 GameBanana）</value>
+  </data>
+  <data name="NewMod.Text" xml:space="preserve">
+	<value>新模组：</value>
+  </data>
+  <data name="Note.Header" xml:space="preserve">
+	<value>备注</value>
+  </data>
+  <data name="Note.PlaceholderText" xml:space="preserve">
+	<value>自定义自由文本备注，显示在角色详情页的网格中</value>
+  </data>
+  <data name="OpenExistingModFolder.Text" xml:space="preserve">
+	<value>打开现有模组文件夹...</value>
+  </data>
+  <data name="OtherMod.Text" xml:space="preserve">
+	<value>其他模组：</value>
+  </data>
+  <data name="OverwriteExistingMod.Content" xml:space="preserve">
+	<value>覆盖现有模组</value>
+  </data>
+  <data name="PreviewImageSource.Text" xml:space="preserve">
+	<value>预览图来源：</value>
+  </data>
+  <data name="ReplaceDuplicateModInPresetsWith.Text" xml:space="preserve">
+	<value>在预设中用新模组替换重复模组</value>
+  </data>
+  <data name="ReplaceModToUpdateWithNew.Content" xml:space="preserve">
+	<value>在预设中用新模组替换待更新的模组</value>
+  </data>
+  <data name="ReplaceModToUpdateWithNew.ToolTipService.ToolTip" xml:space="preserve">
+	<value>这将在所有预设中用新安装的模组替换待更新的旧模组。此复选框与检测到重复模组时的复选框相互独立。</value>
+  </data>
+  <data name="RetrieveModInfoFromTheMod.ToolTipService.ToolTip" xml:space="preserve">
+	<value>从模组页面获取模组信息</value>
+  </data>
+  <data name="SetModPreviewImage.Text" xml:space="preserve">
+	<value>设置模组预览图</value>
+  </data>
+  <data name="SetRootModFolder.Text" xml:space="preserve">
+	<value>设置模组根文件夹</value>
+  </data>
+  <data name="SetShaderFixesFolder.Text" xml:space="preserve">
+	<value>设置 ShaderFixes 文件夹</value>
+  </data>
+  <data name="ShaderFixesFolder.Text" xml:space="preserve">
+	<value>ShaderFixes 文件夹：</value>
+  </data>
+  <data name="TheDuplicateModWillBeReplaced.ToolTipService.ToolTip" xml:space="preserve">
+	<value>预设中的重复模组将被新安装的模组替换。此选项与“在预设中替换旧模组”复选框互斥。</value>
+  </data>
+  <data name="ThisIsUsuallyTheFolderThat.Text" xml:space="preserve">
+	<value>这通常是包含 'merged.ini/Script.ini' 或 '.JASM_ModConfig.json' 的文件夹。
+JASM 会自动检测模组文件夹和 merged.ini 文件。如果你想手动选择模组文件夹，可以在上方概览中右键单击该文件夹。</value>
+  </data>
+  <data name="Url.Content" xml:space="preserve">
+	<value>URL</value>
+  </data>
+  <data name="YouCanAlsoManuallySelectImage.Text" xml:space="preserve">
+	<value>你也可以手动为模组预览图选择图片文件。通常直接按“添加模组”即可。</value>
+  </data>
+</root>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlsoClearPreferencesInTo3Dmigoto.Content" xml:space="preserve">
+	<value>Also clear preferences in to 3Dmigoto user ini</value>
+  </data>
+  <data name="ApplyPreset.Content" xml:space="preserve">
+	<value>Apply Preset</value>
+  </data>
+  <data name="ApplyPreset.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Enables all mods in this preset and writes the preset's mod preferences to mods</value>
+  </data>
+  <data name="ApplySavedModPreferencesKeySwaps.Content" xml:space="preserve">
+	<value>Apply saved mod preferences (KeySwaps)</value>
+  </data>
+  <data name="ApplySavedModPreferencesKeySwaps.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Reads currently active mods' preferences from .JASM_Config.json and writes them to d3dx_user.ini for 3Dmigoto to read</value>
+  </data>
+  <data name="AutoSyncModPreferencesWhenSwitching.Content" xml:space="preserve">
+	<value>Auto sync Mod Preferences when switching presets</value>
+  </data>
+  <data name="AutoSyncModPreferencesWhenSwitching.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If checked, then JASM will automatically sync preferences when creating presets and when switching between presets</value>
+  </data>
+  <data name="AutoSyncNotEnabledRememberTo.Text" xml:space="preserve">
+	<value>Auto sync not enabled! Remember to manually reload 3Dmigoto config with the F10 key when doing changes</value>
+  </data>
+  <data name="Confirm.Content" xml:space="preserve">
+	<value>Confirm</value>
+  </data>
+  <data name="CreateAsAnEmptyPreset.Content" xml:space="preserve">
+	<value>Create as an empty preset</value>
+  </data>
+  <data name="CreateAsAnEmptyPreset.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If checked, the new preset will be created without any mods enabled.</value>
+  </data>
+  <data name="CreatedAt.Text" xml:space="preserve">
+	<value>Created at:</value>
+  </data>
+  <data name="Delete.Text" xml:space="preserve">
+	<value>Delete</value>
+  </data>
+  <data name="Delete.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Permanently delete this preset</value>
+  </data>
+  <data name="Duplicate.Text" xml:space="preserve">
+	<value>Duplicate</value>
+  </data>
+  <data name="GoToPresetDetails.Content" xml:space="preserve">
+	<value>Go to Preset Details</value>
+  </data>
+  <data name="ModPresetsAndModPreferences.Text" xml:space="preserve">
+	<value>Mod Presets and Mod Preferences</value>
+  </data>
+  <data name="NewPresetName.Header" xml:space="preserve">
+	<value>New Preset Name</value>
+  </data>
+  <data name="Options.AutomationProperties.Name" xml:space="preserve">
+	<value>Options</value>
+  </data>
+  <data name="PresetEnabledModsCount.Text" xml:space="preserve">
+	<value>Preset Enabled Mods Count:</value>
+  </data>
+  <data name="RandomizeMods.Content" xml:space="preserve">
+	<value>Randomize Mods</value>
+  </data>
+  <data name="RandomizeMods.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Opens a dialog with more info</value>
+  </data>
+  <data name="ReadOnly.Text" xml:space="preserve">
+	<value>Read Only</value>
+  </data>
+  <data name="ResetModPreferences.Content" xml:space="preserve">
+	<value>Reset Mod Preferences</value>
+  </data>
+  <data name="ResetModPreferences.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Clear mod preferences stored in mods' .JASM_ModConfig.json</value>
+  </data>
+  <data name="ResetOnlyForEnabledMods.Content" xml:space="preserve">
+	<value>Reset only for enabled Mods</value>
+  </data>
+  <data name="ResetPersistedModPreferences.Text" xml:space="preserve">
+	<value>Reset persisted mod preferences</value>
+  </data>
+  <data name="SaveActiveModPreferencesAndCreate.Content" xml:space="preserve">
+	<value>Save active mod preferences and create new preset</value>
+  </data>
+  <data name="SaveActiveModPreferencesKeySwapsTo.Content" xml:space="preserve">
+	<value>Save active mod preferences (KeySwaps) to mods</value>
+  </data>
+  <data name="SaveActiveModPreferencesKeySwapsTo.ToolTipService.ToolTip" xml:space="preserve">
+	<value>Reads 3Dmigoto mod preferences (d3dx_user.ini) for active mods and stores the settings in each Mod's .JASM_Config.json file</value>
+  </data>
+  <data name="ShowManualControls.Content" xml:space="preserve">
+	<value>Show Manual controls</value>
+  </data>
+  <data name="ShowManualControls.ToolTipService.ToolTip" xml:space="preserve">
+	<value>If you'd like to manually control setting preferences instead of letting JASM with the Elevator handle it for you</value>
+  </data>
+  <data name="StartElevator.Content" xml:space="preserve">
+	<value>Start Elevator...</value>
+  </data>
+</root>

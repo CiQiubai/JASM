@@ -1,0 +1,378 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ModsReorganizationFailed" xml:space="preserve">
+	<value>Mods reorganization failed.</value>
+  </data>
+  <data name="SeeLogsForMoreDetails" xml:space="preserve">
+	<value>See logs for more details.</value>
+  </data>
+  <data name="ModsReorganized" xml:space="preserve">
+	<value>Mods reorganized.</value>
+  </data>
+  <data name="ErrorRestartingApp" xml:space="preserve">
+	<value>Error restarting app</value>
+  </data>
+  <data name="PleaseRestartManually" xml:space="preserve">
+	<value>Please restart manually</value>
+  </data>
+  <data name="DragAndDropCalledWithMoreThanOneStorageItemThisIsCurrentlyNo" xml:space="preserve">
+	<value>Drag and drop called with more than one storage item, this is currently not supported</value>
+  </data>
+  <data name="CouldNotWriteModPreferencesTo3DmigotoUserIni" xml:space="preserve">
+	<value>Could not write mod preferences to 3Dmigoto user .ini</value>
+  </data>
+  <data name="SeeLogsForDetails" xml:space="preserve">
+	<value>See logs for details</value>
+  </data>
+  <data name="ImagePathNotFound" xml:space="preserve">
+	<value>Image path not found</value>
+  </data>
+  <data name="WhenSavingModSettingsTheCurrentlySetImageCouldNotBeFound" xml:space="preserve">
+	<value>When saving mod settings the currently set image could not be found</value>
+  </data>
+  <data name="AnErrorOccurredWhileCheckingForModUpdates" xml:space="preserve">
+	<value>An error occurred while checking for mod updates.</value>
+  </data>
+  <data name="StoppingBackgroundModUpdateChecker" xml:space="preserve">
+	<value>Stopping background mod update checker...</value>
+  </data>
+  <data name="NoModsToCheckForUpdates" xml:space="preserve">
+	<value>No mods to check for updates</value>
+  </data>
+  <data name="FinishedCheckingForModUpdates" xml:space="preserve">
+	<value>Finished checking for mod updates</value>
+  </data>
+  <data name="NoCategoriesSelected" xml:space="preserve">
+	<value>No categories selected</value>
+  </data>
+  <data name="NoCategoriesWereSelectedToRandomize" xml:space="preserve">
+	<value>No categories were selected to randomize.</value>
+  </data>
+  <data name="FailedToRandomizeMods" xml:space="preserve">
+	<value>Failed to randomize mods</value>
+  </data>
+  <data name="ModsRandomized" xml:space="preserve">
+	<value>Mods randomized</value>
+  </data>
+  <data name="CouldNotStartProcess" xml:space="preserve">
+	<value>Could not start process</value>
+  </data>
+  <data name="AnUnknownErrorOccurred" xml:space="preserve">
+	<value>An unknown error occurred</value>
+  </data>
+  <data name="AnErrorOccurredWhileLoadingTheCharacterDetailsPage" xml:space="preserve">
+	<value>An error occurred while loading the character details page.</value>
+  </data>
+  <data name="AnUnknownErrorOccuredWhileExecutingTheCommand" xml:space="preserve">
+	<value>An unknown error occured while executing the command</value>
+  </data>
+  <data name="DestinationModListNotFound" xml:space="preserve">
+	<value>Destination Mod List Not Found</value>
+  </data>
+  <data name="DestinationModListNotFound2" xml:space="preserve">
+	<value>Destination mod list not found</value>
+  </data>
+  <data name="InvalidOperationException" xml:space="preserve">
+	<value>Invalid Operation Exception</value>
+  </data>
+  <data name="ChangedSkinOverrideForMod" xml:space="preserve">
+	<value>Changed skin override for mod</value>
+  </data>
+  <data name="ErrorRefreshingMods" xml:space="preserve">
+	<value>Error refreshing mods</value>
+  </data>
+  <data name="DuplicateModsDetected" xml:space="preserve">
+	<value>Duplicate Mods Detected</value>
+  </data>
+  <data name="AnErrorOccuredDisablingMod" xml:space="preserve">
+	<value>An error occured disabling mod</value>
+  </data>
+  <data name="AnErrorOccuredTogglingMod" xml:space="preserve">
+	<value>An error occured toggling mod</value>
+  </data>
+  <data name="AnErrorOccuredSavingModSettings" xml:space="preserve">
+	<value>An error occured saving mod settings</value>
+  </data>
+  <data name="ModSettingsSaved" xml:space="preserve">
+	<value>Mod settings saved</value>
+  </data>
+  <data name="FilesFoldersWereChangedInTheCharactersModFolderAndModsHaveBe" xml:space="preserve">
+	<value>Files/Folders were changed in the characters mod folder and mods have been refreshed.</value>
+  </data>
+  <data name="ErrorLoadingMod" xml:space="preserve">
+	<value>Error loading mod</value>
+  </data>
+  <data name="ModFolderPathCopiedToClipboard" xml:space="preserve">
+	<value>Mod folder path copied to clipboard</value>
+  </data>
+  <data name="ClipboardDoesNotContainAValidImage" xml:space="preserve">
+	<value>Clipboard does not contain a valid image</value>
+  </data>
+  <data name="CouldNotRetrieveImageFromClipboard" xml:space="preserve">
+	<value>Could not retrieve image from clipboard</value>
+  </data>
+  <data name="FailedToSaveKeySwaps" xml:space="preserve">
+	<value>Failed to save key swaps</value>
+  </data>
+  <data name="FailedToDeleteMod" xml:space="preserve">
+	<value>Failed to delete mod</value>
+  </data>
+  <data name="ModDeleted" xml:space="preserve">
+	<value>Mod deleted</value>
+  </data>
+  <data name="FailedToSaveImage" xml:space="preserve">
+	<value>Failed to save image</value>
+  </data>
+  <data name="FailedToCreateCharacter" xml:space="preserve">
+	<value>Failed to create character</value>
+  </data>
+  <data name="CharacterCreatedButFailedToEnableModListForCharacter" xml:space="preserve">
+	<value>Character created, but failed to enable mod list for character</value>
+  </data>
+  <data name="CharacterCreated" xml:space="preserve">
+	<value>Character created</value>
+  </data>
+  <data name="FailedToPasteImage" xml:space="preserve">
+	<value>Failed to paste image</value>
+  </data>
+  <data name="NoImageFoundInClipboard" xml:space="preserve">
+	<value>No image found in clipboard</value>
+  </data>
+  <data name="FailedToCreateJsonExport" xml:space="preserve">
+	<value>Failed to create json export</value>
+  </data>
+  <data name="CharacterJsonCopiedToClipboard" xml:space="preserve">
+	<value>Character json copied to clipboard</value>
+  </data>
+  <data name="CustomCharacterDeleted" xml:space="preserve">
+	<value>Custom Character Deleted</value>
+  </data>
+  <data name="FailedToSaveChangesToCharacter" xml:space="preserve">
+	<value>Failed to save changes to character</value>
+  </data>
+  <data name="ErrorDisablingMods" xml:space="preserve">
+	<value>Error disabling mods</value>
+  </data>
+  <data name="ModsDisabled" xml:space="preserve">
+	<value>Mods Disabled</value>
+  </data>
+  <data name="ErrorAddingMod" xml:space="preserve">
+	<value>Error adding mod</value>
+  </data>
+  <data name="InvalidGameBananaModPageLink" xml:space="preserve">
+	<value>Invalid GameBanana mod page link</value>
+  </data>
+  <data name="ErrorOpeningModPageWindow" xml:space="preserve">
+	<value>Error opening mod page window</value>
+  </data>
+  <data name="FailedRetrieveImageFromClipboard" xml:space="preserve">
+	<value>Failed retrieve image from clipboard</value>
+  </data>
+  <data name="FailedToGetPresetsCouldNotAutomaticallyUpdateModEntriesInPre" xml:space="preserve">
+	<value>Failed to get presets, could not automatically update mod entries in presets</value>
+  </data>
+  <data name="FailedToDownloadImageFromModUrl" xml:space="preserve">
+	<value>Failed to download image from modUrl</value>
+  </data>
+  <data name="AnErrorOccurred" xml:space="preserve">
+	<value>An error occurred</value>
+  </data>
+  <data name="AnErrorOccurredWhileAddingTheModSeeLogsForMoreDetails" xml:space="preserve">
+	<value>An error occurred while adding the mod. See logs for more details</value>
+  </data>
+  <data name="FailedToGetModUpdateInfo" xml:space="preserve">
+	<value>Failed to get mod update info</value>
+  </data>
+  <data name="FailedToDownloadModFile" xml:space="preserve">
+	<value>Failed to download mod file</value>
+  </data>
+  <data name="FailedToInstallModFile" xml:space="preserve">
+	<value>Failed to install mod file</value>
+  </data>
+  <data name="LogFileNotFound" xml:space="preserve">
+	<value>Log file not found</value>
+  </data>
+  <data name="LogFileCouldNotBeOpened" xml:space="preserve">
+	<value>Log file could not be opened</value>
+  </data>
+  <data name="ModRemovedFromPreset" xml:space="preserve">
+	<value>Mod removed from preset</value>
+  </data>
+  <data name="FailedToRemoveModFromPreset" xml:space="preserve">
+	<value>Failed to remove mod from preset</value>
+  </data>
+  <data name="ModAddedToPreset" xml:space="preserve">
+	<value>Mod added to preset</value>
+  </data>
+  <data name="FailedToAddModToPreset" xml:space="preserve">
+	<value>Failed to add mod to preset</value>
+  </data>
+  <data name="PreferencesSavedForMod" xml:space="preserve">
+	<value>Preferences saved for mod</value>
+  </data>
+  <data name="FailedToSaveModPreferences" xml:space="preserve">
+	<value>Failed to save mod preferences</value>
+  </data>
+  <data name="FailedToCreatePreset" xml:space="preserve">
+	<value>Failed to create preset</value>
+  </data>
+  <data name="FailedToDuplicatePreset" xml:space="preserve">
+	<value>Failed to duplicate preset</value>
+  </data>
+  <data name="FailedToDeletePreset" xml:space="preserve">
+	<value>Failed to delete preset</value>
+  </data>
+  <data name="PresetApplied" xml:space="preserve">
+	<value>Preset applied</value>
+  </data>
+  <data name="FailedToApplyPreset" xml:space="preserve">
+	<value>Failed to apply preset</value>
+  </data>
+  <data name="FailedToRenamePreset" xml:space="preserve">
+	<value>Failed to rename preset</value>
+  </data>
+  <data name="FailedToSavePresetOrder" xml:space="preserve">
+	<value>Failed to save preset order</value>
+  </data>
+  <data name="FailedToToggleReadOnly" xml:space="preserve">
+	<value>Failed to toggle read only</value>
+  </data>
+  <data name="FailedToStartElevator" xml:space="preserve">
+	<value>Failed to start elevator</value>
+  </data>
+  <data name="ElevatorFailedToStart" xml:space="preserve">
+	<value>Elevator failed to start</value>
+  </data>
+  <data name="ModPreferencesReset" xml:space="preserve">
+	<value>Mod preferences reset</value>
+  </data>
+  <data name="FailedToResetModPreferences" xml:space="preserve">
+	<value>Failed to reset mod preferences</value>
+  </data>
+  <data name="Restarting" xml:space="preserve">
+	<value>Restarting...</value>
+  </data>
+  <data name="TheApplicationWillRestartNow" xml:space="preserve">
+	<value>The application will restart now.</value>
+  </data>
+  <data name="SettingsSavedRestartingApp" xml:space="preserve">
+	<value>Settings saved. Restarting App...</value>
+  </data>
+  <data name="ModsRefreshed" xml:space="preserve">
+	<value>Mods refreshed</value>
+  </data>
+  <data name="UnableToStartElevator" xml:space="preserve">
+	<value>Unable to start Elevator</value>
+  </data>
+  <data name="ModsExported" xml:space="preserve">
+	<value>Mods exported</value>
+  </data>
+  <data name="ErrorExportingMods" xml:space="preserve">
+	<value>Error exporting mods</value>
+  </data>
+  <data name="ErrorStartingUpdateProcess" xml:space="preserve">
+	<value>Error starting update process</value>
+  </data>
+  <data name="CouldNotStartUpdateProcess" xml:space="preserve">
+	<value>Could not start update process</value>
+  </data>
+  <data name="EmptyFoldersDeleted" xml:space="preserve">
+	<value>Empty folders deleted</value>
+  </data>
+  <data name="FailedToKillProcess" xml:space="preserve">
+	<value>Failed to kill process</value>
+  </data>
+  <data name="ProcessIsNotRunning" xml:space="preserve">
+	<value>Process is not running</value>
+  </data>
+  <data name="ProcessKilledSuccessfully" xml:space="preserve">
+	<value>Process killed successfully</value>
+  </data>
+  <data name="FailedToGetCommand" xml:space="preserve">
+	<value>Failed to get command</value>
+  </data>
+  <data name="CommandNotFound" xml:space="preserve">
+	<value>Command not found</value>
+  </data>
+  <data name="FailedToDeleteCommand" xml:space="preserve">
+	<value>Failed to delete command</value>
+  </data>
+  <data name="NoCategoriesWereSelectedToDisableMods" xml:space="preserve">
+	<value>No categories were selected to disable mods.</value>
+  </data>
+  <data name="ModsDisabled2" xml:space="preserve">
+	<value>Mods disabled</value>
+  </data>
+  <data name="ErrorsWhileDisablingMods" xml:space="preserve">
+	<value>Errors while disabling mods</value>
+  </data>
+  <data name="ElevatorIsNotRunning" xml:space="preserve">
+	<value>Elevator is not running</value>
+  </data>
+  <data name="PleaseStartTheElevatorFirstInTheSettingsPage" xml:space="preserve">
+	<value>Please start the Elevator first in the Settings page</value>
+  </data>
+  <data name="StartupSettingsSaved" xml:space="preserve">
+	<value>Startup settings saved</value>
+  </data>
+  <data name="JASMIsStillInAlpha" xml:space="preserve">
+	<value>JASM is still in alpha</value>
+  </data>
+  <data name="ThereWillBeBugsAndThingsWillMostLikelyBreakAnywayHopeYouEnjo" xml:space="preserve">
+	<value>There will be bugs and things will most likely break. Anyway, hope you enjoy using Just Another Skin Manager!</value>
+  </data>
+  <data name="ErrorWhileSwitchingCharacterSkin" xml:space="preserve">
+	<value>Error while switching character skin.</value>
+  </data>
+  <data name="ErrorWhileDisablingMods" xml:space="preserve">
+	<value>Error while disabling mods</value>
+  </data>
+  <data name="CouldNotDisableAllMods" xml:space="preserve">
+	<value>Could not disable all mods.</value>
+  </data>
+  <data name="ErrorDeletingMods" xml:space="preserve">
+	<value>Error Deleting Mods</value>
+  </data>
+  <data name="DragAndDropOperationFailed" xml:space="preserve">
+	<value>Drag And Drop operation failed</value>
+  </data>
+  <data name="TheOperationFailedBecauseTheSelectedItemIsNotAValidModFileOr" xml:space="preserve">
+	<value>The operation failed because the selected item is not a valid mod file or folder.</value>
+  </data>
+  <data name="TheOperationFailedBecauseTheSelectedItemIsNotAValidHttpsGame" xml:space="preserve">
+	<value>The operation failed because the selected item is not a valid https GameBanana mod URL.</value>
+  </data>
+  <data name="ErrorWhileAddingStorageItems" xml:space="preserve">
+	<value>Error while adding storage items.</value>
+  </data>
+  <data name="FailedToStartProcess" xml:space="preserve">
+	<value>Failed to start {0}</value>
+  </data>
+  <data name="FailedToStartProcessUac" xml:space="preserve">
+	<value>Failed to start {0}, this can happen due to the user cancelling the UAC (admin) prompt</value>
+  </data>
+  <data name="FailedToStartProcessRunAsAdmin" xml:space="preserve">
+	<value>Failed to start {0}, this can happen if the exe has the 'Run as administrator' option enabled in the exe properties</value>
+  </data>
+  <data name="NewOrUpdatedModsAvailable" xml:space="preserve">
+	<value>New or updated mods are available for {0}</value>
+  </data>
+  <data name="DuplicateModsDetectedBody" xml:space="preserve">
+	<value>Duplicate mods were detected in {0}'s mod folder.&#x0a;</value>
+  </data>
+  <data name="DuplicateModRenamed" xml:space="preserve">
+	<value>Mod: '{0}' was renamed to '{1}' to avoid conflicts.&#x0a;</value>
+  </data>
+</root>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+	<value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+	<value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+	<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+	<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddAModFolder.Text" xml:space="preserve">
+	<value>添加模组...</value>
+  </data>
+  <data name="AddAModFolder.ToolTipService.ToolTip" xml:space="preserve">
+	<value>添加模组文件夹</value>
+  </data>
+  <data name="AddAModInsideACompressed.Text" xml:space="preserve">
+	<value>添加压缩包...</value>
+  </data>
+  <data name="AddAModInsideACompressed.ToolTipService.ToolTip" xml:space="preserve">
+	<value>添加压缩包内的模组</value>
+  </data>
+  <data name="DetailedView.Content" xml:space="preserve">
+	<value>详细视图</value>
+  </data>
+  <data name="Folders.Title" xml:space="preserve">
+	<value>文件夹</value>
+  </data>
+  <data name="Loading.Text" xml:space="preserve">
+	<value>加载中</value>
+  </data>
+  <data name="ModPreferences.Title" xml:space="preserve">
+	<value>模组偏好</value>
+  </data>
+  <data name="Mods.Title" xml:space="preserve">
+	<value>模组</value>
+  </data>
+  <data name="ModsSelected.Text" xml:space="preserve">
+	<value>已选模组：</value>
+  </data>
+  <data name="Move.Content" xml:space="preserve">
+	<value>移动</value>
+  </data>
+  <data name="MoveModsToAnotherCharacter.Text" xml:space="preserve">
+	<value>将模组移动到其他角色：</value>
+  </data>
+  <data name="MoveModsToAnotherSkin.Header" xml:space="preserve">
+	<value>将模组移动到其他皮肤</value>
+  </data>
+  <data name="Open3DmigotoRootFolder.Text" xml:space="preserve">
+	<value>打开 3Dmigoto 根文件夹...</value>
+  </data>
+  <data name="OpenCharacterSModFolder.Text" xml:space="preserve">
+	<value>打开角色的模组文件夹...</value>
+  </data>
+  <data name="OpenSelectedModFolder.Text" xml:space="preserve">
+	<value>打开所选模组的文件夹...</value>
+  </data>
+  <data name="Override.Text" xml:space="preserve">
+	<value>覆盖</value>
+  </data>
+  <data name="OverrideSkinSetTo.Text" xml:space="preserve">
+	<value>覆盖皮肤设置为：</value>
+  </data>
+  <data name="Reads3DmigotoModPreferencesD3dxUser.Text" xml:space="preserve">
+	<value>保存所选模组的偏好</value>
+  </data>
+  <data name="Reads3DmigotoModPreferencesD3dxUser.ToolTipService.ToolTip" xml:space="preserve">
+	<value>读取所选模组的 3Dmigoto 偏好（d3dx_user.ini），并将设置保存到该模组的 .JASM_Config.json 文件中</value>
+  </data>
+  <data name="ReadsTheCurrentlySelectedModS.Text" xml:space="preserve">
+	<value>读取所选模组的偏好</value>
+  </data>
+  <data name="ReadsTheCurrentlySelectedModS.ToolTipService.ToolTip" xml:space="preserve">
+	<value>从 .JASM_Config.json 读取当前所选模组的偏好，并写入 d3dx_user.ini 供 3Dmigoto 读取</value>
+  </data>
+  <data name="RefreshMods.Text" xml:space="preserve">
+	<value>刷新模组</value>
+  </data>
+  <data name="Search.PlaceholderText" xml:space="preserve">
+	<value>搜索...</value>
+  </data>
+  <data name="SearchMods.PlaceholderText" xml:space="preserve">
+	<value>搜索模组...</value>
+  </data>
+  <data name="SelectingThisWillOnlyAllowOne.Text" xml:space="preserve">
+	<value>单选</value>
+  </data>
+  <data name="SelectingThisWillOnlyAllowOne.ToolTipService.ToolTip" xml:space="preserve">
+	<value>启用此项后，同一时间只允许启用一个模组。</value>
+  </data>
+  <data name="ShowModFolderNamesColumn.Text" xml:space="preserve">
+	<value>显示“模组文件夹名称”列</value>
+  </data>
+  <data name="View.Title" xml:space="preserve">
+	<value>视图</value>
+  </data>
+</root>
