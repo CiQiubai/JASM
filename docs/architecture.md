@@ -331,10 +331,16 @@ public partial ILogger<X> Logger
 
 | 客户端 | 配置 |
 | --- | --- |
-| `IApiGameBananaClient`（命名客户端） | `SocketsHttpHandler { PooledConnectionLifetime = 10min }` + `HttpLoggerHandler`；`AddResiliencePipeline`：`TokenBucketRateLimiter`（`TokenLimit=5`、`QueueLimit=20`、`TokensPerPeriod=1`（DEBUG）/`5`（RELEASE）、1s 补充）+ 线性重试（8 次，200ms 基数，抖动） |
-| 默认客户端 | `AddResilienceHandler("JasmDefaultHttpClient")`：指数退避重试 ×3 |
+| `IApiGameBananaClient`（命名客户端） | `SocketsHttpHandler { PooledConnectionLifetime = 10min, ConnectTimeout = 15s }` + `SetHandlerLifetime(Infinite)`（工厂默认 2 分钟会先回收处理器，使连接复用策略失效）+ `HttpLoggerHandler`；`AddResiliencePipeline`：`TokenBucketRateLimiter`（`TokenLimit=5`、`QueueLimit=20`、`TokensPerPeriod=1`（DEBUG）/`5`（RELEASE）、1s 补充）+ 线性重试（8 次，200ms 基数，抖动；仅重试异常，不重试 429/5xx 状态码） |
+| 默认客户端 | `AddResilienceHandler("JasmDefaultHttpClient")`：指数退避重试 ×3（`HttpRetryStrategyOptions` 默认已覆盖 408/429/5xx） |
 
 Serilog 侧对 `System.Net.Http.HttpClient` 单独设 `MinimumLevel.Override = Warning`，并过滤 `RateLimiterRejectedException`，避免限流噪声刷屏。
+
+> 调试时偶见的 `System.IO.IOException in System.Net.Sockets.dll` 是**首次异常通知**：对端重置连接时 `SocketsHttpHandler` 先抛 `IOException` 再包装为 `HttpRequestException`，由重试兜底，不是未处理异常。
+
+> `OnPipelineDisposed` 只在 `ServiceProvider` 被释放时触发；应用未释放 host，故该回调不会执行。
+
+> `HealthCheckAsync` 与 `DownloadModAsync` 直接使用 `HttpClient`，**不经过**弹性管道（健康检查无需节流，下载重试会导致整包重传）。
 
 ---
 

@@ -247,7 +247,8 @@ public sealed class ApiGameBananaClient(
         }
         catch (RateLimiterRejectedException e)
         {
-            // 被限流：按服务端建议的等待时间（或默认 2 秒）延迟后重试。
+            // 被本地令牌桶拒绝：RetryAfter 取自限流器的补充周期（1 秒），并非服务端建议值；
+            // 若为空则退化为 2 秒。
             _logger.LogDebug("Rate limit exceeded, retrying after {retryAfter}", e.RetryAfter);
             var delay = e.RetryAfter ?? TimeSpan.FromSeconds(2);
 

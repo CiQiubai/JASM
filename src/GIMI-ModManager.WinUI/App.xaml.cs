@@ -185,8 +185,10 @@ public partial class App : Application
         services.AddTransient<HttpLoggerHandler>();
         services.AddSingleton<GameBananaService>();
 
-        // 开发者备注：尽管已按文档配置，仍会偶尔出现 "Exception thrown: 'System.IO.IOException' in System.Net.Sockets.dll"。
-        // 已查阅大量 Microsoft 文档并尝试过 IHttpClientFactory，均未定位到原因。
+        // 调试时偶见的 "Exception thrown: 'System.IO.IOException' in System.Net.Sockets.dll" 是首次异常
+        // （first-chance）通知而非未处理异常：连接被对端重置时 SocketsHttpHandler 先抛出 IOException，
+        // 再包装成 HttpRequestException 交给上层，由 Polly 重试兜底，不会导致崩溃。
+        // 如需消除干扰，可在调试器的“异常设置”中取消勾选 System.IO.IOException。
 
         services.AddHttpClient<IApiGameBananaClient, ApiGameBananaClient>(client =>
             {
@@ -196,10 +198,18 @@ public partial class App : Application
             })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler()
             {
-                PooledConnectionLifetime = TimeSpan.FromMinutes(10)
-            }).AddHttpMessageHandler<HttpLoggerHandler>();
+                // 连接最多复用 10 分钟，避免长期复用已被中间设备回收的连接。
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                // 默认无限等待，由操作系统决定超时；这里显式限定，避免连接阶段长时间挂起。
+                ConnectTimeout = TimeSpan.FromSeconds(15)
+            })
+            // IHttpClientFactory 默认每 2 分钟回收一次处理器，会先于 PooledConnectionLifetime 生效，
+            // 使上面的连接复用策略形同虚设。设为无限后，连接存活期完全由 PooledConnectionLifetime 控制。
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan)
+            .AddHttpMessageHandler<HttpLoggerHandler>();
 
-        // 开发者备注：不确定 Polly 8.x 的配置方式是否完全正确，但限流确实生效，暂可接受。
+        // 管道 key 必须与类型化客户端的名称一致：HttpClientName == nameof(IApiGameBananaClient)，
+        // 也正是 AddHttpClient<TClient, TImplementation> 未显式命名时的默认名称，否则客户端取不到管道。
         services.AddResiliencePipeline(ApiGameBananaClient.HttpClientName, (builder, context) =>
         {
             // 令牌桶限流：每秒补充一次令牌，调试构建每秒补充 1 个，发布构建每秒补充 5 个
@@ -217,7 +227,9 @@ public partial class App : Application
                 ReplenishmentPeriod = TimeSpan.FromSeconds(1)
             });
 
-            // 限流器位于外层，内层重试采用线性退避，最多重试 8 次
+            // 限流器位于外层，内层重试采用线性退避，最多重试 8 次。
+            // 注意：RetryStrategyOptions 的默认 ShouldHandle 只匹配异常（不含 OperationCanceledException），
+            // 不会重试 429/5xx 等状态码响应；这些响应由 ApiGameBananaClient 判定后直接抛出。
             builder
                 .AddRateLimiter(limiter)
                 .AddRetry(new RetryStrategyOptions()
@@ -229,9 +241,10 @@ public partial class App : Application
                 });
 
             builder.TelemetryListener = null;
+            // 该回调只在容器释放（ServiceProvider.DisposeAsync）时触发；本应用不释放 host，
+            // 因此进程存活期间不会执行，限流器及其令牌补充定时器随进程结束一并回收。
             context.OnPipelineDisposed(() =>
             {
-                // 开发者备注：该回调实际上从未被调用，无法确认此处释放逻辑是否生效
                 Log.Debug("Disposing rate limiter");
                 limiter.Dispose();
             });
