@@ -53,11 +53,7 @@ namespace GIMI_ModManager.WinUI;
 /// </summary>
 public partial class App : Application
 {
-    /// <summary>
-    /// 应用主窗口；在构造函数中创建，供窗口管理与 UI 线程调度复用。
-    /// 仅在程序集内部可见，外部通过 <see cref="IWindowManagerService"/> / <see cref="IUiDispatcher"/> 访问。
-    /// </summary>
-    internal static MainWindow MainWindow { get; private set; } = null!;
+    private readonly MainWindow _mainWindow;
 
     private readonly IHost _host;
 
@@ -70,8 +66,9 @@ public partial class App : Application
         InitializeComponent();
 
         // 窗口在组合根中显式创建：此时 XAML 框架已初始化，且实例可注册到 DI。
-        // 这避免静态字段初始化早于 App 构造，从而把启动失败变成不可恢复的 TypeInitializationException。
-        MainWindow = new MainWindow();
+        // 这避免静态字段初始化早于 App 构造，从而把启动失败变成不可恢复的 TypeInitializationException；
+        // 窗口本身也不再是能被任意代码改写的全局状态，外部统一通过 IWindowManagerService 访问。
+        _mainWindow = new MainWindow();
 
         var hostBuilder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -134,7 +131,7 @@ public partial class App : Application
         services.AddSingleton<IActivationService, ActivationService>();
         services.AddSingleton<INavigationService, NavigationService>();
 
-        services.AddSingleton(MainWindow);
+        services.AddSingleton(_mainWindow);
         services.AddSingleton<IUiDispatcher, UiDispatcher>();
         services.AddSingleton<IWindowManagerService, WindowManagerService>();
         services.AddSingleton<NotificationManager>();
@@ -350,7 +347,7 @@ public partial class App : Application
                                """);
 
         // 显示错误对话框，窗口关闭时通过回调递减计数
-        var window = new ErrorWindow(e.Exception, () => _errorWindowsOpen--)
+        var window = new ErrorWindow(e.Exception, () => _errorWindowsOpen--, _mainWindow)
         {
             IsAlwaysOnTop = true,
             Title = "JASM - Unhandled Exception",

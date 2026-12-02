@@ -94,7 +94,7 @@ public sealed partial class CommandsSettingsViewModel
             }
         }
 
-        var window = App.MainWindow;
+        var window = WindowManagerService.MainWindow;
         var page = new CreateCommandView();
 
         // 创建页以全屏对话框形式展示，关闭后刷新命令列表
@@ -152,7 +152,7 @@ public sealed partial class CommandsSettingsViewModel
         if (commandDefinition is null)
             return;
 
-        var window = App.MainWindow;
+        var window = WindowManagerService.MainWindow;
 
         var existingCommand = await CommandService.GetCommandDefinitionAsync(commandDefinition.Id);
 

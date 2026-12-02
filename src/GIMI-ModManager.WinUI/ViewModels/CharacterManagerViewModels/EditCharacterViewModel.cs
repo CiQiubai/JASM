@@ -10,6 +10,7 @@ using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Contracts.ViewModels;
 using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.Services;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using GIMI_ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 using Microsoft.Extensions.Logging;
@@ -46,6 +47,12 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     /// <summary>导航服务，用于跳转到角色详情页或返回角色管理页。</summary>
     [Inject]
     public partial INavigationService NavigationService { get; set; }
+
+    /// <summary>
+    /// 窗口管理服务，用于按主窗口尺寸约束对话框并获取 XamlRoot。
+    /// </summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
     // 当前正在编辑的角色，在 OnNavigatedTo 中根据导航参数解析后赋值
     private ICharacter _character = null!;
@@ -269,7 +276,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             PrimaryButtonText = "Yes, disable this character",
             CloseButtonText = "No",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = App.MainWindow.Content.XamlRoot
+            XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
 
         var result = await disableDialog.ShowAsync();
@@ -333,7 +340,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             PrimaryButtonText = "Yes, delete this custom character",
             CloseButtonText = "No",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = App.MainWindow.Content.XamlRoot
+            XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
 
         var result = await disableDialog.ShowAsync();
@@ -379,7 +386,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             PrimaryButtonText = "Yes, enable this character",
             CloseButtonText = "No",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = App.MainWindow.Content.XamlRoot
+            XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
 
         var result = await enableDialog.ShowAsync();
@@ -585,8 +592,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
 
         // 内容区按主窗口尺寸的 50% 高度、70% 宽度设置
-        var dialogHeight = App.MainWindow.Height * 0.5;
-        var dialogWidth = App.MainWindow.Width * 0.7;
+        var dialogHeight = WindowManagerService.MainWindow.Height * 0.5;
+        var dialogWidth = WindowManagerService.MainWindow.Width * 0.7;
         var contentWrapper = new Grid()
         {
             MinHeight = dialogHeight,
@@ -603,7 +610,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
             Content = contentWrapper,
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,
-            XamlRoot = App.MainWindow.Content.XamlRoot,
+            XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot,
             Resources =
             {
                 ["ContentDialogMaxWidth"] = 8000,

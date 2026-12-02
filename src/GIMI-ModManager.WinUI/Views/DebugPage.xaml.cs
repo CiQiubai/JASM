@@ -3,6 +3,7 @@ using GIMI_ModManager.Core.GamesService;
 using GIMI_ModManager.Core.GamesService.Models;
 using GIMI_ModManager.Core.GamesService.Requests;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
@@ -28,6 +29,12 @@ public sealed partial class DebugPage : Page
     /// </summary>
     [Inject]
     public partial ISkinManagerService SkinManagerService { get; }
+
+    /// <summary>
+    /// 由依赖注入容器提供的窗口管理服务，用于给文件选择器绑定窗口句柄。
+    /// </summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; }
 
     /// <summary>
     /// 初始化页面组件。
@@ -57,7 +64,7 @@ public sealed partial class DebugPage : Page
 
         var filePicker = new FileOpenPicker();
         // WinUI 3 的拾取器需要显式关联到主窗口句柄
-        var hwnd = WindowNative.GetWindowHandle(App.MainWindow);
+        var hwnd = WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
         InitializeWithWindow.Initialize(filePicker, hwnd);
 
         Constants.SupportedImageExtensions.ForEach(x => filePicker.FileTypeFilter.Add(x));

@@ -3,6 +3,7 @@ using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.Services;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using System.Diagnostics;
@@ -28,6 +29,10 @@ public partial class ElevatorService : ObservableRecipient
     /// <summary>UI 线程调度接缝，用于把进程状态变化回到 UI 线程。</summary>
     [Inject]
     public partial IUiDispatcher UiDispatcher { get; set; }
+
+    /// <summary>窗口管理服务，用于订阅主窗口关闭事件并把窗口置于前台。</summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
     private readonly ISkinManagerService _skinManagerService;
     /// <summary>与 Elevator.exe 通信的命名管道名称。</summary>
@@ -130,7 +135,7 @@ public partial class ElevatorService : ObservableRecipient
             return true;
 
 
-        App.MainWindow.Closed += MainWindowExitHandler;
+        WindowManagerService.MainWindow.Closed += MainWindowExitHandler;
         _exitHandlerRegistered = true;
         return true;
     }
@@ -247,8 +252,8 @@ public partial class ElevatorService : ObservableRecipient
             await UiDispatcher.EnqueueAsync(async () =>
             {
                 await Task.Delay(500);
-                App.MainWindow.SetForegroundWindow();
-                App.MainWindow.Activate();
+                WindowManagerService.MainWindow.SetForegroundWindow();
+                WindowManagerService.MainWindow.Activate();
             });
         }
         // 连接管道超时（例如 Elevator.exe 尚未就绪）时仅记录日志

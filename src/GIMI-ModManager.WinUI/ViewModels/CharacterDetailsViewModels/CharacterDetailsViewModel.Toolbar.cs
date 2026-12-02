@@ -175,7 +175,7 @@ public partial class CharacterDetailsViewModel
         {
             var folderPicker = new FolderPicker();
             folderPicker.FileTypeFilter.Add("*");
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
             WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, hwnd);
 
             var folder = await folderPicker.PickSingleFolderAsync();
@@ -223,7 +223,7 @@ public partial class CharacterDetailsViewModel
             filePicker.FileTypeFilter.Add(".zip");
             filePicker.FileTypeFilter.Add(".rar");
             filePicker.FileTypeFilter.Add(".7z");
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
             WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
             var file = await filePicker.PickSingleFileAsync();
             if (file is null)

@@ -3,6 +3,7 @@ using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Contracts.ViewModels;
 using GIMI_ModManager.WinUI.Helpers;
 using GIMI_ModManager.WinUI.Models.Settings;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 using GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 using Microsoft.UI.Xaml.Controls;
@@ -21,6 +22,7 @@ public class NavigationService : INavigationService
 {
     private readonly ILocalSettingsService _localSettingsService;
     private readonly IPageService _pageService;
+    private readonly IWindowManagerService _windowManagerService;
     private object? _lastParameterUsed;
     private Frame? _frame;
     private readonly List<NavigationHistoryItem> _navigationHistory = new();
@@ -35,7 +37,7 @@ public class NavigationService : INavigationService
         {
             if (_frame == null)
             {
-                _frame = App.MainWindow.Content as Frame;
+                _frame = _windowManagerService.MainWindow.Content as Frame;
                 RegisterFrameEvents();
             }
 
@@ -61,10 +63,13 @@ public class NavigationService : INavigationService
     /// <summary>创建导航服务。</summary>
     /// <param name="pageService">用于将页面键解析为页面类型的服务。</param>
     /// <param name="localSettingsService">本地设置服务，用于读取导航相关配置。</param>
-    public NavigationService(IPageService pageService, ILocalSettingsService localSettingsService)
+    /// <param name="windowManagerService">窗口管理服务，首次访问时从中获取主窗口内容里的 <see cref="Frame"/>。</param>
+    public NavigationService(IPageService pageService, ILocalSettingsService localSettingsService,
+        IWindowManagerService windowManagerService)
     {
         _pageService = pageService;
         _localSettingsService = localSettingsService;
+        _windowManagerService = windowManagerService;
     }
 
     private void RegisterFrameEvents()

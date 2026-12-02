@@ -19,13 +19,11 @@ public sealed partial class ErrorWindow : WindowEx
     /// </summary>
     /// <param name="exception">需要展示的异常。</param>
     /// <param name="onErrorWindowClose">窗口关闭后执行的回调。</param>
-    public ErrorWindow(Exception exception, Action onErrorWindowClose)
+    /// <param name="mainWindow">应用主窗口；它关闭时一并关闭错误窗口。</param>
+    public ErrorWindow(Exception exception, Action onErrorWindowClose, WindowEx mainWindow)
     {
         // 主窗口关闭时同步关闭错误窗口，避免遗留后台窗口
-        if (App.MainWindow is not null)
-        {
-            App.MainWindow.Closed += (sender, args) => Close();
-        }
+        mainWindow.Closed += (sender, args) => Close();
 
         Closed += (sender, args) => onErrorWindowClose();
 

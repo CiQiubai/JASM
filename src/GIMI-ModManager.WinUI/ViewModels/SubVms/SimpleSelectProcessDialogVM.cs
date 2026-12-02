@@ -130,7 +130,7 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
     [RelayCommand]
     private async Task BrowseSimpleAsync()
     {
-        await PathPicker.BrowseFilePathAsync(App.MainWindow, ".exe").ConfigureAwait(false);
+        await PathPicker.BrowseFilePathAsync(WindowManagerService.MainWindow, ".exe").ConfigureAwait(false);
     }
 
     /// <summary>
@@ -150,7 +150,8 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
 
         var createCommandView = new CreateCommandView(options: options);
         await WindowManagerService
-            .ShowFullScreenDialogAsync(createCommandView, App.MainWindow.Content.XamlRoot, App.MainWindow)
+            .ShowFullScreenDialogAsync(createCommandView, WindowManagerService.MainWindow.Content.XamlRoot,
+                WindowManagerService.MainWindow)
             .ConfigureAwait(false);
 
         switch (Type)

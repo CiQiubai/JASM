@@ -29,7 +29,7 @@ public partial class WindowManagerService : IWindowManagerService
     public IReadOnlyCollection<WindowEx> Windows => _windows.Select(x => x.Item1).ToArray().AsReadOnly();
 
     /// <summary>应用主窗口。</summary>
-    public WindowEx MainWindow => App.MainWindow;
+    public WindowEx MainWindow { get; }
 
     private void AddWindow(WindowEx window, object? identifier = null)
     {
@@ -57,9 +57,11 @@ public partial class WindowManagerService : IWindowManagerService
 
     /// <summary>创建窗口管理服务。</summary>
     /// <param name="themeSelectorService">用于为新对话框应用当前主题的服务。</param>
-    public WindowManagerService(IThemeSelectorService themeSelectorService)
+    /// <param name="mainWindow">由组合根创建并注册的应用主窗口。</param>
+    public WindowManagerService(IThemeSelectorService themeSelectorService, MainWindow mainWindow)
     {
         _themeSelectorService = themeSelectorService;
+        MainWindow = mainWindow;
     }
 
     /// <summary>显示已托管的窗口。</summary>

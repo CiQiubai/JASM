@@ -312,7 +312,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     private async Task SaveSettings()
     {
         var dialog = new ContentDialog();
-        dialog.XamlRoot = App.MainWindow.Content.XamlRoot;
+        dialog.XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot;
         dialog.Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style;
         dialog.Title = "Update Folder Paths?";
         dialog.CloseButtonText = "Cancel";
@@ -343,7 +343,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task BrowseGimiFolderAsync()
     {
-        await PathToGIMIFolderPicker.BrowseFolderPathAsync(App.MainWindow);
+        await PathToGIMIFolderPicker.BrowseFolderPathAsync(WindowManagerService.MainWindow);
         if (PathToGIMIFolderPicker.PathHasValue &&
             !PathToModsFolderPicker.PathHasValue)
             PathToModsFolderPicker.Path = Path.Combine(PathToGIMIFolderPicker.Path!, "Mods");
@@ -353,7 +353,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task BrowseModsFolderAsync()
     {
-        await PathToModsFolderPicker.BrowseFolderPathAsync(App.MainWindow);
+        await PathToModsFolderPicker.BrowseFolderPathAsync(WindowManagerService.MainWindow);
     }
 
     [RelayCommand]
@@ -501,7 +501,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             DefaultButton = ContentDialogButton.Primary,
             CloseButtonText = "Cancel",
             PrimaryButtonText = "Start",
-            XamlRoot = App.MainWindow.Content.XamlRoot
+            XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot
         };
 
         var start = true;
@@ -605,7 +605,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
             return;
 
         var folderPicker = new FolderPicker();
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, hwnd);
         folderPicker.FileTypeFilter.Add("*");
         var folder = await folderPicker.PickSingleFolderAsync();

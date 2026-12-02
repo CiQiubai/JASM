@@ -69,6 +69,12 @@ public sealed partial class ShellPage : Page
     public partial IUiDispatcher UiDispatcher { get; }
 
     /// <summary>
+    /// 由依赖注入容器提供的窗口管理服务，用于设置主窗口的自定义标题栏。
+    /// </summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; }
+
+    /// <summary>
     /// 初始化外壳页面，绑定导航框架、设置自定义标题栏并注册全局事件处理。
     /// </summary>
     /// <param name="viewModel">外壳页面视图模型。</param>
@@ -87,9 +93,9 @@ public sealed partial class ShellPage : Page
         // 要实现完整的窗口主题与 Mica 支持，需要使用自定义标题栏。
         // https://docs.microsoft.com/windows/apps/develop/title-bar?tabs=winui3#full-customization
         // 启用自定义标题栏，才能让整个窗口支持主题色与 Mica 材质。
-        App.MainWindow.ExtendsContentIntoTitleBar = true;
-        App.MainWindow.SetTitleBar(AppTitleBar);
-        App.MainWindow.Activated += MainWindow_Activated;
+        WindowManagerService.MainWindow.ExtendsContentIntoTitleBar = true;
+        WindowManagerService.MainWindow.SetTitleBar(AppTitleBar);
+        WindowManagerService.MainWindow.Activated += MainWindow_Activated;
         AppTitleBarText.Text = ResourceExtensions.GetLocalized("AppDisplayName");
 #if DEBUG
         // 调试构建下在标题中追加标记，便于区分运行版本
@@ -311,7 +317,7 @@ public sealed partial class ShellPage : Page
     /// </summary>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        TitleBarHelper.UpdateTitleBar(RequestedTheme);
+        TitleBarHelper.UpdateTitleBar(WindowManagerService.MainWindow, RequestedTheme);
 
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu));
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.GoBack));

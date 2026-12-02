@@ -1,5 +1,6 @@
 ﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.UI.Xaml;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
@@ -22,13 +23,17 @@ public class ImageHandlerService
     public static Uri StaticPlaceholderImageUri => Models.PlaceholderImage.Uri;
 
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IWindowManagerService _windowManagerService;
 
     /// <summary>创建图片处理服务。</summary>
     /// <param name="httpClientFactory">用于下载网络图片的 HttpClient 工厂。</param>
     /// <param name="pathProvider">提供临时目录路径的提供者。</param>
-    public ImageHandlerService(IHttpClientFactory httpClientFactory, IAppPathProvider pathProvider)
+    /// <param name="windowManagerService">窗口管理服务，用于在未显式传入窗口时绑定文件选择器。</param>
+    public ImageHandlerService(IHttpClientFactory httpClientFactory, IAppPathProvider pathProvider,
+        IWindowManagerService windowManagerService)
     {
         _httpClientFactory = httpClientFactory;
+        _windowManagerService = windowManagerService;
         _tmpFolder = Path.Combine(pathProvider.TempDirectory, "Images");
     }
 
@@ -49,7 +54,7 @@ public class ImageHandlerService
         filePicker.SettingsIdentifier = "PickImage";
 
         // WinUI 桌面应用中，选择器必须关联到窗口句柄才能正常弹出
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window ?? App.MainWindow);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window ?? _windowManagerService.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
 
         var file = await filePicker.PickSingleFileAsync();

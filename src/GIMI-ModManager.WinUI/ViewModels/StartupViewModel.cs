@@ -211,7 +211,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     [RelayCommand]
     private async Task BrowseGimiModFolderAsync()
     {
-        await PathToGIMIFolderPicker.BrowseFolderPathAsync(App.MainWindow);
+        await PathToGIMIFolderPicker.BrowseFolderPathAsync(WindowManagerService.MainWindow);
         if (PathToGIMIFolderPicker.PathHasValue &&
             !PathToModsFolderPicker.PathHasValue)
             PathToModsFolderPicker.Path = Path.Combine(PathToGIMIFolderPicker.Path!, "Mods");
@@ -223,7 +223,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     /// </summary>
     [RelayCommand]
     private async Task BrowseModsFolderAsync()
-        => await PathToModsFolderPicker.BrowseFolderPathAsync(App.MainWindow);
+        => await PathToModsFolderPicker.BrowseFolderPathAsync(WindowManagerService.MainWindow);
 
     /// <summary>
     /// 页面导航到此视图时加载已保存的设置与游戏列表。

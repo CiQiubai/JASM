@@ -32,11 +32,12 @@ internal class TitleBarHelper
     /// <summary>
     /// 根据指定主题刷新自定义标题栏的前景、按钮背景、描边等资源颜色。
     /// </summary>
+    /// <param name="window">要刷新标题栏的窗口。</param>
     /// <param name="theme">要应用的元素主题；为 <see cref="ElementTheme.Default"/> 时按系统背景色推断实际主题。</param>
-    public static void UpdateTitleBar(ElementTheme theme)
+    public static void UpdateTitleBar(WindowEx window, ElementTheme theme)
     {
         // 只有在窗口内容扩展到标题栏区域时才需要处理标题栏颜色。
-        if (App.MainWindow.ExtendsContentIntoTitleBar)
+        if (window.ExtendsContentIntoTitleBar)
         {
             // 主题为默认时，根据系统背景色推断当前是浅色还是深色主题。
             if (theme == ElementTheme.Default)
@@ -106,7 +107,7 @@ internal class TitleBarHelper
             Application.Current.Resources["WindowCaptionBackgroundDisabled"] = new SolidColorBrush(Colors.Transparent);
 
             // 通过模拟一次"取消激活 → 激活"的消息往返，强制窗口重绘标题栏以应用新颜色。
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
             if (hwnd == GetActiveWindow())
             {
                 SendMessage(hwnd, WMACTIVATE, WAINACTIVE, IntPtr.Zero);
@@ -123,8 +124,9 @@ internal class TitleBarHelper
     /// <summary>
     /// 根据标题栏当前的实际主题，设置标题文字颜色并刷新标题栏。
     /// </summary>
+    /// <param name="window">要刷新标题栏的窗口。</param>
     /// <param name="actualTheme">标题栏当前实际生效的主题。</param>
-    public static void ApplySystemThemeToCaptionButtons(ElementTheme actualTheme)
+    public static void ApplySystemThemeToCaptionButtons(WindowEx window, ElementTheme actualTheme)
     {
         var res = Application.Current.Resources;
         if (actualTheme == ElementTheme.Dark)
@@ -136,6 +138,6 @@ internal class TitleBarHelper
             res["WindowCaptionForeground"] = Colors.Black;
         }
 
-        UpdateTitleBar(actualTheme);
+        UpdateTitleBar(window, actualTheme);
     }
 }

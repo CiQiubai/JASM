@@ -277,7 +277,7 @@ public partial class LifeCycleService(
         UiDispatcher.TryEnqueue(() =>
         {
             Application.Current.Exit();
-            App.MainWindow.Close();
+            _windowManagerService.MainWindow.Close();
         });
     }
 
@@ -373,7 +373,8 @@ public partial class LifeCycleService(
 
     private async Task SaveWindowSettingsAsync()
     {
-        if (App.MainWindow is null || App.MainWindow.AppWindow is null)
+        var mainWindow = _windowManagerService.MainWindow;
+        if (mainWindow.AppWindow is null)
             return;
 
 
@@ -392,7 +393,7 @@ public partial class LifeCycleService(
         }
 
 
-        var isFullScreen = App.MainWindow.WindowState == WindowState.Maximized;
+        var isFullScreen = mainWindow.WindowState == WindowState.Maximized;
 
         var width = windowSettings.Width;
         var height = windowSettings.Height;
@@ -401,16 +402,16 @@ public partial class LifeCycleService(
 
 
         // 最大化或最小化时保留原记录的尺寸/位置，避免下次启动时还原成异常尺寸
-        if (!isFullScreen && App.MainWindow.WindowState != WindowState.Minimized)
+        if (!isFullScreen && mainWindow.WindowState != WindowState.Minimized)
         {
-            width = (int)App.MainWindow.Width;
-            height = (int)App.MainWindow.Height;
+            width = (int)mainWindow.Width;
+            height = (int)mainWindow.Height;
         }
 
-        if (App.MainWindow.WindowState != WindowState.Minimized)
+        if (mainWindow.WindowState != WindowState.Minimized)
         {
-            xPosition = App.MainWindow.AppWindow.Position.X;
-            yPosition = App.MainWindow.AppWindow.Position.Y;
+            xPosition = mainWindow.AppWindow.Position.X;
+            yPosition = mainWindow.AppWindow.Position.Y;
         }
 
         Logger.LogDebug($"Saving Window size: {width}x{height} | IsFullscreen: {isFullScreen}");

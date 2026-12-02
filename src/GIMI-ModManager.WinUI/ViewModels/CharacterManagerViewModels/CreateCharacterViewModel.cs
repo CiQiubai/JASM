@@ -8,6 +8,7 @@ using GIMI_ModManager.Core.GamesService.Requests;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
@@ -47,6 +48,12 @@ public partial class CreateCharacterViewModel : ObservableObject
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<CreateCharacterViewModel> Logger { get; set; }
+
+    /// <summary>
+    /// 窗口管理服务，用于按主窗口尺寸约束对话框并获取 XamlRoot。
+    /// </summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
     // 缓存全部可修改对象（角色与皮肤），供表单初始化使用
     private List<IModdableObject> _allModObjects = new();
@@ -273,8 +280,8 @@ public partial class CreateCharacterViewModel : ObservableObject
 
 
         // 按主窗口尺寸的 50% 高度、70% 宽度约束对话框内容区
-        var dialogHeight = App.MainWindow.Height * 0.5;
-        var dialogWidth = App.MainWindow.Width * 0.7;
+        var dialogHeight = WindowManagerService.MainWindow.Height * 0.5;
+        var dialogWidth = WindowManagerService.MainWindow.Width * 0.7;
         var contentWrapper = new StackPanel()
         {
             MinHeight = dialogHeight,
@@ -293,7 +300,7 @@ public partial class CreateCharacterViewModel : ObservableObject
             PrimaryButtonText = "Copy to clipboard and Close",
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = App.MainWindow.Content.XamlRoot,
+            XamlRoot = WindowManagerService.MainWindow.Content.XamlRoot,
             Resources =
             {
                 ["ContentDialogMaxWidth"] = 8000,

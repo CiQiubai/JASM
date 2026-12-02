@@ -16,12 +16,15 @@ public class ThemeSelectorService : IThemeSelectorService
     public ElementTheme Theme { get; set; } = ElementTheme.Default;
 
     private readonly ILocalSettingsService _localSettingsService;
+    private readonly MainWindow _mainWindow;
 
     /// <summary>创建主题选择服务。</summary>
     /// <param name="localSettingsService">用于持久化主题设置的本地设置服务。</param>
-    public ThemeSelectorService(ILocalSettingsService localSettingsService)
+    /// <param name="mainWindow">应用主窗口；主题将应用到它的根元素。</param>
+    public ThemeSelectorService(ILocalSettingsService localSettingsService, MainWindow mainWindow)
     {
         _localSettingsService = localSettingsService;
+        _mainWindow = mainWindow;
     }
 
     /// <summary>从本地设置加载上次保存的主题。</summary>
@@ -44,11 +47,11 @@ public class ThemeSelectorService : IThemeSelectorService
     /// <summary>将当前主题应用到主窗口根元素，并同步更新标题栏颜色。</summary>
     public async Task SetRequestedThemeAsync()
     {
-        if (App.MainWindow.Content is FrameworkElement rootElement)
+        if (_mainWindow.Content is FrameworkElement rootElement)
         {
             rootElement.RequestedTheme = Theme;
 
-            TitleBarHelper.UpdateTitleBar(Theme);
+            TitleBarHelper.UpdateTitleBar(_mainWindow, Theme);
         }
 
         await Task.CompletedTask;

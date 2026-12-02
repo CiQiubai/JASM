@@ -36,6 +36,12 @@ public partial class CreateCommandViewModel : ObservableObject
     [Inject]
     public partial SelectedGameService SelectedGameService { get; set; }
 
+    /// <summary>
+    /// 窗口管理服务，用于给文件选择器绑定主窗口句柄。
+    /// </summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
+
     // 创建选项：为 null 表示新建命令，否则可能处于编辑模式或带有预设用途
     private CreateCommandOptions? _createOptions;
 
@@ -306,7 +312,7 @@ public partial class CreateCommandViewModel : ObservableObject
 
 
         // WinUI 的文件选择器需要先绑定窗口句柄，才能以模态方式弹出
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
         var file = await filePicker.PickSingleFileAsync();
         if (file is null)
@@ -358,7 +364,7 @@ public partial class CreateCommandViewModel : ObservableObject
 
 
         // 文件夹选择器同样需要绑定窗口句柄
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, hwnd);
         var folder = await folderPicker.PickSingleFolderAsync();
 

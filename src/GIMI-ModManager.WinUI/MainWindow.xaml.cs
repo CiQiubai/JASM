@@ -39,7 +39,7 @@ public sealed partial class MainWindow : WindowEx
         {
             // 窗口内容尚未挂载时退回默认主题，由 UpdateTitleBar 按系统背景色推断
             var theme = (Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
-            TitleBarHelper.ApplySystemThemeToCaptionButtons(theme);
+            TitleBarHelper.ApplySystemThemeToCaptionButtons(this, theme);
         });
     }
 }

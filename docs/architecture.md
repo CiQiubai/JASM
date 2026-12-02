@@ -246,7 +246,9 @@ App(string[] args)
 
 临时目录的生命周期可选：`CreateTempDirectory()` 返回 `Core/Contracts/Services/TempDirectoryScope`（包装 `DirectoryInfo` 并隐式转换，转发 `FullName` / `Name` / `Parent` / `Exists`），调用方按需 `using var scratch = pathProvider.CreateTempDirectory();`，`Dispose` 时递归删除。删除是尽力而为的（文件仍被占用时静默跳过，关闭时由 `LifeCycleService` 整体清理兜底），所以安装流程把目录交给异步安装监视器的地方不要提前释放。该类型放在 `Contracts` 而非 `Services`，以满足 §3.1 的 R1 分层约束。
 
-**`[已解决]` 窗口静态状态**：`App.AppTitlebar` 已删除（`TitleBarHelper.ApplySystemThemeToCaptionButtons(ElementTheme)` 改为显式接收主题）；`App.MainWindow` 由静态字段初始化改为在 `App` 构造函数内创建并注册为单例，类型收窄为 `MainWindow`，可见性降为 `internal`，只允许本程序集访问。UI 线程调度不再直接取 `App.MainWindow.DispatcherQueue`，统一通过 `Contracts/Services/IUiDispatcher`（实现 `Services/UiDispatcher.cs`，包装主窗口的 `DispatcherQueue`）注入；`WindowManagerService` 仍以 `IWindowManagerService` 对外提供窗口激活等非调度能力。
+**`[已解决]` 窗口静态状态**：`App.AppTitlebar` 已删除（`TitleBarHelper.ApplySystemThemeToCaptionButtons(ElementTheme)` 改为显式接收主题）；`App.MainWindow` 静态成员也已**彻底移除**——主窗口现在是 `App` 的私有字段 `_mainWindow`，仅在构造函数内创建并注册为 DI 单例，全程序集唯一的对外入口是 `IWindowManagerService.MainWindow`（`WindowManagerService` 构造注入 `MainWindow`，属性类型收窄为 `WindowEx`）。依赖窗口的非 UI 类型改为构造函数注入 `IWindowManagerService`；UI 线程调度不再直接取窗口的 `DispatcherQueue`，统一通过 `Contracts/Services/IUiDispatcher`（实现 `Services/UiDispatcher.cs`，包装主窗口的 `DispatcherQueue`）注入。需要窗口实例本身（`XamlRoot`、文件选择器 `hwnd`、`ContentDialog` 尺寸）的地方同样走 `IWindowManagerService.MainWindow`，`TitleBarHelper.UpdateTitleBar` / `ApplySystemThemeToCaptionButtons` 也改为显式接收窗口参数。
+
+**`[规则]`** 新增代码**不得**重新引入 `App` 上的窗口静态成员：需要窗口句柄、`XamlRoot` 或窗口尺寸时注入 `IWindowManagerService`，需要在 UI 线程调度时注入 `IUiDispatcher`。
 
 关闭协议已经先一步收敛完成：原先的 `OverrideShutdown` / `IsShuttingDown` / `ShutdownComplete` 三个静态 bool 已由 `Core/Services/AppLifecycle/AppLifecycleState` 取代（见 §5.2）。
 
@@ -303,8 +305,8 @@ public partial ILogger<X> Logger
 
 **`[规则]`**
 
-- `[Inject]` **只允许**出现在 `Views/` 下的 `Page` / `Window`（以及根目录 `MainWindow`）——即需要无参构造的类型。
-- Service / ViewModel / Core 类型一律使用**构造函数注入**。
+- `[Inject]` 用于**必须能无参构造**的类型：`Views/` 下的 `Page` / `Window`（XAML 激活）与由 XAML 直接实例化的 ViewModel。
+- 其余类型优先**构造函数注入**；但本仓库历史上 `[Inject]` 也被大量用作惰性解析的通用写法（`Services/` 下 21 个文件），新增代码在两者皆可时请优先构造函数注入，并保持同类内风格一致。
 - `Models/` 下的展示模型同样禁止 `[Inject]`（`ModModel` 的 `[Inject] NotificationManager` 已在 Stage 1 移除，连同其唯一的消费者 `WithToggleModDelegate` / `ToggleModCommand` 死代码）。
 - 不得通过 `InjectServiceLocator.Services` 在业务代码里手动取服务。
 

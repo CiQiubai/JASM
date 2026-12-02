@@ -7,6 +7,7 @@ using GIMI_ModManager.Core.Entities;
 using GIMI_ModManager.Core.Entities.Mods.Contract;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.WinUI.Services;
+using GIMI_ModManager.WinUI.Services.AppManagement;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
 using Microsoft.Extensions.Logging;
@@ -40,6 +41,10 @@ public sealed partial class ModPaneVM
     public partial ImageHandlerService ImageHandler { get; set; }
     [Inject]
     public partial ILogger<ModPaneVM> Logger { get; set; }
+
+    /// <summary>窗口管理服务，用于给文件选择器绑定主窗口句柄。</summary>
+    [Inject]
+    public partial IWindowManagerService WindowManagerService { get; set; }
 
     // 串行化模组加载与命令执行，避免并发读写同一模组设置
     private readonly AsyncLock _loadModLock = new();
@@ -304,7 +309,7 @@ public sealed partial class ModPaneVM
         filePicker.FileTypeFilter.Add(".ini");
         filePicker.CommitButtonText = "Set";
         // WinUI 文件选择器必须与窗口句柄关联后才能弹出
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
         var file = await filePicker.PickSingleFileAsync();
 
@@ -373,7 +378,7 @@ public sealed partial class ModPaneVM
 
 
         // WinUI 文件选择器必须与窗口句柄关联后才能弹出
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(WindowManagerService.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
 
         var file = await filePicker.PickSingleFileAsync();

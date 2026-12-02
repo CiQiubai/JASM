@@ -120,7 +120,7 @@ public partial class ActivationService : IActivationService
     public async Task ActivateAsync(object activationArgs)
     {
         // 尽早挂上，否则启动期抛异常时窗口关闭会跳过清理。
-        App.MainWindow.Closed += OnApplicationExit;
+        _windowManagerService.MainWindow.Closed += OnApplicationExit;
 
 #if DEBUG
         Logger.LogInformation("JASM starting up in DEBUG mode...");
@@ -137,16 +137,16 @@ public partial class ActivationService : IActivationService
         await InitializeAsync();
 
         // 设置主窗口内容。
-        if (App.MainWindow.Content == null)
+        if (_windowManagerService.MainWindow.Content == null)
         {
-            App.MainWindow.Content = Shell;
+            _windowManagerService.MainWindow.Content = Shell;
         }
 
         // 通过 ActivationHandlers 处理激活。
         await HandleActivationAsync(activationArgs);
 
         // 激活主窗口。
-        App.MainWindow.Activate();
+        _windowManagerService.MainWindow.Activate();
 
         // 执行激活后的任务。
         await StartupAsync();
@@ -257,19 +257,19 @@ public partial class ActivationService : IActivationService
         if (screenSize.PersistWindowSize && screenSize.Width != 0 && screenSize.Height != 0)
         {
             Logger.LogDebug($"Window size loaded: {screenSize.Width}x{screenSize.Height}");
-            App.MainWindow.SetWindowSize(screenSize.Width, screenSize.Height);
+            _windowManagerService.MainWindow.SetWindowSize(screenSize.Width, screenSize.Height);
         }
 
         if (screenSize.PersistWindowPosition)
         {
             if (screenSize.XPosition != 0 && screenSize.YPosition != 0 &&
                 screenSize.XPosition != MinimizedPosition && screenSize.YPosition != MinimizedPosition)
-                App.MainWindow.AppWindow.Move(new PointInt32(screenSize.XPosition, screenSize.YPosition));
+                _windowManagerService.MainWindow.AppWindow.Move(new PointInt32(screenSize.XPosition, screenSize.YPosition));
             else
-                App.MainWindow.CenterOnScreen();
+                _windowManagerService.MainWindow.CenterOnScreen();
 
             if (screenSize.IsFullScreen)
-                App.MainWindow.Maximize();
+                _windowManagerService.MainWindow.Maximize();
         }
     }
 
