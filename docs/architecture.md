@@ -215,18 +215,18 @@ App(string[] args)
        ├─ services.AddSingleton(TimeProvider.System)                       :88
        ├─ services.AddSingleton<AppLifecycleState>()                       :91
        ├─ services.AddSingleton(new LocalSettingsServiceOptions{...})      :101
-       ├─ services.AddSingleton<IAppPathProvider>(new AppPathProvider(...)) :105
-       ├─ services.AddSingleton/AddTransient<...>                          :80-157
-       ├─ services.AddHttpClient<IApiGameBananaClient, ...>                :162
-       ├─ services.AddResiliencePipeline("GameBanana", ...)                :175
-       ├─ services.AddHttpClient(Options.DefaultName, ...)                 :213
-       ├─ services.AddResilienceHandler("JasmDefaultHttpClient", ...)      :220
-       ├─ services.AddPages(pages => ...)  × 17 可导航页（VM + Page 成对注册） :237-254
-       ├─ services.AddTransient<View/ViewModel>  × 9（Shell / 对话框 / 子 VM）  :257-265
-       ├─ services.AddOptions<JasmHttpOptions>().Bind(...)                 :268-271
-       ├─ _host = hostBuilder.Build()                                      :275
-       ├─ GetRequiredService<IOptions<JasmHttpOptions>>().Value            :279
-       └─ InjectServiceLocator.Services = _host.Services                   :281
+       ├─ services.AddSingleton<IAppPathProvider>(new AppPathProvider(...)) :110
+       ├─ services.AddSingleton/AddTransient<...>                          :80-169
+       ├─ services.AddHttpClient<IApiGameBananaClient, ...>                :176
+       ├─ services.AddResiliencePipeline("GameBanana", ...)                :189
+       ├─ services.AddHttpClient(Options.DefaultName, ...)                 :227
+       ├─ services.AddResilienceHandler("JasmDefaultHttpClient", ...)      :234
+       ├─ services.AddPages(pages => ...)  × 17 可导航页（VM + Page 成对注册） :250-267
+       ├─ services.AddTransient<View/ViewModel>  × 9（Shell / 对话框 / 子 VM）  :270-278
+       ├─ services.AddOptions<JasmHttpOptions>().Bind(...)                 :281-284
+       ├─ _host = hostBuilder.Build()                                      :288
+       ├─ GetRequiredService<IOptions<JasmHttpOptions>>().Value            :292
+       └─ InjectServiceLocator.Services = _host.Services                   :294
 ```
 
 `App` 类持有 `private readonly IHost _host`，所有需要服务的成员（`App_UnhandledException`、激活回调等）都从 `_host.Services.GetRequiredService<T>()` 解析；**没有**任何静态 `IServiceProvider` 字段。
@@ -242,7 +242,7 @@ App(string[] args)
 | `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录，返回 `TempDirectoryScope`（`Dispose` 时递归删除） | `App.GetUniqueTmpFolder()` |
 | `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
 
-注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial IAppPathProvider PathProvider { get; }`。无法注入的两处——`App.MainWindow` 的静态字段初始化、`Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
+注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial` 属性（如 `Localizer` 注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）。无法注入的两处——`App.MainWindow` 的静态字段初始化、`Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
 
 临时目录的生命周期可选：`CreateTempDirectory()` 返回 `Core/Contracts/Services/TempDirectoryScope`（包装 `DirectoryInfo` 并隐式转换，转发 `FullName` / `Name` / `Parent` / `Exists`），调用方按需 `using var scratch = pathProvider.CreateTempDirectory();`，`Dispose` 时递归删除。删除是尽力而为的（文件仍被占用时静默跳过，关闭时由 `LifeCycleService` 整体清理兜底），所以安装流程把目录交给异步安装监视器的地方不要提前释放。该类型放在 `Contracts` 而非 `Services`，以满足 §3.1 的 R1 分层约束。
 
@@ -254,21 +254,22 @@ App(string[] args)
 
 | 分组 | 生命周期 | 代表类型 | 行号 |
 | --- | --- | --- | --- |
-| Activation | Transient / Singleton | `DefaultActivationHandler`、`FirstTimeStartupActivationHandler`、`ActivationService` | 80-83, 112 |
-| 导航与窗口 | Singleton | `INavigationService`、`INavigationViewService`、`IWindowManagerService`；`IPageService` 由 `AddPages` 注册（见 §3.2 约定 4） | 112, 115, 117 |
-| 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 117-118 |
-| 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 119-120 |
-| 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 121-135 |
-| 生命周期 | Singleton | `AppLifecycleState`（关闭状态机，见 §5.2） | 91 |
-| 更新 | Singleton | `UpdateChecker`、`AutoUpdaterService` | 128-129 |
-| 时钟 | Singleton | `TimeProvider`（`TimeProvider.System`） | 88 |
-| 路径 | Singleton | `IAppPathProvider`（`AppPathProvider`，唯一路径来源，见 §3.1） | 105 |
-| 设置 | Singleton | `LocalSettingsServiceOptions`（实例）、`ILocalSettingsService`、`SelectedGameService`、`IThemeSelectorService` | 101-109, 132 |
-| Core 服务 | Singleton | `IFileService`、`IGameService`、`ISkinManagerService`、`ModCrawlerService`、`ModSettingsService`、`ModPresetHandlerService`、`KeySwapService`、`ILanguageLocalizer`、`ModPresetService`、`UserPreferencesService`、`ArchiveService`、`ModArchiveRepository`、`GameBananaCoreService`、`CommandService`、`CommandHandlerService` | 139-153 |
-| HTTP | Singleton / Typed client | `HttpLoggerHandler`、`GameBananaService`、`IApiGameBananaClient` | 170-177 |
-| 其他业务 | Singleton | `ModRandomizationService`、`ImageHandlerService`、`CharacterSkinService`、`JsonExporterService` | 137-150 |
-| 配置绑定 | Singleton（`IOptions<T>`） | `JasmHttpOptions` | 293-297 |
-| View / ViewModel | **Transient** | 43 个注册：17 个可导航页由 `AddPages` 成对注册（VM + Page），其余 9 个（Shell / 对话框 / 子 VM）单独 `AddTransient` | 237-265 |
+| Activation | Transient / Singleton | `DefaultActivationHandler`、`FirstTimeStartupActivationHandler`、`ActivationService` | 85-88, 117 |
+| 导航与窗口 | Singleton | `INavigationService`、`INavigationViewService`、`IWindowManagerService`；`IPageService` 由 `AddPages` 注册（见 §3.2 约定 4） | 115, 118, 120 |
+| 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 121-122 |
+| 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 123-124 |
+| 平台/进程 | Singleton（`ModDragAndDropService` 为 Transient） | `ElevatorService`、`GenshinProcessManager`、`ThreeDMigtoProcessManager`、`LifeCycleService`、`BusyService` | 125-130, 138-139 |
+| 生命周期 | Singleton | `AppLifecycleState`（关闭状态机，见 §5.2） | 96 |
+| 更新 | Singleton | `UpdateChecker`、`AutoUpdaterService` | 132-133 |
+| 时钟 | Singleton | `TimeProvider`（`TimeProvider.System`） | 93 |
+| 路径 | Singleton | `IAppPathProvider`（`AppPathProvider`，唯一路径来源，见 §3.1） | 110 |
+| 本地化 | Singleton | `ReswStringLocalizerFactory`（同时以 `IStringLocalizerFactory` / `IResourceCatalog` 暴露）、`ILanguageLocalizer`（`Localizer`）、`UidLocalizer` | 154-159 |
+| 设置 | Singleton | `LocalSettingsServiceOptions`（实例）、`ILocalSettingsService`、`SelectedGameService`、`IThemeSelectorService` | 106, 113-114, 136 |
+| Core 服务 | Singleton | `IFileService`、`IGameService`、`ISkinManagerService`、`ModCrawlerService`、`ModSettingsService`、`ModPresetHandlerService`、`KeySwapService`、`ModPresetService`、`UserPreferencesService`、`ArchiveService`、`ModArchiveRepository`、`GameBananaCoreService`、`CommandService`、`CommandHandlerService` | 143-149, 161-167 |
+| HTTP | Singleton / Typed client | `HttpLoggerHandler`、`GameBananaService`、`IApiGameBananaClient` | 169-176 |
+| 其他业务 | Singleton | `ModRandomizationService`、`ImageHandlerService`、`CharacterSkinService`、`JsonExporterService` | 126, 135, 140, 286 |
+| 配置绑定 | Singleton（`IOptions<T>`） | `JasmHttpOptions` | 281-284 |
+| View / ViewModel | **Transient** | 43 个注册：17 个可导航页由 `AddPages` 成对注册（VM + Page），其余 9 个（Shell / 对话框 / 子 VM）单独 `AddTransient` | 250-278 |
 
 **约定**
 
@@ -277,9 +278,11 @@ App(string[] args)
 3. 所有 View 都通过容器解析；不允许 `new SettingsPage()` 这类直接构造（例外见 3.3）。
 4. 新增**可导航页**必须通过 `services.AddPages(pages => pages.AddPage<VM, Page>())` 注册（`Composition/PageServiceBuilder.cs`）：它同时写入 `PageService` 的映射表和容器，二者不会再出现只登记一半的情况。`PageServiceBuilder` 位于 `Composition/` 而非 `Services/`，因为它引用 `Views` / `ViewModels` 属于组合根职责（R6）。
 
+**本地化链路**：`ReswStringLocalizerFactory`（Core）扫描 `Strings/<culture>/*.resw`（同时接受 `.resx`），通过 `IStringLocalizer` 暴露；`Localizer` 维护 `CurrentLanguage` / `AvailableLanguages`，并在切换语言时设置 `CultureInfo.CurrentUICulture` 后触发 `LanguageChanged`；`UidLocalizer` 订阅 `Uids.Uid` 附加属性，把键值写入目标依赖属性，并在语言变更时重放全部弱引用控件。资源以 `Content` 松散复制，因此部署后新增 `Strings/<culture>/` 目录即可增加语言，无需重新编译。
+
 ### 3.3 `[Inject]` 源生成器与 `InjectServiceLocator`
 
-`JASM.SourceGenerators` 为带 `[Inject]` 的 partial 属性生成延迟解析实现，解析源是 `InjectServiceLocator.Services`（由 `App.xaml.cs:282` 赋值）。
+`JASM.SourceGenerators` 为带 `[Inject]` 的 partial 属性生成延迟解析实现，解析源是 `InjectServiceLocator.Services`（由 `App.xaml.cs:294` 赋值）。
 
 ```
 [Inject] public partial ILogger<X> Logger { get; set; }
@@ -517,8 +520,8 @@ output/
 | 删除死注册 `services.Configure<LocalSettingsOptions>(...)` 与 `LocalSettingsOptions.cs` | `App.xaml.cs`、`Models/Options/` |
 | `Models/Options/OptionsBase.cs` 里那个与 `Microsoft.Extensions.Options.IOptions<T>` **同名**的自定义 `interface IOptions` 重命名为 `ISettingsModel` | `Models/Options/ISettingsModel.cs` |
 | `appsettings.json` 新增真实配置节 `Jasm:Http` | `appsettings.json` |
-| `AddOptions<JasmHttpOptions>().Bind(...).ValidateDataAnnotations().ValidateOnStart()`，并在 `_host.Build()` 后**主动读取一次** `IOptions<JasmHttpOptions>.Value` 触发校验 | `App.xaml.cs:287-298` |
-| 默认 `HttpClient` 的重试次数与延迟不再硬编码，改从 `IOptions<JasmHttpOptions>` 读取 | `App.xaml.cs:229-240` |
+| `AddOptions<JasmHttpOptions>().Bind(...).ValidateDataAnnotations().ValidateOnStart()`，并在 `_host.Build()` 后**主动读取一次** `IOptions<JasmHttpOptions>.Value` 触发校验 | `App.xaml.cs:281-292` |
+| 默认 `HttpClient` 的重试次数与延迟不再硬编码，改从 `IOptions<JasmHttpOptions>` 读取 | `App.xaml.cs:227-245` |
 
 > `_host.Start()` 从未被调用，而 `ValidateOnStart()` 的校验器只在 Host 启动时执行。所以组合根在 `Build()` 之后显式读取一次 options，把“配置写错”变成启动即失败，而不是第一次 HTTP 请求时才报。
 
@@ -545,7 +548,7 @@ mod 作用域
 
 - 游戏名来自 `SelectedGameService`：`Genshin` / `Honkai` / `WuWa` / `ZZZ`；文件夹名为 `ApplicationData_<Game>`（`SelectedGameService.cs:38-41`），切换时调用 `ILocalSettingsService.SetApplicationDataFolderName`。
 - 首次启动会把旧的无后缀 `ApplicationData` 迁移为 `ApplicationData_Genshin`（`SelectedGameService.cs:57-61`）。
-- `#if DEBUG` 只影响**应用作用域文件名**与**游戏作用域文件夹名**，因此 Debug 与 Release 构建的配置互不干扰。这个开关现在**只存在于组合根**：`App.xaml.cs:113-118` 把 `_Debug` 作为 `LocalSettingsServiceOptions.FolderSuffix` 传入，`LocalSettingsService` 内部不再有任何编译期分支。
+- `#if DEBUG` 只影响**应用作用域文件名**与**游戏作用域文件夹名**，因此 Debug 与 Release 构建的配置互不干扰。这个开关现在**只存在于组合根**：`App.xaml.cs:98-106` 把 `_Debug` 作为 `LocalSettingsServiceOptions.FolderSuffix` 传入，`LocalSettingsService` 内部不再有任何编译期分支。
 
 ### 6.4 设置存储的处置记录（Stage 3）
 
@@ -561,7 +564,7 @@ mod 作用域
 
 ### 6.5 时间：`TimeProvider` 约定（Stage 4 / T4.1）
 
-`TimeProvider` 在组合根注册为单例（`App.xaml.cs:112`），规则按**文件所在目录**划分：
+`TimeProvider` 在组合根注册为单例（`App.xaml.cs:93`），规则按**文件所在目录**划分：
 
 | 目录 | 规则 |
 | --- | --- |

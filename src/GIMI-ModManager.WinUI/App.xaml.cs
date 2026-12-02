@@ -4,11 +4,13 @@ using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.Core.Services.AppLifecycle;
 using GIMI_ModManager.Core.Services.CommandService;
 using GIMI_ModManager.Core.Services.GameBanana;
+using GIMI_ModManager.Core.Services.Localization;
 using GIMI_ModManager.Core.Services.ModPresetService;
 using GIMI_ModManager.WinUI.Activation;
 using GIMI_ModManager.WinUI.Composition;
 using GIMI_ModManager.WinUI.Configuration;
 using GIMI_ModManager.WinUI.Contracts.Services;
+using GIMI_ModManager.WinUI.Localization;
 using GIMI_ModManager.WinUI.Models.Options;
 using GIMI_ModManager.WinUI.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
@@ -29,6 +31,7 @@ using GIMI_ModManager.WinUI.Views.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -144,7 +147,17 @@ public partial class App : Application
         services.AddSingleton<ModSettingsService>();
         services.AddSingleton<ModPresetHandlerService>();
         services.AddSingleton<KeySwapService>();
+
+        // The resw-backed factory keeps the loose Strings/<culture> files editable after deployment.
+        // It replaces the default ResourceManagerStringLocalizerFactory registered by AddLocalization,
+        // and UidLocalizer drives the Uids attached property used by XAML.
+        services.AddLocalization();
+        services.AddSingleton<ReswStringLocalizerFactory>();
+        services.AddSingleton<IStringLocalizerFactory>(sp => sp.GetRequiredService<ReswStringLocalizerFactory>());
+        services.AddSingleton<IResourceCatalog>(sp => sp.GetRequiredService<ReswStringLocalizerFactory>());
         services.AddSingleton<ILanguageLocalizer, Localizer>();
+        services.AddSingleton<UidLocalizer>();
+
         services.AddSingleton<ModPresetService>();
         services.AddSingleton<UserPreferencesService>();
         services.AddSingleton<ArchiveService>();
@@ -343,6 +356,7 @@ public partial class App : Application
     {
         Environment.SetEnvironmentVariable("WEBVIEW2_USE_VISUAL_HOSTING_FOR_OWNED_WINDOWS", "1");
         await _host.Services.GetRequiredService<ILanguageLocalizer>().InitializeAsync();
+        _host.Services.GetRequiredService<UidLocalizer>(); // subscribes to Uids + LanguageChanged
         NotImplemented.NotificationManager = _host.Services.GetRequiredService<NotificationManager>();
         base.OnLaunched(args);
         await _host.Services.GetRequiredService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);

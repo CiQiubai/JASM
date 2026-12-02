@@ -1,74 +1,71 @@
 ﻿using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.Core.Services.Localization;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
-using WinUI3Localizer;
 
 namespace GIMI_ModManager.WinUI.Services;
 
+/// <summary>
+/// Application level facade over <see cref="IStringLocalizer"/>: keeps the current language in
+/// <see cref="CultureInfo.CurrentUICulture"/> so every <see cref="IStringLocalizer"/> query resolves
+/// against the language the user picked.
+/// </summary>
 public partial class Localizer : ILanguageLocalizer
 {
     [Inject]
     public partial ILogger<Localizer> Logger { get; set; }
 
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IStringLocalizerFactory StringLocalizerFactory { get; set; }
 
-    private ILocalizer _localizer = null!;
+    [Inject]
+    public partial IResourceCatalog ResourceCatalog { get; set; }
 
+    private IStringLocalizer? _localizer;
+    private List<ILanguage> _availableLanguages = new();
 
     public ILanguage CurrentLanguage { get; private set; } = null!;
     public ILanguage FallbackLanguage { get; private set; } = null!;
 
-    private List<ILanguage> _availableLanguages = new();
     public IReadOnlyList<ILanguage> AvailableLanguages => _availableLanguages.AsReadOnly();
 
     public event EventHandler? LanguageChanged;
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
     {
-        var stringsFolderPath = PathProvider.StringsDirectory;
+        _localizer = StringLocalizerFactory.Create(typeof(Localizer));
 
-        _localizer = await new LocalizerBuilder()
-            .AddStringResourcesFolderForLanguageDictionaries(stringsFolderPath)
-            .SetOptions(options => { options.DefaultLanguage = "en-us"; })
-            .Build();
+        _availableLanguages = ResourceCatalog.AvailableLanguages
+            .Select(languageCode => (ILanguage)new Language(languageCode))
+            .ToList();
 
+        var cultureCode = CultureInfo.CurrentUICulture.Name.ToLowerInvariant();
 
-        foreach (var availableLanguage in _localizer.GetAvailableLanguages())
-        {
-            var language = new Language(availableLanguage);
-            _availableLanguages.Add(language);
-        }
+        Logger.LogInformation("Current culture: {Culture}", cultureCode);
 
-        var ci = CultureInfo.CurrentUICulture.Name.ToLower();
-
-        Logger.LogInformation("Current culture: {ci}", ci);
-
-        await SetLanguage(ci).ConfigureAwait(false);
+        return SetLanguage(cultureCode);
     }
 
-    private async Task SetLanguage(string languageCode)
+    private Task SetLanguage(string languageCode)
     {
-        var ci = CultureInfo.GetCultureInfo(languageCode);
+        var code = ResourceCatalog.AvailableLanguages.Contains(languageCode, StringComparer.OrdinalIgnoreCase)
+            ? languageCode.ToLowerInvariant()
+            : ResourceCatalog.DefaultLanguage;
 
-        CurrentLanguage = new Language(languageCode);
-        FallbackLanguage = new Language("en-us");
+        var culture = CultureInfo.GetCultureInfo(code);
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
 
-        if (_localizer.GetAvailableLanguages().Contains(CurrentLanguage.LanguageCode))
-        {
-            await _localizer.SetLanguage(CurrentLanguage.LanguageCode);
-            Logger.LogDebug("Set language to {ci}", ci);
-        }
-        else
-        {
-            await _localizer.SetLanguage(FallbackLanguage.LanguageCode);
-            Logger.LogDebug("Language {ci} is not available", ci);
-        }
+        CurrentLanguage = new Language(code);
+        FallbackLanguage = new Language(ResourceCatalog.DefaultLanguage);
+
+        Logger.LogDebug("Set language to {Culture}", code);
 
         LanguageChanged?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
     }
-
 
     public Task SetLanguageAsync(ILanguage language)
     {
@@ -82,31 +79,15 @@ public partial class Localizer : ILanguageLocalizer
 
     public string GetLocalizedString(string uid)
     {
-        try
-        {
-            return _localizer.GetLocalizedString(uid);
-        }
-        catch (Exception)
-        {
-            Logger.LogDebug("Uid {uid} not found", uid);
-        }
-
-        try
-        {
-            var langDict = _localizer.GetLanguageDictionaries();
-            var fallback = langDict.FirstOrDefault(d => d.Language == FallbackLanguage.LanguageCode);
-            if (fallback is null)
-                return uid;
-
-            fallback.TryGetItems(uid, out var items);
-
-            return items?.LastOrDefault()?.Value ?? uid;
-        }
-        catch (Exception)
-        {
-            Logger.LogDebug("Uid {uid} not found for fallbackLanguage", uid);
+        if (_localizer is null)
             return uid;
-        }
+
+        var text = _localizer[uid];
+        if (!text.ResourceNotFound)
+            return text.Value;
+
+        Logger.LogDebug("Uid {Uid} not found", uid);
+        return uid;
     }
 
     public string? GetLocalizedStringOrDefault(string uid, string? defaultValue = null,
@@ -116,18 +97,13 @@ public partial class Localizer : ILanguageLocalizer
             throw new ArgumentException(
                 $"{nameof(defaultValue)} and {nameof(useUidAsDefaultValue)} cannot be set at the same time");
 
-        try
-        {
-            var text = _localizer.GetLocalizedString(uid);
-            if (string.IsNullOrWhiteSpace(text))
-                return useUidAsDefaultValue == true ? uid : defaultValue;
-
-
-            return text;
-        }
-        catch (Exception)
-        {
+        if (_localizer is null)
             return useUidAsDefaultValue == true ? uid : defaultValue;
-        }
+
+        var text = _localizer[uid];
+        if (text.ResourceNotFound || string.IsNullOrWhiteSpace(text.Value))
+            return useUidAsDefaultValue == true ? uid : defaultValue;
+
+        return text.Value;
     }
 }

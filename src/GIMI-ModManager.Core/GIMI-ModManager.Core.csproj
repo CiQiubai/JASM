@@ -25,6 +25,7 @@
 	</ItemGroup>
   <ItemGroup>
     <PackageReference Include="FuzzySharp" />
+    <PackageReference Include="Microsoft.Extensions.Localization" />
     <PackageReference Include="Polly" />
     <PackageReference Include="Polly.RateLimiting" />
     <PackageReference Include="SharpCompress" />

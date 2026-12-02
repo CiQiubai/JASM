@@ -53,8 +53,11 @@ dotnet test src\JASM.Tests\JASM.Tests.csproj                # 期望 95/95
 | Stage 4 | `TimeProvider` 注入；缓存刷新按钮；T4.2–T4.4 有证据地否决 | ✅ |
 | T2.6 | `Services/ModHandling` 不再 `new` 页面，改用工厂接口 | ✅ |
 | T2.7 | `Models` 不再依赖 `Services`（占位图下沉 `Models/PlaceholderImage.cs`） | ✅ |
+| 本地化迁移 | `WinUI3Localizer` → `Microsoft.Extensions.Localization`：Core 的 `ReswStringLocalizerFactory` 读松散 `.resw`/`.resx`，WinUI 的 `UidLocalizer` 驱动 XAML 附加属性 | ✅ 113/113 通过 |
 
-**当前基线**：9 个项目全部构建成功（Debug 与 Release）；测试 **95/95 通过**（Debug 与 Release）；根 `Directory.Packages.props` 47 条 `PackageVersion` / 55 处 `PackageReference`（全部无版本号）。
+**当前基线**：9 个项目全部构建成功（Debug 与 Release）；测试 **113/113 通过**；根 `Directory.Packages.props` 47 条 `PackageVersion` / 56 处 `PackageReference`（全部无版本号）。
+
+**本地化现状**：不再引用 `WinUI3Localizer`。`Strings/<culture>/*.resw` 仍是松散文件（发布后可直接替换/新增语言）；`Resources.resw` 的键裸用，其余文件键带 `/文件名/` 前缀，`Key.Property` 的第一个 `.` 之后是依赖属性名。en-us 的 `Settings.resw` / `Startup.resw` 仍被 `Content Remove` 排除，英文文本由 XAML 字面量兜底，因此 `IResourceCatalog.GetItems` **不**回退到 en-us（`IStringLocalizer` 才按键级回退）。详见 `docs/architecture.md` §3.2「本地化链路」。
 
 **工作区状态**：**clean**。全部改动已进入提交 `9f46ac0`（106 个文件，+2371 / −675），`session-state/` 已加入 `.gitignore`。
 

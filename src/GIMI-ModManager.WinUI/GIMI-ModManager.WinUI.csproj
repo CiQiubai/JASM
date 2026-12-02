@@ -38,6 +38,7 @@
 		<PackageReference Include="Microsoft.Extensions.Hosting" />
 		<PackageReference Include="Microsoft.Extensions.Http" />
 		<PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+		<PackageReference Include="Microsoft.Extensions.Localization" />
 		<PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
 		<PackageReference Include="Microsoft.Windows.CsWin32">
 		  <PrivateAssets>all</PrivateAssets>
@@ -55,7 +56,6 @@
 		<PackageReference Include="Serilog.Sinks.Debug" />
 		<PackageReference Include="Serilog.Sinks.File" />
 		<PackageReference Include="WindowsDisplayAPI" />
-		<PackageReference Include="WinUI3Localizer" />
 		<PackageReference Include="WinUIEx" />
 	</ItemGroup>
 
@@ -80,7 +80,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="Strings\**\*.resw">
+		<Content Include="Strings\**\*.resw;Strings\**\*.resx">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
