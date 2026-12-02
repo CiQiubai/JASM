@@ -17,13 +17,12 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 模组安装服务：在 UI 线程上打开安装窗口，并返回用于跟踪安装过程的监视器。
 /// </summary>
-public partial class ModInstallerService(IModInstallerWindowFactory modInstallerWindowFactory)
+public class ModInstallerService(IModInstallerWindowFactory modInstallerWindowFactory,
+    IUiDispatcher uiDispatcher)
 {
     private IModInstallerWindowFactory ModInstallerWindowFactory { get; } = modInstallerWindowFactory;
 
-    /// <summary>UI 线程调度接缝；当前线程没有调度队列时回退到主窗口队列。</summary>
-    [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    private readonly IUiDispatcher _uiDispatcher = uiDispatcher;
 
     /// <summary>开始安装指定文件夹中的模组，并打开安装窗口。</summary>
     /// <param name="modFolder">待安装的模组文件夹。</param>
@@ -42,7 +41,7 @@ public partial class ModInstallerService(IModInstallerWindowFactory modInstaller
             throw new ArgumentException("The mod list must be a character mod list if inGameSkin is not null");
 
         // 窗口创建必须在 UI 线程执行；若当前线程没有 DispatcherQueue，则回退到主窗口的队列
-        var dispatcherQueue = DispatcherQueue.GetForCurrentThread() ?? UiDispatcher.Queue;
+        var dispatcherQueue = DispatcherQueue.GetForCurrentThread() ?? _uiDispatcher.Queue;
 
         var modOptions = new InstallOptions();
         setup?.Invoke(modOptions);
@@ -129,19 +128,12 @@ public sealed class InstallMonitor : IDisposable
 /// <summary>
 /// 单次模组安装上下文：锁定源文件夹以防止安装过程中被修改，并提供重命名、去重、写入设置等操作。
 /// </summary>
-public sealed partial class ModInstallation : IDisposable
+public sealed class ModInstallation : IDisposable
 {
-    [Inject]
-    private partial ILogger<ModInstallation> Logger { get; }
-
-    [Inject]
-    private partial ModCrawlerService ModCrawlerService { get; }
-
-    [Inject]
-    private partial ISkinManagerService SkinManagerService { get; }
-
-    [Inject]
-    private partial IAppPathProvider PathProvider { get; }
+    private readonly ILogger<ModInstallation> _logger;
+    private readonly ModCrawlerService _modCrawlerService;
+    private readonly ISkinManagerService _skinManagerService;
+    private readonly IAppPathProvider _pathProvider;
 
     private ICharacterModList DestinationModList { get; }
     private DirectoryInfo OriginalModFolder { get; }
@@ -156,8 +148,14 @@ public sealed partial class ModInstallation : IDisposable
     private List<FileInfo> _shaderFixesFiles = new();
 
 
-    private ModInstallation(DirectoryInfo originalModFolder, ICharacterModList destinationModList)
+    private ModInstallation(DirectoryInfo originalModFolder, ICharacterModList destinationModList,
+        ILogger<ModInstallation> logger, ModCrawlerService modCrawlerService,
+        ISkinManagerService skinManagerService, IAppPathProvider pathProvider)
     {
+        _logger = logger;
+        _modCrawlerService = modCrawlerService;
+        _skinManagerService = skinManagerService;
+        _pathProvider = pathProvider;
         OriginalModFolder = originalModFolder;
         DestinationModList = destinationModList;
         SetRootModFolder(originalModFolder);
@@ -178,9 +176,16 @@ public sealed partial class ModInstallation : IDisposable
     /// <summary>创建安装上下文并锁定源文件夹。</summary>
     /// <param name="modFolder">源模组文件夹。</param>
     /// <param name="destinationModList">目标模组列表。</param>
-    public static ModInstallation Start(DirectoryInfo modFolder, ICharacterModList destinationModList)
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="modCrawlerService">用于扫描模组目录的服务。</param>
+    /// <param name="skinManagerService">模组管理服务。</param>
+    /// <param name="pathProvider">应用路径提供者。</param>
+    public static ModInstallation Start(DirectoryInfo modFolder, ICharacterModList destinationModList,
+        ILogger<ModInstallation> logger, ModCrawlerService modCrawlerService,
+        ISkinManagerService skinManagerService, IAppPathProvider pathProvider)
     {
-        return new ModInstallation(modFolder, destinationModList);
+        return new ModInstallation(modFolder, destinationModList, logger, modCrawlerService,
+            skinManagerService, pathProvider);
     }
 
     /// <summary>设置模组根目录，并重新定位 JASM 配置文件。</summary>
@@ -195,7 +200,7 @@ public sealed partial class ModInstallation : IDisposable
             throw new DirectoryNotFoundException($"The folder {newRootFolder.FullName} does not exist");
 
         ModFolder = new DirectoryInfo(newRootFolder.FullName);
-        _jasmConfigFile = ModCrawlerService.GetFirstJasmConfigFileAsync(ModFolder, false);
+        _jasmConfigFile = _modCrawlerService.GetFirstJasmConfigFileAsync(ModFolder, false);
     }
 
     /// <summary>设置 ShaderFixes 文件夹（目前功能尚未启用，方法直接返回）。</summary>
@@ -226,7 +231,7 @@ public sealed partial class ModInstallation : IDisposable
     /// <returns>推断出的根目录；无法推断时返回 <see langword="null"/>。</returns>
     public DirectoryInfo? AutoSetModRootFolder()
     {
-        var jasmConfigFile = ModCrawlerService.GetFirstJasmConfigFileAsync(OriginalModFolder);
+        var jasmConfigFile = _modCrawlerService.GetFirstJasmConfigFileAsync(OriginalModFolder);
         DirectoryInfo? modRootFolder = null;
         if (jasmConfigFile is not null)
         {
@@ -234,7 +239,7 @@ public sealed partial class ModInstallation : IDisposable
         }
         else
         {
-            var mergedIniFile = ModCrawlerService.GetMergedIniFile(OriginalModFolder);
+            var mergedIniFile = _modCrawlerService.GetMergedIniFile(OriginalModFolder);
             if (mergedIniFile is not null)
                 modRootFolder = new DirectoryInfo(mergedIniFile.DirectoryName!);
         }
@@ -254,7 +259,7 @@ public sealed partial class ModInstallation : IDisposable
     /// <returns>找到的 ShaderFixes 文件夹；未找到时返回 <see langword="null"/>。</returns>
     public DirectoryInfo? AutoSetShaderFixesFolder()
     {
-        var shaderFixesFolder = ModCrawlerService.GetShaderFixesFolder(OriginalModFolder);
+        var shaderFixesFolder = _modCrawlerService.GetShaderFixesFolder(OriginalModFolder);
         if (shaderFixesFolder is null)
             return null;
 
@@ -324,7 +329,7 @@ public sealed partial class ModInstallation : IDisposable
             !ModFolderHelpers.FolderNameEquals(skinMod.Name, options.NewModFolderName))
         {
             // 需要改名：先复制到临时目录再重命名，避免直接修改源目录
-            var tmpFolder = PathProvider.CreateTempDirectory();
+            var tmpFolder = _pathProvider.CreateTempDirectory();
             skinMod = await SkinMod.CreateModAsync(skinMod.CopyTo(tmpFolder.FullName).FullPath).ConfigureAwait(false);
             skinMod.Rename(options.NewModFolderName);
             newModRenamed = true;
@@ -347,7 +352,7 @@ public sealed partial class ModInstallation : IDisposable
                 .ConfigureAwait(false);
         }
 
-        SkinManagerService.AddMod(skinMod, DestinationModList, newModRenamed);
+        _skinManagerService.AddMod(skinMod, DestinationModList, newModRenamed);
         return skinMod;
     }
 
@@ -369,7 +374,7 @@ public sealed partial class ModInstallation : IDisposable
             // 旧模组文件夹已不存在，忽略即可
         }
 
-        return SkinManagerService.AddMod(skinMod, DestinationModList);
+        return _skinManagerService.AddMod(skinMod, DestinationModList);
     }
 
     /// <summary>将模组添加到目标模组列表。</summary>
@@ -383,7 +388,7 @@ public sealed partial class ModInstallation : IDisposable
         ReleaseLockedFiles();
         var skinMod = await CreateSkinModWithOptionsAsync(options);
 
-        return SkinManagerService.AddMod(skinMod, DestinationModList);
+        return _skinManagerService.AddMod(skinMod, DestinationModList);
     }
 
     /// <summary>创建模组对象，并根据选项写入模组设置（名称、作者、图片、来源等）。</summary>
@@ -450,7 +455,7 @@ public sealed partial class ModInstallation : IDisposable
             _lockedFiles.Remove(fileStream);
         }
 
-        Logger.LogDebug("Released locked files, {time}", DateTime.Now);
+        _logger.LogDebug("Released locked files, {time}", DateTime.Now);
     }
 
     /// <summary>释放所有文件锁。</summary>

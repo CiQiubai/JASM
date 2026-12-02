@@ -15,13 +15,17 @@ namespace GIMI_ModManager.WinUI.Services.Notifications;
 /// </summary>
 public partial class NotificationManager : ObservableObject
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<NotificationManager> Logger { get; set; }
+    private readonly ILogger<NotificationManager> _logger;
+    private readonly IUiDispatcher _uiDispatcher;
 
-    /// <summary>UI 线程调度接缝，用于把通知展示回到 UI 线程。</summary>
-    [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    /// <summary>创建通知管理器。</summary>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="uiDispatcher">UI 线程调度接缝。</param>
+    public NotificationManager(ILogger<NotificationManager> logger, IUiDispatcher uiDispatcher)
+    {
+        _logger = logger;
+        _uiDispatcher = uiDispatcher;
+    }
 
     private CancellationTokenSource _cts = new();
 
@@ -40,7 +44,6 @@ public partial class NotificationManager : ObservableObject
     [ObservableProperty]
     public partial bool IsNotificationActive { get; set; }
     private readonly ObservableCollection<Notification> _notifications = new();
-
     private readonly BlockingCollection<Notification>
         _newNotifications = new(new ConcurrentQueue<Notification>());
 
@@ -55,7 +58,7 @@ public partial class NotificationManager : ObservableObject
             throw new InvalidOperationException("Already initialized");
         _isInitialized = true;
 
-        Logger.LogDebug("Initialized");
+        _logger.LogDebug("Initialized");
 
         Task.Factory.StartNew(async () =>
             {
@@ -96,7 +99,7 @@ public partial class NotificationManager : ObservableObject
 
         foreach (var notification in notifications.Where(n => !n.IsLogged).ToArray())
         {
-            Logger.LogInformation("Title: {Title} | Body: {Message}", notification.Title,
+            _logger.LogInformation("Title: {Title} | Body: {Message}", notification.Title,
                 notification.Subtitle ?? notification.LogMessage);
             notification.IsLogged = true;
         }
@@ -152,7 +155,7 @@ public partial class NotificationManager : ObservableObject
 
     private Task SetCurrentShownNotification(Notification? notification)
     {
-        UiDispatcher.TryEnqueue(DispatcherQueuePriority.High, () =>
+        _uiDispatcher.TryEnqueue(DispatcherQueuePriority.High, () =>
         {
             //if (ActiveNotification is not null)
             //    ActiveNotification.OnClosing();
@@ -231,7 +234,7 @@ public partial class NotificationManager : ObservableObject
         _cts = null!;
         cts.Cancel();
         cts.Dispose();
-        Logger.LogDebug($"{nameof(NotificationManager)} stopped");
+        _logger.LogDebug($"{nameof(NotificationManager)} stopped");
     }
 }
 

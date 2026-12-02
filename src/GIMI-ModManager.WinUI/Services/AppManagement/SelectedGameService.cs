@@ -10,12 +10,9 @@ namespace GIMI_ModManager.WinUI.Services.AppManagement;
 /// <summary>
 /// 当前选中游戏的服务：读写游戏选择配置，并按游戏切换独立的应用数据目录。
 /// </summary>
-public partial class SelectedGameService
+public class SelectedGameService
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<SelectedGameService> Logger { get; set; }
-
+    private readonly ILogger<SelectedGameService> _logger;
     private readonly ILocalSettingsService _localSettingsService;
 
     private const string _defaultApplicationDataFolder = "ApplicationData";
@@ -35,9 +32,11 @@ public partial class SelectedGameService
 
     /// <summary>创建选中游戏服务，并确保配置目录存在。</summary>
     /// <param name="localSettingsService">本地设置服务。</param>
-    public SelectedGameService(ILocalSettingsService localSettingsService)
+    /// <param name="logger">日志记录器。</param>
+    public SelectedGameService(ILocalSettingsService localSettingsService, ILogger<SelectedGameService> logger)
     {
         _localSettingsService = localSettingsService;
+        _logger = logger;
         Directory.CreateDirectory(_jasmAppDataPath);
         _configPath = Path.Combine(_jasmAppDataPath, ConfigFile);
     }
@@ -171,11 +170,11 @@ public partial class SelectedGameService
 
         if (!oldAppSettingsFolder.Exists)
         {
-            Logger.LogInformation("Could not find old app folder. Skipping copy.");
+            _logger.LogInformation("Could not find old app folder. Skipping copy.");
             return;
         }
 
-        Logger.LogInformation("Copying old app settings folder to new name.");
+        _logger.LogInformation("Copying old app settings folder to new name.");
 
         var newAppSettingsFolder =
             new DirectoryInfo(Path.Combine(_jasmAppDataPath, GetGameSpecificSettingsFolderName(game)));
@@ -183,7 +182,7 @@ public partial class SelectedGameService
 
         if (newAppSettingsFolder.GetFiles().Length != 0)
         {
-            Logger.LogInformation("New app settings folder is not empty. Skipping copy.");
+            _logger.LogInformation("New app settings folder is not empty. Skipping copy.");
             return;
         }
 

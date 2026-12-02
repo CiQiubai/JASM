@@ -7,6 +7,7 @@ using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Entities.Mods.Helpers;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
 using GIMI_ModManager.Core.Services.ModPresetService;
 using GIMI_ModManager.Core.Services.ModPresetService.Models;
@@ -62,6 +63,15 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     /// <summary>注入的 Mod 列表管理服务，用于查找重复/待更新的 Mod。</summary>
     [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
+    /// <summary>注入的 Mod 扫描服务，供安装上下文推断模组根目录。</summary>
+    [Inject]
+    public partial ModCrawlerService ModCrawlerService { get; set; }
+    /// <summary>注入的路径提供者，供安装上下文创建临时目录。</summary>
+    [Inject]
+    public partial IAppPathProvider PathProvider { get; set; }
+    /// <summary>注入的安装上下文日志记录器。</summary>
+    [Inject]
+    public partial ILogger<ModInstallation> ModInstallationLogger { get; set; }
     /// <summary>注入的 GameBanana 服务，用于根据链接获取 Mod 信息。</summary>
     [Inject]
     public partial GameBananaService GameBananaService { get; set; }
@@ -239,7 +249,8 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     {
         _characterModList = characterModList;
         ModCharacterName = characterModList.Character.DisplayName;
-        _modInstallation = ModInstallation.Start(modToInstall, _characterModList);
+        _modInstallation = ModInstallation.Start(modToInstall, _characterModList, ModInstallationLogger,
+            ModCrawlerService, SkinManagerService, PathProvider);
         _dispatcherQueue = dispatcherQueue;
         _installOptions = options;
         OnPropertyChanged(nameof(IsUpdatingMod));

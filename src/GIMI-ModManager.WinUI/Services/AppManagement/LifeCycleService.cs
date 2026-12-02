@@ -20,7 +20,7 @@ namespace GIMI_ModManager.WinUI.Services.AppManagement;
 /// <summary>
 /// 应用生命周期服务：统一处理重启、关闭清理、单实例检测与强制退出。
 /// </summary>
-public partial class LifeCycleService(
+public class LifeCycleService(
     NotificationManager notificationManager,
     ILocalSettingsService localSettingsService,
     ModNotificationManager modNotificationManager,
@@ -30,19 +30,14 @@ public partial class LifeCycleService(
     CommandService commandService,
     AppLifecycleState lifecycleState,
     TimeProvider timeProvider,
-    IAppPathProvider pathProvider)
+    IAppPathProvider pathProvider,
+    ILanguageLocalizer localizer,
+    ILogger<LifeCycleService> logger,
+    IUiDispatcher uiDispatcher)
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<LifeCycleService> Logger { get; set; }
-
-    /// <summary>UI 线程调度接缝，用于把退出/关闭操作回到 UI 线程。</summary>
-    [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
-
+    private readonly ILanguageLocalizer _localizer = localizer;
+    private readonly ILogger<LifeCycleService> _logger = logger;
+    private readonly IUiDispatcher _uiDispatcher = uiDispatcher;
     private readonly NotificationManager _notificationManager = notificationManager;
     private readonly ILocalSettingsService _localSettingsService = localSettingsService;
     private ModNotificationManager _modNotificationManager = modNotificationManager;
@@ -52,7 +47,6 @@ public partial class LifeCycleService(
     private readonly CommandService _commandService = commandService;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly IAppPathProvider _pathProvider = pathProvider;
-
     private readonly object _cleanupLock = new();
     private Task? _cleanupTask;
     private int _exitRequested;
@@ -85,15 +79,15 @@ public partial class LifeCycleService(
             if (postShutdownLogic is not null)
                 await postShutdownLogic();
 
-            Logger.LogDebug("Restarting app with args: {Args}", args);
+            _logger.LogDebug("Restarting app with args: {Args}", args);
             var error = AppInstance.Restart(args);
 
             // AppInstance.Restart 成功时当前进程会被终止，能走到这里说明重启失败了。
-            Logger.LogError("Error restarting app: {Error}", error);
+            _logger.LogError("Error restarting app: {Error}", error);
 
             if (notifyOnError)
             {
-                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"),
+                _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"),
                     useLegacyRestartOnError
                         ? $"Trying legacy restart method. Reason: {error}"
                         : $"Please restart manually. Reason: {error}",
@@ -102,7 +96,7 @@ public partial class LifeCycleService(
 
             if (useLegacyRestartOnError)
             {
-                Logger.LogWarning("Falling back to legacy restart method");
+                _logger.LogWarning("Falling back to legacy restart method");
                 await Task.Delay(TimeSpan.FromMilliseconds(1), _timeProvider);
                 await LegacyRestartAsync(args).ConfigureAwait(false);
                 return;
@@ -110,12 +104,12 @@ public partial class LifeCycleService(
 
             // 清理已经执行且不可逆：继续运行只会留下一个后台服务全停的"半死"应用。
             if (!notifyOnError)
-                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"),
+                _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"),
                     $"Please restart manually. Reason: {error}", TimeSpan.FromSeconds(4));
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Error while restarting app");
+            _logger.LogError(e, "Error while restarting app");
         }
 
         await ShutdownAsync().ConfigureAwait(false);
@@ -135,12 +129,12 @@ public partial class LifeCycleService(
         {
             exePath = Environment.ProcessPath;
             exePath = Path.ChangeExtension(exePath, ".exe");
-            Logger.LogDebug("Restarting from process path: {ExePath}", exePath);
+            _logger.LogDebug("Restarting from process path: {ExePath}", exePath);
         }
 
         if (exePath.IsNullOrEmpty() || !File.Exists(exePath))
         {
-            Logger.LogError("Unable to find exe path at {ExePath}. Shutting down...", exePath);
+            _logger.LogError("Unable to find exe path at {ExePath}. Shutting down...", exePath);
             await ShutdownAsync().ConfigureAwait(false);
             return;
         }
@@ -156,8 +150,8 @@ public partial class LifeCycleService(
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Error restarting app");
-            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"), Localizer.GetLocalizedStringOrDefault("/Notifications/PleaseRestartManually", "Please restart manually"),
+            _logger.LogError(e, "Error restarting app");
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRestartingApp", "Error restarting app"), _localizer.GetLocalizedStringOrDefault("/Notifications/PleaseRestartManually", "Please restart manually"),
                 TimeSpan.FromSeconds(4));
             await Task.Delay(TimeSpan.FromSeconds(3), _timeProvider);
             await ShutdownAsync().ConfigureAwait(false);
@@ -208,7 +202,7 @@ public partial class LifeCycleService(
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Error checking for other instances of the app");
+            _logger.LogError(e, "Error checking for other instances of the app");
             return null;
         }
 
@@ -231,7 +225,7 @@ public partial class LifeCycleService(
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Error during shutdown cleanup");
+            _logger.LogError(e, "Error during shutdown cleanup");
         }
     }
 
@@ -265,8 +259,8 @@ public partial class LifeCycleService(
         if (Interlocked.Exchange(ref _exitRequested, 1) == 1)
             return;
 
-        Logger.LogDebug("Exiting without shutdown cleanup...");
-        UiDispatcher.TryEnqueue(() => Application.Current.Exit());
+        _logger.LogDebug("Exiting without shutdown cleanup...");
+        _uiDispatcher.TryEnqueue(() => Application.Current.Exit());
     }
 
     // 在 UI 线程上退出应用；使用 Interlocked 保证只执行一次
@@ -275,9 +269,9 @@ public partial class LifeCycleService(
         if (Interlocked.Exchange(ref _exitRequested, 1) == 1)
             return;
 
-        Logger.LogDebug("Shutting down application...");
+        _logger.LogDebug("Shutting down application...");
 
-        UiDispatcher.TryEnqueue(() =>
+        _uiDispatcher.TryEnqueue(() =>
         {
             Application.Current.Exit();
             _windowManagerService.MainWindow.Close();
@@ -302,17 +296,17 @@ public partial class LifeCycleService(
                 return;
             }
 
-            Logger.LogCritical("JASM failed to close after {GracePeriod}, forcing exit...", _shutdownGracePeriod);
+            _logger.LogCritical("JASM failed to close after {GracePeriod}, forcing exit...", _shutdownGracePeriod);
             Environment.Exit(ForcedShutdownExitCode);
         }
     }
 
     private async Task ShutdownCleanupAsync()
     {
-        Logger.LogDebug("JASM starting shutdown cleanup...");
+        _logger.LogDebug("JASM starting shutdown cleanup...");
 
         if (!await State.WaitForCriticalSectionsAsync(_criticalSectionTimeout).ConfigureAwait(false))
-            Logger.LogWarning("Critical operations did not finish within {Timeout}, continuing shutdown",
+            _logger.LogWarning("Critical operations did not finish within {Timeout}, continuing shutdown",
                 _criticalSectionTimeout);
 
 
@@ -336,7 +330,7 @@ public partial class LifeCycleService(
         }
         else
         {
-            await UiDispatcher.EnqueueAsync(async () =>
+            await _uiDispatcher.EnqueueAsync(async () =>
             {
                 await SaveWindowSettingsAsync();
                 await _windowManagerService.CloseWindowsAsync().ConfigureAwait(false);
@@ -351,7 +345,7 @@ public partial class LifeCycleService(
             if (tmpDir.Exists)
             {
                 tmpDir.Refresh();
-                Logger.LogDebug("Deleting temporary directory: {Path}", tmpDir.FullName);
+                _logger.LogDebug("Deleting temporary directory: {Path}", tmpDir.FullName);
                 try
                 {
                     tmpDir.EnumerateFiles("*", SearchOption.AllDirectories)
@@ -362,7 +356,7 @@ public partial class LifeCycleService(
                 }
                 catch (Exception e)
                 {
-                    Logger.LogWarning(e, "Failed to delete temporary directory: {Path}", tmpDir.FullName);
+                    _logger.LogWarning(e, "Failed to delete temporary directory: {Path}", tmpDir.FullName);
                 }
             }
         });
@@ -371,7 +365,7 @@ public partial class LifeCycleService(
         await tmpDirCleanupTask.ConfigureAwait(false);
 
 
-        Logger.LogDebug("JASM shutdown cleanup complete.");
+        _logger.LogDebug("JASM shutdown cleanup complete.");
     }
 
     private async Task SaveWindowSettingsAsync()
@@ -417,7 +411,7 @@ public partial class LifeCycleService(
             yPosition = mainWindow.AppWindow.Position.Y;
         }
 
-        Logger.LogDebug($"Saving Window size: {width}x{height} | IsFullscreen: {isFullScreen}");
+        _logger.LogDebug($"Saving Window size: {width}x{height} | IsFullscreen: {isFullScreen}");
 
         var newWindowSettings = new ScreenSizeSettings(width, height)
         {

@@ -12,20 +12,17 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 模组预设处理服务：应用预设、保存/应用当前模组偏好，并在需要时自动刷新 3Dmigoto。
 /// </summary>
-public sealed partial class ModPresetHandlerService(
+public sealed class ModPresetHandlerService(
     ModPresetService modPresetService,
     UserPreferencesService preferencesService,
     NotificationManager notificationManager,
     ElevatorService elevatorService,
-    ILocalSettingsService localSettingsService)
+    ILocalSettingsService localSettingsService,
+    ILanguageLocalizer localizer,
+    ILogger<ModPresetHandlerService> logger)
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ModPresetHandlerService> Logger { get; set; }
-
+    private readonly ILanguageLocalizer _localizer = localizer;
+    private readonly ILogger<ModPresetHandlerService> _logger = logger;
     private readonly ModPresetService _modPresetService = modPresetService;
     private readonly UserPreferencesService _userPreferencesService = preferencesService;
     private readonly NotificationManager _notificationManager = notificationManager;
@@ -56,7 +53,7 @@ public sealed partial class ModPresetHandlerService(
 #else
         catch (Exception e)
         {
-            Logger.LogError(e, "An error occured when applying preset {PresetName}", presetName);
+            _logger.LogError(e, "An error occured when applying preset {PresetName}", presetName);
             return Result.Error(new SimpleNotification("Failed to apply preset", e.Message, null));
         }
 #endif
@@ -77,8 +74,8 @@ public sealed partial class ModPresetHandlerService(
 
         if (!preferencesResult)
         {
-            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotWriteModPreferencesTo3DmigotoUserIni", "Could not write mod preferences to 3Dmigoto user .ini"),
-                Localizer.GetLocalizedStringOrDefault("/Notifications/SeeLogsForDetails", "See logs for details"), null);
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotWriteModPreferencesTo3DmigotoUserIni", "Could not write mod preferences to 3Dmigoto user .ini"),
+                _localizer.GetLocalizedStringOrDefault("/Notifications/SeeLogsForDetails", "See logs for details"), null);
         }
 
 
@@ -156,7 +153,7 @@ public sealed partial class ModPresetHandlerService(
 #else
         catch (Exception e)
         {
-            Logger.LogError(e, "An error occured when saving active preferences");
+            _logger.LogError(e, "An error occured when saving active preferences");
             return Result.Error(new SimpleNotification("Failed to save active preferences", e.Message, null));
         }
 #endif
@@ -191,7 +188,7 @@ public sealed partial class ModPresetHandlerService(
 #else
         catch (Exception e)
         {
-            Logger.LogError(e, "An error occured when applying active preferences");
+            _logger.LogError(e, "An error occured when applying active preferences");
             return Result.Error(new SimpleNotification("Failed to apply saved preferences", e.Message, null));
         }
 #endif

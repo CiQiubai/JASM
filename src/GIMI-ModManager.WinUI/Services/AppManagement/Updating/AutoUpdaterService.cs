@@ -11,10 +11,7 @@ namespace GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 /// </summary>
 public partial class AutoUpdaterService
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<AutoUpdaterService> Logger { get; set; }
-
+    private readonly ILogger<AutoUpdaterService> _logger;
     private readonly UpdateChecker _updateChecker;
     private readonly AppLifecycleState _lifecycleState;
 
@@ -26,9 +23,7 @@ public partial class AutoUpdaterService
     public const string AutoUpdaterExe = "JASM - Auto Updater.exe";
 
     private readonly DirectoryInfo _oldAutoUpdaterFolder;
-
     private readonly DirectoryInfo _newAutoUpdaterFolder;
-
     private readonly DirectoryInfo _currentAutoUpdaterFolder;
 
     // 严格来说这不算真正的锁，但用于当前目的已经足够。
@@ -43,11 +38,13 @@ public partial class AutoUpdaterService
     /// <param name="updateChecker">用于获取当前版本的更新检查器。</param>
     /// <param name="lifecycleState">应用生命周期状态，用于保护文件替换过程。</param>
     /// <param name="pathProvider">应用路径提供者。</param>
+    /// <param name="logger">日志记录器。</param>
     public AutoUpdaterService(UpdateChecker updateChecker, AppLifecycleState lifecycleState,
-        IAppPathProvider pathProvider)
+        IAppPathProvider pathProvider, ILogger<AutoUpdaterService> logger)
     {
         _updateChecker = updateChecker;
         _lifecycleState = lifecycleState;
+        _logger = logger;
         _oldAutoUpdaterFolder = new DirectoryInfo(Path.Combine(pathProvider.RootDirectory, AutoUpdaterFolder));
         _newAutoUpdaterFolder = new DirectoryInfo(Path.Combine(pathProvider.RootDirectory, NewAutoUpdaterFolder));
         _currentAutoUpdaterFolder = new DirectoryInfo(Path.Combine(pathProvider.RootDirectory, AutoUpdaterFolder));
@@ -69,12 +66,12 @@ public partial class AutoUpdaterService
 
             if (!isValidOldAutoUpdater)
             {
-                Logger.LogInformation("No auto updater found, auto updating is disabled.");
+                _logger.LogInformation("No auto updater found, auto updating is disabled.");
                 return;
             }
 
 
-            Logger.LogDebug("No new auto updater found, using current one.");
+            _logger.LogDebug("No new auto updater found, using current one.");
             return;
         }
 
@@ -85,19 +82,19 @@ public partial class AutoUpdaterService
         {
             if (_oldAutoUpdaterFolder.Exists)
             {
-                Logger.LogInformation("Updating Auto Updater...");
+                _logger.LogInformation("Updating Auto Updater...");
                 _oldAutoUpdaterFolder.Delete(true);
             }
             else
-                Logger.LogDebug("No old auto updater found, using new one.");
+                _logger.LogDebug("No old auto updater found, using new one.");
 
 
             _newAutoUpdaterFolder.MoveTo(_oldAutoUpdaterFolder.FullName);
-            Logger.LogInformation("Auto Updater updated successfully.");
+            _logger.LogInformation("Auto Updater updated successfully.");
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to update Auto Updater.");
+            _logger.LogError(e, "Failed to update Auto Updater.");
         }
     }
 
@@ -108,11 +105,11 @@ public partial class AutoUpdaterService
     {
         if (Interlocked.Exchange(ref _hasStartedSelfUpdateProcess, 1) == 1)
         {
-            Logger.LogWarning("Self update process already started.");
+            _logger.LogWarning("Self update process already started.");
             return new JasmError[] { new JasmError.Conflict("Self update process already started.") };
         }
 
-        Logger.LogInformation("Starting self update process...");
+        _logger.LogInformation("Starting self update process...");
         try
         {
             return _startSelfUpdateProcess();
@@ -127,7 +124,7 @@ public partial class AutoUpdaterService
     {
         if (!_currentAutoUpdaterFolder.Exists)
         {
-            Logger.LogError("Current auto updater folder does not exist. Could not find the update folder: {Folder}",
+            _logger.LogError("Current auto updater folder does not exist. Could not find the update folder: {Folder}",
                 _currentAutoUpdaterFolder.FullName);
             return new JasmError[]
             {
@@ -138,7 +135,7 @@ public partial class AutoUpdaterService
 
         if (!ContainsAutoUpdaterExe(_currentAutoUpdaterFolder))
         {
-            Logger.LogError(
+            _logger.LogError(
                 "Current auto updater folder does not contain the auto updater exe. Could not find {Exe} in {Folder}",
                 AutoUpdaterExe, _currentAutoUpdaterFolder.FullName);
 
@@ -153,13 +150,13 @@ public partial class AutoUpdaterService
 
         if (isAutoUpdaterRunning)
         {
-            Logger.LogError("Auto updater is already running.");
+            _logger.LogError("Auto updater is already running.");
             return new JasmError[] { new JasmError.Conflict("Auto updater is already running.") };
         }
 
         try
         {
-            Logger.LogInformation("Starting Auto Updater...");
+            _logger.LogInformation("Starting Auto Updater...");
             var process = Process.Start(new ProcessStartInfo
             {
                 FileName = Path.Combine(_currentAutoUpdaterFolder.FullName, AutoUpdaterExe),
@@ -170,20 +167,20 @@ public partial class AutoUpdaterService
 
             if (process is null || process.HasExited)
             {
-                Logger.LogError("Failed to start Auto Updater.");
+                _logger.LogError("Failed to start Auto Updater.");
                 return new JasmError[] { new JasmError.Unexpected("Failed to start Auto Updater.") };
             }
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to start Auto Updater.");
+            _logger.LogError(e, "Failed to start Auto Updater.");
             return new JasmError[]
             {
                 new JasmError.Unexpected($"An error occurred while starting the Auto Updater. Reason: {e.Message}", e)
             };
         }
 
-        Logger.LogInformation("Self update process started successfully.");
+        _logger.LogInformation("Self update process started successfully.");
 
         // 退出由调用方通过 LifeCycleService 统一触发，这里不再直接 Application.Current.Exit()。
         return new Success();

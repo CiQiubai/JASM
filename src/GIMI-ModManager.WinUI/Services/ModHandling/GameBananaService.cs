@@ -7,14 +7,12 @@ using System.Text.Json.Serialization;
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
 /// <summary>GameBanana 服务：将模组与其 GameBanana 页面信息、可用文件列表关联起来。</summary>
-public partial class GameBananaService(
+public class GameBananaService(
     ISkinManagerService skinManagerService,
-    GameBananaCoreService gameBananaCoreService)
+    GameBananaCoreService gameBananaCoreService,
+    ILogger<GameBananaService> logger)
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<GameBananaService> Logger { get; set; }
-
+    private readonly ILogger<GameBananaService> _logger = logger;
     private readonly ISkinManagerService _skinManagerService = skinManagerService;
     private readonly GameBananaCoreService _gameBananaCoreService = gameBananaCoreService;
 

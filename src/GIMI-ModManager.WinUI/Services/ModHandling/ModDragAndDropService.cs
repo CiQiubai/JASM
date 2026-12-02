@@ -14,19 +14,11 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 拖放服务：处理从资源管理器/7zip 拖入的文件夹与文件，转交给安装服务。
 /// </summary>
-public partial class ModDragAndDropService
+public class ModDragAndDropService
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ModDragAndDropService> Logger { get; set; }
-
-    /// <summary>UI 线程调度接缝。</summary>
-    [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
-
+    private readonly ILanguageLocalizer _localizer;
+    private readonly ILogger<ModDragAndDropService> _logger;
+    private readonly IUiDispatcher _uiDispatcher;
     private readonly ModInstallerService _modInstallerService;
     private readonly IWindowManagerService _windowManagerService;
     private readonly IGbModPageWindowFactory _gbModPageWindowFactory;
@@ -44,15 +36,22 @@ public partial class ModDragAndDropService
     /// <param name="windowManagerService">窗口管理器，用于判断是否已有安装窗口。</param>
     /// <param name="gbModPageWindowFactory">GameBanana 模组页窗口工厂。</param>
     /// <param name="pathProvider">应用路径提供者，用于获取临时目录。</param>
+    /// <param name="localizer">语言本地化器。</param>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="uiDispatcher">UI 线程调度接缝。</param>
     public ModDragAndDropService(Notifications.NotificationManager notificationManager,
         ModInstallerService modInstallerService, IWindowManagerService windowManagerService,
-        IGbModPageWindowFactory gbModPageWindowFactory, IAppPathProvider pathProvider)
+        IGbModPageWindowFactory gbModPageWindowFactory, IAppPathProvider pathProvider,
+        ILanguageLocalizer localizer, ILogger<ModDragAndDropService> logger, IUiDispatcher uiDispatcher)
     {
         _notificationManager = notificationManager;
         _modInstallerService = modInstallerService;
         _windowManagerService = windowManagerService;
         _gbModPageWindowFactory = gbModPageWindowFactory;
         _pathProvider = pathProvider;
+        _localizer = localizer;
+        _logger = logger;
+        _uiDispatcher = uiDispatcher;
     }
 
     // 从 7zip 直接拖放的行为非常怪异：7zip 通常会在我们复制之前就删除临时文件，
@@ -67,7 +66,7 @@ public partial class ModDragAndDropService
     {
         if (storageItems is null || !storageItems.Any())
         {
-            Logger.LogWarning("Drag and drop files called with null/0 storage items.");
+            _logger.LogWarning("Drag and drop files called with null/0 storage items.");
             return null;
         }
 
@@ -76,7 +75,7 @@ public partial class ModDragAndDropService
         if (storageItems.Count > 1)
         {
             _notificationManager.ShowNotification(
-                Localizer.GetLocalizedStringOrDefault("/Notifications/DragAndDropCalledWithMoreThanOneStorageItemThisIsCurrentlyNo", "Drag and drop called with more than one storage item, this is currently not supported"), "",
+                _localizer.GetLocalizedStringOrDefault("/Notifications/DragAndDropCalledWithMoreThanOneStorageItemThisIsCurrentlyNo", "Drag and drop called with more than one storage item, this is currently not supported"), "",
                 TimeSpan.FromSeconds(5));
             return null;
         }
@@ -92,7 +91,7 @@ public partial class ModDragAndDropService
             PInvoke.PlaySound("SystemAsterisk", null,
                 SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_ALIAS | SND_FLAGS.SND_NODEFAULT);
 
-            UiDispatcher.TryEnqueue(() => window.Activate());
+            _uiDispatcher.TryEnqueue(() => window.Activate());
             return null;
         }
 
@@ -114,7 +113,7 @@ public partial class ModDragAndDropService
 
         if (storageItem is not StorageFolder sourceFolder)
         {
-            Logger.LogInformation("Unknown storage item type from drop: {StorageItemType}", storageItem?.GetType());
+            _logger.LogInformation("Unknown storage item type from drop: {StorageItemType}", storageItem?.GetType());
             return null;
         }
 
@@ -123,8 +122,8 @@ public partial class ModDragAndDropService
         var destDirectoryInfo = new DirectoryInfo(Path.Combine(scratchDirectory.FullName, storageItem.Name));
 
 
-        Logger.LogDebug("Source destination folder for drag and drop: {Source}", sourceFolder.Path);
-        Logger.LogDebug("Copying folder {FolderName} to {DestinationFolder}", sourceFolder.Path, destDirectoryInfo.FullName);
+        _logger.LogDebug("Source destination folder for drag and drop: {Source}", sourceFolder.Path);
+        _logger.LogDebug("Copying folder {FolderName} to {DestinationFolder}", sourceFolder.Path, destDirectoryInfo.FullName);
 
 
         var sourceFolderPath = sourceFolder.Path;
@@ -132,7 +131,7 @@ public partial class ModDragAndDropService
 
         if (sourceFolderPath is null)
         {
-            Logger.LogWarning("Source folder path is null, skipping.");
+            _logger.LogWarning("Source folder path is null, skipping.");
             return null;
         }
 
@@ -211,10 +210,10 @@ public partial class ModDragAndDropService
         // 复制文件
         foreach (var file in sourceDir.GetFiles())
         {
-            Logger.LogDebug("Copying file {FileName} to {DestinationFolder}", file.FullName, destinationFolder.Path);
+            _logger.LogDebug("Copying file {FileName} to {DestinationFolder}", file.FullName, destinationFolder.Path);
             if (!File.Exists(file.FullName))
             {
-                Logger.LogWarning("File {FileName} does not exist.", file.FullName);
+                _logger.LogWarning("File {FileName} does not exist.", file.FullName);
                 continue;
             }
 
@@ -224,11 +223,11 @@ public partial class ModDragAndDropService
 
         foreach (var subFolder in sourceDir.GetDirectories())
         {
-            Logger.LogDebug("Copying subfolder {SubFolderName} to {DestinationFolder}", subFolder.FullName,
+            _logger.LogDebug("Copying subfolder {SubFolderName} to {DestinationFolder}", subFolder.FullName,
                 destinationFolder.Path);
             if (!Directory.Exists(subFolder.FullName))
             {
-                Logger.LogWarning("Subfolder {SubFolderName} does not exist.", subFolder.FullName);
+                _logger.LogWarning("Subfolder {SubFolderName} does not exist.", subFolder.FullName);
                 continue;
             }
 
@@ -252,7 +251,7 @@ public partial class ModDragAndDropService
             PInvoke.PlaySound("SystemAsterisk", null,
                 SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_ALIAS | SND_FLAGS.SND_NODEFAULT);
 
-            UiDispatcher.TryEnqueue(() => window.Activate());
+            _uiDispatcher.TryEnqueue(() => window.Activate());
             return;
         }
 

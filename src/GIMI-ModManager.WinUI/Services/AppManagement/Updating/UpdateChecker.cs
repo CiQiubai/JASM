@@ -11,10 +11,7 @@ namespace GIMI_ModManager.WinUI.Services.AppManagement.Updating;
 /// <summary>应用更新检查器：定期从 GitHub Releases 拉取最新版本并发出通知。</summary>
 public sealed partial class UpdateChecker
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<UpdateChecker> Logger { get; set; }
-
+    private readonly ILogger<UpdateChecker> _logger;
     private readonly ILocalSettingsService _localSettingsService;
     private readonly Notifications.NotificationManager _notificationManager;
 
@@ -35,19 +32,22 @@ public sealed partial class UpdateChecker
     /// <summary>创建更新检查器，并读取当前程序集版本。</summary>
     /// <param name="localSettingsService">本地设置服务。</param>
     /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="logger">日志记录器。</param>
     /// <param name="cancellationToken">用于停止检查循环的取消令牌。</param>
     public UpdateChecker(ILocalSettingsService localSettingsService,
-        Notifications.NotificationManager notificationManager, CancellationToken cancellationToken = default)
+        Notifications.NotificationManager notificationManager, ILogger<UpdateChecker> logger,
+        CancellationToken cancellationToken = default)
     {
         _localSettingsService = localSettingsService;
         _notificationManager = notificationManager;
+        _logger = logger;
         _cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         var version = Assembly.GetExecutingAssembly().GetName().Version;
 
         if (version is null)
         {
-            Logger.LogError("Failed to get current version");
+            _logger.LogError("Failed to get current version");
             _disableChecker = true;
             CurrentVersion = new Version(0, 0, 0, 0);
             return;
@@ -105,7 +105,7 @@ public sealed partial class UpdateChecker
                 }
                 catch (Exception e)
                 {
-                    Logger.LogError(e, "Failed to check for updates. Stopping Update checker");
+                    _logger.LogError(e, "Failed to check for updates. Stopping Update checker");
                     break;
                 }
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -121,13 +121,13 @@ public sealed partial class UpdateChecker
 
         if (latestVersion is null)
         {
-            Logger.LogWarning("No versions found, latestVersion is null");
+            _logger.LogWarning("No versions found, latestVersion is null");
             return;
         }
 
         if (CurrentVersion == latestVersion || LatestRetrievedVersion == latestVersion)
         {
-            Logger.LogDebug("No new version available");
+            _logger.LogDebug("No new version available");
             return;
         }
 
@@ -149,7 +149,7 @@ public sealed partial class UpdateChecker
         var result = await httpClient.GetAsync(ReleasesApiUrl, cancellationToken);
         if (!result.IsSuccessStatusCode)
         {
-            Logger.LogError("Failed to get latest version from GitHub. Status Code: {StatusCode}, Reason: {ReasonPhrase}",
+            _logger.LogError("Failed to get latest version from GitHub. Status Code: {StatusCode}, Reason: {ReasonPhrase}",
                 result.StatusCode, result.ReasonPhrase);
             return null;
         }
@@ -181,7 +181,7 @@ public sealed partial class UpdateChecker
         _cancellationTokenSource = null!;
         cts.Cancel();
         cts.Dispose();
-        Logger.LogDebug("JASM update checker stopped");
+        _logger.LogDebug("JASM update checker stopped");
     }
 
     private void OnNewVersionAvailable(Version e)

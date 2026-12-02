@@ -26,20 +26,11 @@ namespace GIMI_ModManager.WinUI.Services;
 /// <summary>
 /// 应用激活服务：处理启动参数、单实例检测、启动期初始化以及启动后的弹窗提示。
 /// </summary>
-public partial class ActivationService : IActivationService
+public class ActivationService : IActivationService
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ActivationService> Logger { get; set; }
-
-    /// <summary>应用外壳页面。</summary>
-    [Inject]
-    public partial ShellPage Shell { get; }
-
-    /// <summary>UI 线程调度接缝，用于把启动弹窗回到 UI 线程。</summary>
-    [Inject]
-    public partial IUiDispatcher UiDispatcher { get; }
-
+    private readonly ILogger<ActivationService> _logger;
+    private readonly ShellPage _shell;
+    private readonly IUiDispatcher _uiDispatcher;
     private readonly NotificationManager _notificationManager;
     private readonly ISkinManagerService _skinManagerService;
     private readonly INavigationViewService _navigationViewService;
@@ -59,7 +50,6 @@ public partial class ActivationService : IActivationService
     private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker;
     private readonly ModNotificationManager _modNotificationManager;
     private readonly LifeCycleService _lifeCycleService;
-
     private readonly string[] _args = Environment.GetCommandLineArgs().Skip(1).ToArray();
 
     /// <summary>创建激活服务。</summary>
@@ -82,6 +72,9 @@ public partial class ActivationService : IActivationService
     /// <param name="skinManagerService">皮肤/模组管理服务。</param>
     /// <param name="notificationManager">通知管理器。</param>
     /// <param name="lifeCycleService">应用生命周期服务。</param>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="shell">应用外壳页面。</param>
+    /// <param name="uiDispatcher">UI 线程调度接缝。</param>
     public ActivationService(ActivationHandler<LaunchActivatedEventArgs> defaultHandler,
         IEnumerable<IActivationHandler> activationHandlers, IThemeSelectorService themeSelectorService,
         ILocalSettingsService localSettingsService,
@@ -92,8 +85,12 @@ public partial class ActivationService : IActivationService
         ModUpdateAvailableChecker modUpdateAvailableChecker,
         ModNotificationManager modNotificationManager, INavigationViewService navigationViewService,
         ISkinManagerService skinManagerService, NotificationManager notificationManager,
-        LifeCycleService lifeCycleService)
+        LifeCycleService lifeCycleService, ILogger<ActivationService> logger, ShellPage shell,
+        IUiDispatcher uiDispatcher)
     {
+        _logger = logger;
+        _shell = shell;
+        _uiDispatcher = uiDispatcher;
         _defaultHandler = defaultHandler;
         _activationHandlers = activationHandlers;
         _themeSelectorService = themeSelectorService;
@@ -123,9 +120,9 @@ public partial class ActivationService : IActivationService
         _windowManagerService.MainWindow.Closed += OnApplicationExit;
 
 #if DEBUG
-        Logger.LogInformation("JASM starting up in DEBUG mode...");
+        _logger.LogInformation("JASM starting up in DEBUG mode...");
 #elif RELEASE
-        Logger.LogInformation("JASM starting up in RELEASE mode...");
+        _logger.LogInformation("JASM starting up in RELEASE mode...");
 #endif
 
         await HandleLaunchArgsAsync();
@@ -139,7 +136,7 @@ public partial class ActivationService : IActivationService
         // 设置主窗口内容。
         if (_windowManagerService.MainWindow.Content == null)
         {
-            _windowManagerService.MainWindow.Content = Shell;
+            _windowManagerService.MainWindow.Content = _shell;
         }
 
         // 通过 ActivationHandlers 处理激活。
@@ -164,7 +161,7 @@ public partial class ActivationService : IActivationService
 
         var hWnd = isJasmRunningHWND.Value;
 
-        Logger.LogInformation("JASM is already running, exiting...");
+        _logger.LogInformation("JASM is already running, exiting...");
         try
         {
             PInvoke.ShowWindow(hWnd, SHOW_WINDOW_CMD.SW_RESTORE);
@@ -174,7 +171,7 @@ public partial class ActivationService : IActivationService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Could not bring JASM to foreground");
+            _logger.LogError(e, "Could not bring JASM to foreground");
             return;
         }
 
@@ -193,7 +190,7 @@ public partial class ActivationService : IActivationService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Could not determine if JASM is already running. Assuming not");
+            _logger.LogError(e, "Could not determine if JASM is already running. Assuming not");
             return null;
         }
 
@@ -210,7 +207,7 @@ public partial class ActivationService : IActivationService
 
         if (activationHandler is not null)
         {
-            Logger.LogDebug("Handling activation: {ActivationName}",
+            _logger.LogDebug("Handling activation: {ActivationName}",
                 activationHandler?.ActivationName);
 
             await activationHandler?.HandleAsync(activationArgs)!;
@@ -218,7 +215,7 @@ public partial class ActivationService : IActivationService
 
         if (_defaultHandler.CanHandle(activationArgs))
         {
-            Logger.LogDebug("Handling activation: {ActivationName}", _defaultHandler.ActivationName);
+            _logger.LogDebug("Handling activation: {ActivationName}", _defaultHandler.ActivationName);
             await _defaultHandler.HandleAsync(activationArgs);
         }
     }
@@ -256,7 +253,7 @@ public partial class ActivationService : IActivationService
 
         if (screenSize.PersistWindowSize && screenSize.Width != 0 && screenSize.Height != 0)
         {
-            Logger.LogDebug($"Window size loaded: {screenSize.Width}x{screenSize.Height}");
+            _logger.LogDebug($"Window size loaded: {screenSize.Width}x{screenSize.Height}");
             _windowManagerService.MainWindow.SetWindowSize(screenSize.Width, screenSize.Height);
         }
 
@@ -294,7 +291,7 @@ public partial class ActivationService : IActivationService
             }
             catch (Exception e)
             {
-                Logger.LogCritical(e, "JASM shutdown failed, forcing exit...");
+                _logger.LogCritical(e, "JASM shutdown failed, forcing exit...");
                 Environment.Exit(1);
             }
         }
@@ -342,7 +339,7 @@ public partial class ActivationService : IActivationService
         var launchGameArgValue = _args.ElementAtOrDefault(launchGameArgIndex + 1);
         if (launchGameArgValue.IsNullOrEmpty())
         {
-            Logger.LogWarning("No game specified for arg: --game <{ValidGames}>",
+            _logger.LogWarning("No game specified for arg: --game <{ValidGames}>",
                 string.Join('|', Enum.GetNames<SupportedGames>().Select(v => v.ToLower())));
             return;
         }
@@ -371,13 +368,13 @@ public partial class ActivationService : IActivationService
                 // 最多等待 5 秒让旧实例退出
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
-                Logger.LogInformation("Closing running instance of JASM to switch to {SelectedGame}", selectedGame);
+                _logger.LogInformation("Closing running instance of JASM to switch to {SelectedGame}", selectedGame);
                 otherProcess.CloseMainWindow();
                 await otherProcess.WaitForExitAsync(cts.Token).ConfigureAwait(false);
             }
             catch (Exception e)
             {
-                Logger.LogError(e, "Failed to close running instance of JASM");
+                _logger.LogError(e, "Failed to close running instance of JASM");
                 return;
             }
 
@@ -389,7 +386,7 @@ public partial class ActivationService : IActivationService
             catch (Exception e)
             {
                 // 如果这里出错，我也不知道该怎么处理。
-                Logger.LogError(e, "Failed to save selected game");
+                _logger.LogError(e, "Failed to save selected game");
             }
 
             return;
@@ -403,18 +400,18 @@ public partial class ActivationService : IActivationService
         catch (Exception e)
         {
             // 如果这里出错，我也不知道该怎么处理。
-            Logger.LogError(e, "Failed to save selected game");
+            _logger.LogError(e, "Failed to save selected game");
             return;
         }
 
 
-        Logger.LogInformation("Game selected via launch args: {SelectedGame}", selectedGame);
+        _logger.LogInformation("Game selected via launch args: {SelectedGame}", selectedGame);
     }
 
     // 在 UI 线程上延迟展示启动提示，避免与主窗口初始化相互阻塞
     private void ShowStartupPopups()
     {
-        UiDispatcher.EnqueueAsync(async () =>
+        _uiDispatcher.EnqueueAsync(async () =>
         {
             await Task.Delay(2000);
             await AdminWarningPopup();

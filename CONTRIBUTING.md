@@ -28,7 +28,7 @@
 
 同一文档中还有三条约定：
 
-- 服务、ViewModel 与 `Core` 类型一律使用构造函数注入。`[Inject]` 只保留给 `Views/`（以及 `MainWindow`），因为 XAML 要求存在无参构造函数。
+- 服务、ViewModel 与 `Core` 类型一律使用构造函数注入。`[Inject]` 只保留给 `Views/`（以及 `MainWindow`），因为 XAML 要求存在无参构造函数。注入的依赖保存为 `private readonly` 字段，命名为 `_camelCase`，不要暴露为公开属性。
 - **不存在静态服务定位器**。业务代码中永远不要从静态字段、环境容器或 `InjectServiceLocator` 取服务，改为通过构造函数参数传入。`GIMI-ModManager.Core` 必须能在没有 `IHost` 的情况下构造——`JASM.Tests/CoreServicesConstructionTests` 是这条规则的回归保护。
 - `App.xaml.cs` 是唯一构建服务容器的位置。新增的 `Core` 服务注册到其中的 `// Core Services` 区块。
 

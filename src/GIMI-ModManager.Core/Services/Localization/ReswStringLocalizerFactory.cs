@@ -18,11 +18,8 @@ namespace GIMI_ModManager.Core.Services.Localization;
 /// </remarks>
 public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResourceCatalog
 {
-    /// <summary>当当前 UI 区域性没有匹配资源时使用的默认区域性代码。</summary>
-    public const string DefaultLanguageCode = "en-us";
-
-    /// <summary>当前 UI 区域性缺少条目时优先回退的语言代码（中文）。</summary>
-    public const string PreferredFallbackLanguageCode = "zh-cn";
+    /// <summary>当当前 UI 区域性没有匹配资源时使用的默认区域性代码（中文）。</summary>
+    public const string DefaultLanguageCode = "zh-cn";
 
     private const string DefaultResourceFileStem = "Resources";
     private static readonly string[] _supportedExtensions = [".resw", ".resx"];
@@ -89,15 +86,12 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
     {
         var snapshot = Volatile.Read(ref _snapshot);
 
-        // 当前 UI 语言优先；缺失时先回退到首选语言（中文），最后回退到默认语言（英文）。
+        // 当前 UI 语言优先；缺失时回退到默认语言（中文）。
         if (ResolveLanguage(snapshot, includeDefaultLanguage: false) is { } language &&
             TryGetValue(snapshot, language, uid, out var value))
         {
             return value;
         }
-
-        if (TryGetValue(snapshot, PreferredFallbackLanguageCode, uid, out value))
-            return value;
 
         return TryGetValue(snapshot, DefaultLanguageCode, uid, out value) ? value : null;
     }

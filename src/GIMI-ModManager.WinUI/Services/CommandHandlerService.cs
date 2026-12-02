@@ -13,12 +13,9 @@ namespace GIMI_ModManager.WinUI.Services;
 /// <summary>
 /// 命令处理服务：封装外部命令的可执行性检查、启动及运行状态查询。
 /// </summary>
-public partial class CommandHandlerService(CommandService commandService)
+public class CommandHandlerService(CommandService commandService, ILogger<CommandHandlerService> logger)
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<CommandHandlerService> Logger { get; set; }
-
+    private readonly ILogger<CommandHandlerService> _logger = logger;
     private readonly CommandService _commandService = commandService;
 
 
@@ -43,7 +40,7 @@ public partial class CommandHandlerService(CommandService commandService)
         // 发布版本下将异常转换为可展示的错误信息，避免程序崩溃
         catch (Exception e)
         {
-            Logger.LogError(e, "An error occured when checking if command can be started");
+            _logger.LogError(e, "An error occured when checking if command can be started");
             return new List<string> { $"An error occured when checking if command can be started: {e.Message}" };
         }
 #endif
@@ -150,7 +147,7 @@ public partial class CommandHandlerService(CommandService commandService)
                 throw;
 #endif
 
-            Logger.LogError(e, "An error occured when starting command");
+            _logger.LogError(e, "An error occured when starting command");
             return Result<ProcessCommand>.Error(e, new SimpleNotification("An error occured when starting command",
                 e.Message, null));
         }

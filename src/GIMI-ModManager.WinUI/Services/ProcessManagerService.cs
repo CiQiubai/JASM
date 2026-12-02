@@ -18,41 +18,33 @@ namespace GIMI_ModManager.WinUI.Services;
 public abstract partial class BaseProcessManager<TProcessOptions> : ObservableObject, IProcessManager
     where TProcessOptions : ProcessOptionsBase, new()
 {
-    // 泛型基类无法使用 [Inject] 源生成器，因此这里延迟从服务定位器解析依赖
-    private ILanguageLocalizer Localizer
-    {
-        get => field ??= InjectServiceLocator.Get<ILanguageLocalizer>();
-    }
-
-    private CommandService CommandService
-    {
-        get => field ??= InjectServiceLocator.Get<CommandService>();
-    }
-
-    private CommandHandlerService CommandHandler
-    {
-        get => field ??= InjectServiceLocator.Get<CommandHandlerService>();
-    }
-
-    private NotificationManager NotificationManager
-    {
-        get => field ??= InjectServiceLocator.Get<NotificationManager>();
-    }
+    private readonly ILanguageLocalizer _localizer;
+    private readonly CommandService _commandService;
+    private readonly CommandHandlerService _commandHandler;
+    private readonly NotificationManager _notificationManager;
+    private readonly ILogger _logger;
 
     private CommandDefinition? _commandDefinition;
     private ProcessCommand? _process;
 
-
-    private ILogger? _logger;
-
+    /// <summary>创建进程管理器基类。</summary>
+    /// <param name="localizer">语言本地化器。</param>
+    /// <param name="commandService">命令服务。</param>
+    /// <param name="commandHandler">命令处理器服务。</param>
+    /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="logger">日志记录器。</param>
+    protected BaseProcessManager(ILanguageLocalizer localizer, CommandService commandService,
+        CommandHandlerService commandHandler, NotificationManager notificationManager, ILogger logger)
+    {
+        _localizer = localizer;
+        _commandService = commandService;
+        _commandHandler = commandHandler;
+        _notificationManager = notificationManager;
+        _logger = logger;
+    }
 
     /// <summary>进程的显示名称。</summary>
     public string ProcessName { get; protected set; } = string.Empty;
-
-    private ILogger Logger => _logger ??= GetLogger();
-
-    /// <summary>由派生类提供具体的日志记录器。</summary>
-    protected abstract ILogger GetLogger();
 
     /// <summary>进程可执行文件的路径。</summary>
     [ObservableProperty]
@@ -74,12 +66,12 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
         if (GetType() == typeof(GenshinProcessManager))
         {
             _commandDefinition =
-                (await CommandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsGameStartCommand);
+                (await _commandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsGameStartCommand);
         }
         else if (GetType() == typeof(ThreeDMigtoProcessManager))
         {
             _commandDefinition =
-                (await CommandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsModelImporterCommand);
+                (await _commandService.GetCommandDefinitionsAsync()).FirstOrDefault(c => c.IsModelImporterCommand);
         }
         else
         {
@@ -109,7 +101,7 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
         if (ProcessStatus == ProcessStatus.NotInitialized || _commandDefinition is null)
             return;
 
-        await CommandService.DeleteCommandDefinitionAsync(_commandDefinition.Id);
+        await _commandService.DeleteCommandDefinitionAsync(_commandDefinition.Id);
         ProcessStatus = ProcessStatus.NotInitialized;
         _commandDefinition = null;
     }
@@ -129,46 +121,46 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
 
         if (ProcessStatus == ProcessStatus.NotInitialized || _commandDefinition is null)
         {
-            Logger.LogWarning($"{ProcessName} is not initialized");
+            _logger.LogWarning($"{ProcessName} is not initialized");
             return;
         }
 
 
-        var result = await CommandHandler.RunCommandAsync(_commandDefinition.Id, null);
+        var result = await _commandHandler.RunCommandAsync(_commandDefinition.Id, null);
 
         if (!result.IsSuccess)
         {
             if (result.Exception is Win32Exception e)
             {
-                var message = Localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcess",
+                var message = _localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcess",
                     "Failed to start {0}", ProcessName);
 
                 // 1223 = 用户取消了 UAC 提示；740 = 目标程序要求以管理员身份运行
                 if (e.NativeErrorCode == 1223)
                 {
-                    message = Localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcessUac",
+                    message = _localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcessUac",
                         "Failed to start {0}, this can happen due to the user cancelling the UAC (admin) prompt",
                         ProcessName);
                 }
                 else if (e.NativeErrorCode == 740)
                 {
-                    message = Localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcessRunAsAdmin",
+                    message = _localizer.GetFormattedStringOrDefault("/Notifications/FailedToStartProcessRunAsAdmin",
                         "Failed to start {0}, this can happen if the exe has the 'Run as administrator' option enabled in the exe properties",
                         ProcessName);
                 }
 
-                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartProcess", "Could not start process"), message, null);
+                _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartProcess", "Could not start process"), message, null);
                 return;
             }
 
 
             if (result.HasNotification)
             {
-                NotificationManager.ShowNotification(result.Notification);
+                _notificationManager.ShowNotification(result.Notification);
                 return;
             }
 
-            NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartProcess", "Could not start process"), Localizer.GetLocalizedStringOrDefault("/Notifications/AnUnknownErrorOccurred", "An unknown error occurred"), null);
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/CouldNotStartProcess", "Could not start process"), _localizer.GetLocalizedStringOrDefault("/Notifications/AnUnknownErrorOccurred", "An unknown error occurred"), null);
             return;
         }
 
@@ -190,7 +182,7 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
     private void OnProcessOnExited(object? sender, EventArgs args)
     {
         ProcessStatus = ProcessStatus.NotRunning;
-        Logger.LogDebug("{ProcessName} exited with exit code: {ExitCode}", ProcessName,
+        _logger.LogDebug("{ProcessName} exited with exit code: {ExitCode}", ProcessName,
             _process?.ExitCode ?? 13337);
         _process = null;
     }
@@ -210,7 +202,7 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
             return;
         }
 
-        var runningCommand = await CommandHandler.GetRunningCommandAsync(_commandDefinition.Id);
+        var runningCommand = await _commandHandler.GetRunningCommandAsync(_commandDefinition.Id);
         ProcessStatus = runningCommand.Any() ? ProcessStatus.Running : ProcessStatus.NotRunning;
     }
 
@@ -219,9 +211,9 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
     {
         if (_process is { HasExited: false })
         {
-            Logger.LogInformation($"Killing {ProcessName}");
+            _logger.LogInformation($"Killing {ProcessName}");
             await _process.KillAsync().ConfigureAwait(false);
-            Logger.LogDebug($"{ProcessName} killed");
+            _logger.LogDebug($"{ProcessName} killed");
         }
     }
 
@@ -230,8 +222,8 @@ public abstract partial class BaseProcessManager<TProcessOptions> : ObservableOb
     public async Task SetCommandAsync(CommandDefinition commandDefinition)
     {
         await ResetProcessOptions();
-        await CommandService.SaveCommandDefinitionAsync(commandDefinition);
-        await CommandService.SetSpecialCommands(commandDefinition.Id,
+        await _commandService.SaveCommandDefinitionAsync(commandDefinition);
+        await _commandService.SetSpecialCommands(commandDefinition.Id,
             gameStart: GetType() == typeof(GenshinProcessManager),
             modelImporterStart: GetType() == typeof(ThreeDMigtoProcessManager));
         await TryInitialize();
@@ -258,26 +250,24 @@ public enum ProcessStatus
 }
 
 /// <summary>游戏（原神）进程管理器。</summary>
-public partial class GenshinProcessManager : BaseProcessManager<GenshinProcessOptions>
-{
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<GenshinProcessManager> Logger { get; set; }
-
-    /// <inheritdoc />
-    protected override ILogger GetLogger() => Logger;
-}
+public class GenshinProcessManager(
+    ILanguageLocalizer localizer,
+    CommandService commandService,
+    CommandHandlerService commandHandler,
+    NotificationManager notificationManager,
+    ILogger<GenshinProcessManager> logger)
+    : BaseProcessManager<GenshinProcessOptions>(localizer, commandService, commandHandler, notificationManager,
+        logger);
 
 /// <summary>3DMigoto（模型导入器）进程管理器。</summary>
-public partial class ThreeDMigtoProcessManager : BaseProcessManager<MigotoProcessOptions>
-{
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ThreeDMigtoProcessManager> Logger { get; set; }
-
-    /// <inheritdoc />
-    protected override ILogger GetLogger() => Logger;
-}
+public class ThreeDMigtoProcessManager(
+    ILanguageLocalizer localizer,
+    CommandService commandService,
+    CommandHandlerService commandHandler,
+    NotificationManager notificationManager,
+    ILogger<ThreeDMigtoProcessManager> logger)
+    : BaseProcessManager<MigotoProcessOptions>(localizer, commandService, commandHandler, notificationManager,
+        logger);
 
 /// <summary>进程管理器接口，统一游戏进程与模型导入器进程的操作。</summary>
 public interface IProcessManager

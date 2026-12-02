@@ -12,19 +12,23 @@ namespace GIMI_ModManager.WinUI.Services;
 /// <see cref="CultureInfo.CurrentUICulture"/>，使每次 <see cref="IStringLocalizer"/> 查询
 /// 都按用户选择的语言进行解析。
 /// </summary>
-public partial class Localizer : ILanguageLocalizer
+public class Localizer : ILanguageLocalizer
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<Localizer> Logger { get; set; }
+    private readonly ILogger<Localizer> _logger;
+    private readonly IStringLocalizerFactory _stringLocalizerFactory;
+    private readonly IResourceCatalog _resourceCatalog;
 
-    /// <summary>字符串本地化器工厂。</summary>
-    [Inject]
-    public partial IStringLocalizerFactory StringLocalizerFactory { get; set; }
-
-    /// <summary>可用的资源目录，提供语言列表与默认语言。</summary>
-    [Inject]
-    public partial IResourceCatalog ResourceCatalog { get; set; }
+    /// <summary>创建本地化器。</summary>
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="stringLocalizerFactory">字符串本地化器工厂。</param>
+    /// <param name="resourceCatalog">可用的资源目录。</param>
+    public Localizer(ILogger<Localizer> logger, IStringLocalizerFactory stringLocalizerFactory,
+        IResourceCatalog resourceCatalog)
+    {
+        _logger = logger;
+        _stringLocalizerFactory = stringLocalizerFactory;
+        _resourceCatalog = resourceCatalog;
+    }
 
     private IStringLocalizer? _localizer;
     private List<ILanguage> _availableLanguages = new();
@@ -43,37 +47,34 @@ public partial class Localizer : ILanguageLocalizer
     /// <summary>初始化本地化器，并根据系统区域设置确定初始语言。</summary>
     public Task InitializeAsync()
     {
-        _localizer = StringLocalizerFactory.Create(typeof(Localizer));
+        _localizer = _stringLocalizerFactory.Create(typeof(Localizer));
 
-        _availableLanguages = ResourceCatalog.AvailableLanguages
+        _availableLanguages = _resourceCatalog.AvailableLanguages
             .Select(languageCode => (ILanguage)new Language(languageCode))
             .ToList();
 
         var cultureCode = CultureInfo.CurrentUICulture.Name.ToLowerInvariant();
 
-        Logger.LogInformation("Current culture: {Culture}", cultureCode);
+        _logger.LogInformation("Current culture: {Culture}", cultureCode);
 
         return SetLanguage(cultureCode);
     }
 
-    // 语言不在可用列表中时优先回退到中文，其次回退到资源目录的默认语言
+    // 语言不在可用列表中时回退到资源目录的默认语言（中文）
     private Task SetLanguage(string languageCode)
     {
-        var code = ResourceCatalog.AvailableLanguages.Contains(languageCode, StringComparer.OrdinalIgnoreCase)
+        var code = _resourceCatalog.AvailableLanguages.Contains(languageCode, StringComparer.OrdinalIgnoreCase)
             ? languageCode.ToLowerInvariant()
-            : ResourceCatalog.AvailableLanguages.Contains(
-                ReswStringLocalizerFactory.PreferredFallbackLanguageCode, StringComparer.OrdinalIgnoreCase)
-                ? ReswStringLocalizerFactory.PreferredFallbackLanguageCode
-                : ResourceCatalog.DefaultLanguage;
+            : _resourceCatalog.DefaultLanguage;
 
         var culture = CultureInfo.GetCultureInfo(code);
         CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
 
         CurrentLanguage = new Language(code);
-        FallbackLanguage = new Language(ResourceCatalog.DefaultLanguage);
+        FallbackLanguage = new Language(_resourceCatalog.DefaultLanguage);
 
-        Logger.LogDebug("Set language to {Culture}", code);
+        _logger.LogDebug("Set language to {Culture}", code);
 
         LanguageChanged?.Invoke(this, EventArgs.Empty);
         return Task.CompletedTask;
@@ -105,7 +106,7 @@ public partial class Localizer : ILanguageLocalizer
         if (!text.ResourceNotFound)
             return text.Value;
 
-        Logger.LogDebug("Uid {Uid} not found", uid);
+        _logger.LogDebug("Uid {Uid} not found", uid);
         return uid;
     }
 

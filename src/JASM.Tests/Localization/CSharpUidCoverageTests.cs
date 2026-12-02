@@ -16,7 +16,7 @@ public class CSharpUidCoverageTests
 {
     private static readonly string _winUiProjectPath = FindWinUiProjectPath();
 
-    // 两种目标语言都必须提供资源：zh-cn 是默认回退语言，en-us 是字面兜底语言。
+    // 两种目标语言都必须提供资源：zh-cn 是默认（回退）语言，en-us 是字面兜底语言。
     private static readonly string[] _requiredLanguages = ["en-us", "zh-cn"];
 
     [Fact]

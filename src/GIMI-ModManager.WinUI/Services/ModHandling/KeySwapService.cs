@@ -7,23 +7,22 @@ using Microsoft.Extensions.Logging;
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
 /// <summary>按键切换服务：读取与保存模组的热键切换（KeySwap）配置。</summary>
-public partial class KeySwapService
+public class KeySwapService
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<KeySwapService> Logger { get; set; }
-
+    private readonly ILogger<KeySwapService> _logger;
     private readonly ISkinManagerService _skinManagerService;
     private readonly Notifications.NotificationManager _notificationManager;
 
     /// <summary>创建按键切换服务。</summary>
     /// <param name="skinManagerService">模组管理服务。</param>
     /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="logger">日志记录器。</param>
     public KeySwapService(ISkinManagerService skinManagerService,
-        Notifications.NotificationManager notificationManager)
+        Notifications.NotificationManager notificationManager, ILogger<KeySwapService> logger)
     {
         _skinManagerService = skinManagerService;
         _notificationManager = notificationManager;
+        _logger = logger;
     }
 
     /// <summary>将界面模型中的热键切换配置保存到模组。</summary>
@@ -69,7 +68,7 @@ public partial class KeySwapService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to save key swap configuration for mod {ModName}", skinMod.Name);
+            _logger.LogError(e, "Failed to save key swap configuration for mod {ModName}", skinMod.Name);
             _notificationManager.ShowNotification($"Failed to save key swap configuration for mod {skinMod.Name}",
                 $"An error occurred when saving. Reason: {e.Message}", null);
             return new JasmError.Unexpected(e.Message, e);
@@ -88,7 +87,7 @@ public partial class KeySwapService
 
         if (skinMod.KeySwaps is null)
         {
-            Logger.LogDebug("Key swap manager for mod {ModName} is null", skinMod.Name);
+            _logger.LogDebug("Key swap manager for mod {ModName} is null", skinMod.Name);
             return new JasmError.NotFound("Key swap configuration not loaded");
         }
 
@@ -109,7 +108,7 @@ public partial class KeySwapService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to read key swap configuration for mod {ModName}", skinMod.Name);
+            _logger.LogError(e, "Failed to read key swap configuration for mod {ModName}", skinMod.Name);
             return new JasmError.Unexpected(e.Message, e);
         }
     }

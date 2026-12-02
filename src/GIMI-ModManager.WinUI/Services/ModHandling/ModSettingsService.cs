@@ -16,26 +16,26 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 模组设置服务：读取/保存模组设置（名称、作者、图片、皮肤覆盖、合并 ini 等）。
 /// </summary>
-public partial class ModSettingsService
+public class ModSettingsService
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ModSettingsService> Logger { get; set; }
-
+    private readonly ILanguageLocalizer _localizer;
+    private readonly ILogger<ModSettingsService> _logger;
     private readonly ISkinManagerService _skinManagerService;
     private readonly Notifications.NotificationManager _notificationManager;
 
     /// <summary>创建模组设置服务。</summary>
     /// <param name="skinManagerService">模组管理服务。</param>
     /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="localizer">语言本地化器。</param>
+    /// <param name="logger">日志记录器。</param>
     public ModSettingsService(ISkinManagerService skinManagerService,
-        Notifications.NotificationManager notificationManager)
+        Notifications.NotificationManager notificationManager, ILanguageLocalizer localizer,
+        ILogger<ModSettingsService> logger)
     {
         _skinManagerService = skinManagerService;
         _notificationManager = notificationManager;
+        _localizer = localizer;
+        _logger = logger;
     }
 
 
@@ -72,7 +72,7 @@ public partial class ModSettingsService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to save settings for mod {modName}", mod.Name);
+            _logger.LogError(e, "Failed to save settings for mod {modName}", mod.Name);
 
             _notificationManager.ShowNotification($"Failed to save settings for mod {mod.Name}",
                 $"An Error Occurred. Reason: {e.Message}",
@@ -95,7 +95,7 @@ public partial class ModSettingsService
         if (mod is null)
         {
             Debugger.Break();
-            Logger.LogDebug("Could not find mod with id {ModId}", modId);
+            _logger.LogDebug("Could not find mod with id {ModId}", modId);
             return new JasmError.ModNotFound(modId);
         }
 
@@ -105,14 +105,14 @@ public partial class ModSettingsService
         }
         catch (ModSettingsNotFoundException e)
         {
-            Logger.LogError(e, "Could not find settings file for mod {ModName}", mod.Name);
+            _logger.LogError(e, "Could not find settings file for mod {ModName}", mod.Name);
             _notificationManager.ShowNotification($"Could not find settings file for mod {mod.Name}", "",
                 TimeSpan.FromSeconds(5));
             return new JasmError.NotFound($"Could not find settings file for mod {mod.Name}");
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to read settings for mod {modName}", mod.Name);
+            _logger.LogError(e, "Failed to read settings for mod {modName}", mod.Name);
 
             _notificationManager.ShowNotification($"Failed to read settings for mod {mod.Name}",
                 $"An error occurred. Reason: {e.Message}",
@@ -153,8 +153,8 @@ public partial class ModSettingsService
                )
             {
                 change.ImagePath = null;
-                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ImagePathNotFound", "Image path not found"),
-                    Localizer.GetLocalizedStringOrDefault("/Notifications/WhenSavingModSettingsTheCurrentlySetImageCouldNotBeFound", "When saving mod settings the currently set image could not be found"),
+                _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/ImagePathNotFound", "Image path not found"),
+                    _localizer.GetLocalizedStringOrDefault("/Notifications/WhenSavingModSettingsTheCurrentlySetImageCouldNotBeFound", "When saving mod settings the currently set image could not be found"),
                     TimeSpan.FromSeconds(5));
             }
 
@@ -174,7 +174,7 @@ public partial class ModSettingsService
 
             await mod.Settings.SaveSettingsAsync(newModSettings).ConfigureAwait(false);
 
-            Logger.LogInformation("Updated modSettings for mod {ModName} ({ModPath})", mod.GetDisplayName(), mod.FullPath);
+            _logger.LogInformation("Updated modSettings for mod {ModName} ({ModPath})", mod.GetDisplayName(), mod.FullPath);
 
 
             // 重新读取以返回磁盘上的真实状态
@@ -211,7 +211,7 @@ public partial class ModSettingsService
 #else
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to set mod ini for mod {modId}", modId);
+            _logger.LogError(e, "Failed to set mod ini for mod {modId}", modId);
             return Result.Error(e);
         }
 #endif

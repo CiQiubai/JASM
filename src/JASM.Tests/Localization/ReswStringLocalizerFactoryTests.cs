@@ -106,12 +106,12 @@ public class ReswStringLocalizerFactoryTests : IDisposable
     [Fact]
     public void MissingCultureResource_FallsBackToDefaultLanguage()
     {
-        WriteResourceFile("en-us", "Resources.resw", ("OnlyEnglish", "English"));
+        WriteResourceFile("zh-cn", "Resources.resw", ("OnlyDefault", "默认"));
         WriteResourceFile("ru-ru", "Resources.resw", ("Other", "Другое"));
 
         var localizer = CreateLocalizer();
 
-        WithUiCulture("ru-ru", () => Assert.Equal("English", localizer["OnlyEnglish"].Value));
+        WithUiCulture("ru-ru", () => Assert.Equal("默认", localizer["OnlyDefault"].Value));
     }
 
     [Fact]
@@ -190,14 +190,14 @@ public class ReswStringLocalizerFactoryTests : IDisposable
     [Fact]
     public void GetItems_DoesNotFallBackToTheDefaultLanguage()
     {
-        WriteResourceFile("en-us", "Resources.resw", ("OnlyEnglish", "English"));
+        WriteResourceFile("zh-cn", "Resources.resw", ("OnlyDefault", "默认"));
         WriteResourceFile("ru-ru", "Resources.resw", ("Other", "Другое"));
 
         var factory = CreateFactory();
 
         WithUiCulture("ru-ru", () =>
         {
-            Assert.Empty(factory.GetItems("OnlyEnglish"));
+            Assert.Empty(factory.GetItems("OnlyDefault"));
             Assert.Single(factory.GetItems("Other"));
         });
     }

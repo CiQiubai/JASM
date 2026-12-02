@@ -13,15 +13,10 @@ namespace GIMI_ModManager.WinUI.Services;
 /// <summary>
 /// 模组随机化服务：弹出选择对话框，按分类为每个模组文件夹随机启用一个模组。
 /// </summary>
-public partial class ModRandomizationService
+public class ModRandomizationService
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ModRandomizationService> Logger { get; set; }
-
+    private readonly ILanguageLocalizer _localizer;
+    private readonly ILogger<ModRandomizationService> _logger;
     private readonly IGameService _gameService;
     private readonly ISkinManagerService _skinManagerService;
     private readonly IWindowManagerService _windowManagerService;
@@ -37,13 +32,17 @@ public partial class ModRandomizationService
     /// <param name="characterSkinService">提供按皮肤分组模组能力的服务。</param>
     /// <param name="elevatorService">提权辅助进程服务，用于刷新模组。</param>
     /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="localizer">语言本地化器。</param>
+    /// <param name="logger">日志记录器。</param>
     public ModRandomizationService(
         IGameService gameService,
         ISkinManagerService skinManagerService,
         IWindowManagerService windowManagerService,
         CharacterSkinService characterSkinService,
         ElevatorService elevatorService,
-        NotificationManager notificationManager)
+        NotificationManager notificationManager,
+        ILanguageLocalizer localizer,
+        ILogger<ModRandomizationService> logger)
     {
         _gameService = gameService;
         _skinManagerService = skinManagerService;
@@ -51,6 +50,8 @@ public partial class ModRandomizationService
         _characterSkinService = characterSkinService;
         _elevatorService = elevatorService;
         _notificationManager = notificationManager;
+        _localizer = localizer;
+        _logger = logger;
     }
 
     /// <summary>显示随机化对话框，并在用户确认后对选中分类的模组执行随机启用。</summary>
@@ -58,9 +59,9 @@ public partial class ModRandomizationService
     {
         var dialog = new ContentDialog
         {
-            Title = Localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeMods", "Randomize Mods"),
-            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Randomize", "Randomize"),
-            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
+            Title = _localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeMods", "Randomize Mods"),
+            PrimaryButtonText = _localizer.GetLocalizedStringOrDefault("/Dialogs/Randomize", "Randomize"),
+            CloseButtonText = _localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -69,13 +70,13 @@ public partial class ModRandomizationService
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/SelectCategoriesToRandomizeText",
+            Text = _localizer.GetLocalizedStringOrDefault("/Dialogs/SelectCategoriesToRandomizeText",
                 "Select the categories you want to randomize mods for:")
         });
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeModsNoteText",
+            Text = _localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeModsNoteText",
                 "Note: This will only randomize mod folders that are meant to only have one mod active. So 'Others __' folders will not be randomized. While only one mod wil be enabled per in game character skin"),
             TextWrapping = TextWrapping.WrapWholeWords,
             Margin = new Thickness(0, 0, 0, 10)
@@ -94,13 +95,13 @@ public partial class ModRandomizationService
         stackPanel.Children.Add(new CheckBox
         {
             Margin = new Thickness(0, 10, 0, 0),
-            Content = Localizer.GetLocalizedStringOrDefault("/Dialogs/AllowNoModsAsAResultThisMeansItIsPossibleForNoModsToBeEnable", "Allow no mods as a result. This means it is possible for no mods to be enabled for a mod folder"),
+            Content = _localizer.GetLocalizedStringOrDefault("/Dialogs/AllowNoModsAsAResultThisMeansItIsPossibleForNoModsToBeEnable", "Allow no mods as a result. This means it is possible for no mods to be enabled for a mod folder"),
             IsChecked = false
         });
 
         stackPanel.Children.Add(new TextBlock
         {
-            Text = Localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeModsPresetSuggestionText",
+            Text = _localizer.GetLocalizedStringOrDefault("/Dialogs/RandomizeModsPresetSuggestionText",
                 "I suggest creating a preset (or a backup) of your mods before randomizing if you have a lot of enabled mods"),
             TextWrapping = TextWrapping.WrapWholeWords,
             Margin = new Thickness(0, 10, 0, 0)
@@ -129,7 +130,7 @@ public partial class ModRandomizationService
 
         if (selectedCategories.Count == 0)
         {
-            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesSelected", "No categories selected"), Localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesWereSelectedToRandomize", "No categories were selected to randomize."),
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesSelected", "No categories selected"), _localizer.GetLocalizedStringOrDefault("/Notifications/NoCategoriesWereSelectedToRandomize", "No categories were selected to randomize."),
                 TimeSpan.FromSeconds(5));
             return;
         }
@@ -198,8 +199,8 @@ public partial class ModRandomizationService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to randomize mods");
-            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FailedToRandomizeMods", "Failed to randomize mods"), e.Message, TimeSpan.FromSeconds(5));
+            _logger.LogError(e, "Failed to randomize mods");
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/FailedToRandomizeMods", "Failed to randomize mods"), e.Message, TimeSpan.FromSeconds(5));
             return;
         }
 
@@ -209,7 +210,7 @@ public partial class ModRandomizationService
             await Task.Run(() => _elevatorService.RefreshGenshinMods());
         }
 
-        _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ModsRandomized", "Mods randomized"),
+        _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/ModsRandomized", "Mods randomized"),
             "Mods have been randomized for the categories: " +
             string.Join(", ", selectedCategories.Select(c => c.DisplayNamePlural)),
             TimeSpan.FromSeconds(5));

@@ -14,12 +14,9 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 角色皮肤服务：判断模组属于哪个游戏内皮肤，并按皮肤对模组分组。
 /// </summary>
-public partial class CharacterSkinService
+public class CharacterSkinService
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<CharacterSkinService> Logger { get; set; }
-
+    private readonly ILogger<CharacterSkinService> _logger;
     private readonly ModCrawlerService _modCrawlerService;
     private readonly ISkinManagerService _skinManagerService;
     private readonly IGameService _gameService;
@@ -28,12 +25,14 @@ public partial class CharacterSkinService
     /// <param name="modCrawlerService">用于扫描模组目录并识别皮肤的服务。</param>
     /// <param name="skinManagerService">模组管理服务。</param>
     /// <param name="gameService">游戏信息服务。</param>
+    /// <param name="logger">日志记录器。</param>
     public CharacterSkinService(ModCrawlerService modCrawlerService, ISkinManagerService skinManagerService,
-        IGameService gameService)
+        IGameService gameService, ILogger<CharacterSkinService> logger)
     {
         _modCrawlerService = modCrawlerService;
         _skinManagerService = skinManagerService;
         _gameService = gameService;
+        _logger = logger;
     }
 
     /// <summary>筛选出属于指定皮肤（或无法识别但需保留）的模组。</summary>
@@ -55,7 +54,7 @@ public partial class CharacterSkinService
 
             if (modSettings is null)
             {
-                Logger.LogWarning("Could not read settings for mod {mod}", mod.Name);
+                _logger.LogWarning("Could not read settings for mod {mod}", mod.Name);
                 Debugger.Break();
 
                 if (ignoreUndetectableMods)
@@ -187,7 +186,7 @@ public partial class CharacterSkinService
 
         if (modSettings is null)
         {
-            Logger.LogWarning("Could not read settings for mod {mod}", mod.Name);
+            _logger.LogWarning("Could not read settings for mod {mod}", mod.Name);
             Debugger.Break();
         }
 

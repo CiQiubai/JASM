@@ -17,15 +17,10 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 模组更新检查器：后台线程定时或手动向 GameBanana 查询模组更新，并生成模组通知。
 /// </summary>
-public sealed partial class ModUpdateAvailableChecker
+public sealed class ModUpdateAvailableChecker
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ModUpdateAvailableChecker> Logger { get; set; }
-
+    private readonly ILanguageLocalizer _localizer;
+    private readonly ILogger<ModUpdateAvailableChecker> _logger;
     private readonly ISkinManagerService _skinManagerService;
     private readonly GameBananaService _gameBananaService;
     private readonly NotificationManager _notificationManager;
@@ -68,15 +63,25 @@ public sealed partial class ModUpdateAvailableChecker
     }
 
     /// <summary>创建模组更新检查器。</summary>
+    /// <param name="skinManagerService">模组管理服务。</param>
+    /// <param name="modNotificationManager">模组通知管理器。</param>
+    /// <param name="gameBananaService">GameBanana 服务。</param>
+    /// <param name="localSettingsService">本地设置服务。</param>
+    /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="localizer">语言本地化器。</param>
+    /// <param name="logger">日志记录器。</param>
     public ModUpdateAvailableChecker(ISkinManagerService skinManagerService,
         ModNotificationManager modNotificationManager, GameBananaService gameBananaService,
-        ILocalSettingsService localSettingsService, NotificationManager notificationManager)
+        ILocalSettingsService localSettingsService, NotificationManager notificationManager,
+        ILanguageLocalizer localizer, ILogger<ModUpdateAvailableChecker> logger)
     {
         _skinManagerService = skinManagerService;
         _modNotificationManager = modNotificationManager;
         _gameBananaService = gameBananaService;
         _localSettingsService = localSettingsService;
         _notificationManager = notificationManager;
+        _localizer = localizer;
+        _logger = logger;
     }
 
     /// <summary>启动后台检查线程与定时生产者线程。</summary>
@@ -113,7 +118,7 @@ public sealed partial class ModUpdateAvailableChecker
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "An error occurred while executing {FuncName}", methodName);
+            _logger.LogError(e, "An error occurred while executing {FuncName}", methodName);
             _notificationManager.ShowNotification(
                 $"An error occurred in the mod update background checker",
                 $"A fatal error occured in the background checker ({methodName} : {e.HResult}). This means that JASM can no longer check for mod updates in the background or manually. Error: {e}",
@@ -154,7 +159,7 @@ public sealed partial class ModUpdateAvailableChecker
                         .FirstOrDefault(x => x.Id == modId);
                     if (mod is null)
                     {
-                        Logger.LogWarning("Failed to find mod with id {ModId}", modId);
+                        _logger.LogWarning("Failed to find mod with id {ModId}", modId);
                         continue;
                     }
 
@@ -191,11 +196,11 @@ public sealed partial class ModUpdateAvailableChecker
             }
             catch (Exception e)
             {
-                Logger.LogError(e,
+                _logger.LogError(e,
                     "An error occurred while checking for mod updates. Stopping background mod update checker...");
                 _notificationManager.ShowNotification(
-                    Localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurredWhileCheckingForModUpdates", "An error occurred while checking for mod updates."),
-                    Localizer.GetLocalizedStringOrDefault("/Notifications/StoppingBackgroundModUpdateChecker", "Stopping background mod update checker..."),
+                    _localizer.GetLocalizedStringOrDefault("/Notifications/AnErrorOccurredWhileCheckingForModUpdates", "An error occurred while checking for mod updates."),
+                    _localizer.GetLocalizedStringOrDefault("/Notifications/StoppingBackgroundModUpdateChecker", "Stopping background mod update checker..."),
                     TimeSpan.FromSeconds(20));
                 Status = RunningState.Error;
                 NextRunAt = null;
@@ -204,7 +209,7 @@ public sealed partial class ModUpdateAvailableChecker
             }
         }
 
-        Logger.LogDebug("ModUpdateAvailableChecker stopped");
+        _logger.LogDebug("ModUpdateAvailableChecker stopped");
     }
 
     /// <summary>阻塞等待下一个检查请求，并将状态切换为运行中。</summary>
@@ -245,12 +250,12 @@ public sealed partial class ModUpdateAvailableChecker
         {
             // 定时检查时不提示“无模组可检查”，避免打扰用户
             if (!modCheckOperation.ModCheckRequest.ScheduledCheck)
-                _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/NoModsToCheckForUpdates", "No mods to check for updates"),
+                _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/NoModsToCheckForUpdates", "No mods to check for updates"),
                     $"None of the mods were valid, therefore no check has been performed", TimeSpan.FromSeconds(4));
             return;
         }
 
-        Logger.LogInformation("Checking for mod updates...");
+        _logger.LogInformation("Checking for mod updates...");
         OnUpdateCheckerEvent?.Invoke(this, new UpdateCheckerEvent(Status));
 
         var stopWatch = Stopwatch.StartNew();
@@ -258,20 +263,20 @@ public sealed partial class ModUpdateAvailableChecker
             .ConfigureAwait(false);
         stopWatch.Stop();
 
-        Logger.LogDebug("Finished checking for mod updates in {Elapsed}", stopWatch.Elapsed);
+        _logger.LogDebug("Finished checking for mod updates in {Elapsed}", stopWatch.Elapsed);
 
         if (modCheckOperation.ModCheckRequest.IsCharacterCheck &&
             modCheckOperation.ModCheckRequest.Characters.Length == 1)
         {
-            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"),
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"),
                 $"Finished checking {modCheckOperation.ModsToCheck.Count} mods for updates for" +
                 $" {modCheckOperation.ModCheckRequest.Characters.First().DisplayName}",
                 TimeSpan.FromSeconds(4));
         }
         else if (anyModsChecked)
         {
-            _notificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"),
-                Localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"), TimeSpan.FromSeconds(4));
+            _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"),
+                _localizer.GetLocalizedStringOrDefault("/Notifications/FinishedCheckingForModUpdates", "Finished checking for mod updates"), TimeSpan.FromSeconds(4));
         }
     }
 
@@ -285,13 +290,13 @@ public sealed partial class ModUpdateAvailableChecker
 
         if (skinModSettings is null)
         {
-            Logger.LogWarning("Failed to read mod settings for {ModName}", skinEntry.Mod.FullPath);
+            _logger.LogWarning("Failed to read mod settings for {ModName}", skinEntry.Mod.FullPath);
             return false;
         }
 
         if (skinModSettings.ModUrl is null)
         {
-            Logger.LogTrace("Mod {ModName} has no mod url set", skinEntry.Mod.FullPath);
+            _logger.LogTrace("Mod {ModName} has no mod url set", skinEntry.Mod.FullPath);
             return false;
         }
 
@@ -299,7 +304,7 @@ public sealed partial class ModUpdateAvailableChecker
         if (skinModSettings.LastChecked is not null && !ignoreLastCheckedTime &&
             skinModSettings.LastChecked > DateTime.Now.Subtract(_minWaitTimePerMod))
         {
-            Logger.LogTrace("Skipping update check for {ModName}, last update check was {lastUpdate}",
+            _logger.LogTrace("Skipping update check for {ModName}, last update check was {lastUpdate}",
                 skinEntry.Mod.FullPath, skinModSettings.LastChecked);
             return false;
         }
@@ -327,7 +332,7 @@ public sealed partial class ModUpdateAvailableChecker
 
         if (runningTasks.Count == 0)
         {
-            Logger.LogDebug("No mods to check for updates");
+            _logger.LogDebug("No mods to check for updates");
             return false;
         }
 
@@ -344,17 +349,17 @@ public sealed partial class ModUpdateAvailableChecker
                 if (result.AnyNewMods)
                 {
                     await AddModNotifications(characterSkinEntry, result).ConfigureAwait(false);
-                    Logger.LogInformation("New or updated mods are available for {ModName}", characterSkinEntry.Mod.Name);
+                    _logger.LogInformation("New or updated mods are available for {ModName}", characterSkinEntry.Mod.Name);
                 }
             }
             // 单个模组失败不影响其他模组的检查
             catch (InvalidGameBananaUrlException e)
             {
-                Logger.LogDebug(e, "Invalid GameBanana url for {ModName}", characterSkinEntry.Mod.FullPath);
+                _logger.LogDebug(e, "Invalid GameBanana url for {ModName}", characterSkinEntry.Mod.FullPath);
             }
             catch (Exception e)
             {
-                Logger.LogError(e, "An error occurred while checking for mod update for {ModName}",
+                _logger.LogError(e, "An error occurred while checking for mod update for {ModName}",
                     characterSkinEntry.Mod.FullPath);
             }
 
@@ -415,7 +420,7 @@ public sealed partial class ModUpdateAvailableChecker
             ModId = characterSkinEntry.Mod.Id,
             ModCustomName = modSettings.CustomName ?? characterSkinEntry.Mod.Name,
             ModFolderName = characterSkinEntry.Mod.Name,
-            Message = Localizer.GetFormattedStringOrDefault("/Notifications/NewOrUpdatedModsAvailable",
+            Message = _localizer.GetFormattedStringOrDefault("/Notifications/NewOrUpdatedModsAvailable",
                 "New or updated mods are available for {0}", characterSkinEntry.Mod.GetNameWithoutDisabledPrefix()),
             ModsRetrievedResult = result
         };
@@ -456,7 +461,7 @@ public sealed partial class ModUpdateAvailableChecker
         settings.Enabled = false;
         await _localSettingsService.SaveSettingAsync(BackGroundModCheckerSettings.Key, settings).ConfigureAwait(false);
 
-        Logger.LogInformation("Disabled background mod update checker");
+        _logger.LogInformation("Disabled background mod update checker");
         ResetProducer();
         Status = RunningState.Stopped;
         NextRunAt = null;
@@ -472,7 +477,7 @@ public sealed partial class ModUpdateAvailableChecker
         settings.Enabled = true;
         await _localSettingsService.SaveSettingAsync(BackGroundModCheckerSettings.Key, settings).ConfigureAwait(false);
 
-        Logger.LogInformation("Enabled background mod update checker");
+        _logger.LogInformation("Enabled background mod update checker");
         ResetProducer();
     }
 
@@ -522,7 +527,7 @@ public sealed partial class ModUpdateAvailableChecker
             }
         }
 
-        Logger.LogDebug("AutoCheckerProducer stopped");
+        _logger.LogDebug("AutoCheckerProducer stopped");
     }
 
     /// <summary>重启定时生产者的等待计时（取消旧的延时）。</summary>

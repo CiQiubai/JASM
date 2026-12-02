@@ -18,22 +18,10 @@ namespace GIMI_ModManager.WinUI.Services;
 /// </summary>
 public partial class ElevatorService : ObservableRecipient
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ElevatorService> Logger { get; set; }
-
-    /// <summary>应用路径提供者，用于定位 Elevator.exe。</summary>
-    [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
-
-    /// <summary>UI 线程调度接缝，用于把进程状态变化回到 UI 线程。</summary>
-    [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
-
-    /// <summary>窗口管理服务，用于订阅主窗口关闭事件并把窗口置于前台。</summary>
-    [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
-
+    private readonly ILogger<ElevatorService> _logger;
+    private readonly IAppPathProvider _pathProvider;
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly IWindowManagerService _windowManagerService;
     private readonly ISkinManagerService _skinManagerService;
     /// <summary>与 Elevator.exe 通信的命名管道名称。</summary>
     public const string ElevatorPipeName = "MyPipess";
@@ -59,9 +47,18 @@ public partial class ElevatorService : ObservableRecipient
 
     /// <summary>创建提权辅助进程服务。</summary>
     /// <param name="skinManagerService">用于定位 3dmigoto 根目录的皮肤管理服务。</param>
-    public ElevatorService(ISkinManagerService skinManagerService)
+    /// <param name="logger">日志记录器。</param>
+    /// <param name="pathProvider">应用路径提供者。</param>
+    /// <param name="uiDispatcher">UI 线程调度接缝。</param>
+    /// <param name="windowManagerService">窗口管理服务。</param>
+    public ElevatorService(ISkinManagerService skinManagerService, ILogger<ElevatorService> logger,
+        IAppPathProvider pathProvider, IUiDispatcher uiDispatcher, IWindowManagerService windowManagerService)
     {
         _skinManagerService = skinManagerService;
+        _logger = logger;
+        _pathProvider = pathProvider;
+        _uiDispatcher = uiDispatcher;
+        _windowManagerService = windowManagerService;
     }
 
     /// <summary>初始化服务：检查 Elevator.exe 是否存在，并据此设置能否启动。</summary>
@@ -69,20 +66,20 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_isInitialized)
             throw new InvalidOperationException("ElevatorService is already initialized");
-        Logger.LogDebug("Initializing ElevatorService");
-        var elevatorPath = Path.Combine(PathProvider.RootDirectory, ElevatorProcessName);
+        _logger.LogDebug("Initializing ElevatorService");
+        var elevatorPath = Path.Combine(_pathProvider.RootDirectory, ElevatorProcessName);
         if (Path.Exists(elevatorPath))
         {
-            Logger.LogDebug(ElevatorProcessName + " found at: " + elevatorPath);
-            UiDispatcher.TryEnqueue(() => CanStartElevator = true);
+            _logger.LogDebug(ElevatorProcessName + " found at: " + elevatorPath);
+            _uiDispatcher.TryEnqueue(() => CanStartElevator = true);
             _isInitialized = true;
             return;
         }
 
-        Logger.LogWarning("Elevator.exe not found");
+        _logger.LogWarning("Elevator.exe not found");
         ErrorMessage = "Elevator.exe not found";
         ElevatorStatus = ElevatorStatus.InitializingFailed;
-        UiDispatcher.TryEnqueue(() => CanStartElevator = false);
+        _uiDispatcher.TryEnqueue(() => CanStartElevator = false);
     }
 
     /// <summary>以管理员权限启动 Elevator.exe；已在运行时直接返回 <see langword="false"/>。</summary>
@@ -91,7 +88,7 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_elevatorProcess is { HasExited: false })
         {
-            Logger.LogInformation("Elevator.exe is already running");
+            _logger.LogInformation("Elevator.exe is already running");
             return false;
         }
 
@@ -110,32 +107,32 @@ public partial class ElevatorService : ObservableRecipient
 
         if (_elevatorProcess == null || _elevatorProcess.HasExited)
         {
-            UiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.InitializingFailed);
+            _uiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.InitializingFailed);
             ErrorMessage = "Failed to start Elevator.exe";
-            Logger.LogError("Failed to start Elevator.exe");
+            _logger.LogError("Failed to start Elevator.exe");
             return false;
         }
 
-        UiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.Running);
+        _uiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.Running);
         ;
 
         _elevatorProcess.Exited += (sender, args) =>
         {
-            UiDispatcher.TryEnqueue(() =>
+            _uiDispatcher.TryEnqueue(() =>
             {
                 ElevatorStatus = ElevatorStatus.NotRunning;
                 CanStartElevator = true;
             });
-            Logger.LogInformation("Elevator.exe exited with exit code: {ExitCode}", _elevatorProcess.ExitCode);
+            _logger.LogInformation("Elevator.exe exited with exit code: {ExitCode}", _elevatorProcess.ExitCode);
         };
 
-        UiDispatcher.TryEnqueue(() => CanStartElevator = false);
+        _uiDispatcher.TryEnqueue(() => CanStartElevator = false);
 
         if (_exitHandlerRegistered)
             return true;
 
 
-        WindowManagerService.MainWindow.Closed += MainWindowExitHandler;
+        _windowManagerService.MainWindow.Closed += MainWindowExitHandler;
         _exitHandlerRegistered = true;
         return true;
     }
@@ -146,9 +143,9 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_elevatorProcess is { HasExited: false })
         {
-            Logger.LogInformation("Killing Elevator.exe");
+            _logger.LogInformation("Killing Elevator.exe");
             _elevatorProcess.Kill();
-            Logger.LogDebug("Elevator.exe killed");
+            _logger.LogDebug("Elevator.exe killed");
         }
     }
 
@@ -158,7 +155,7 @@ public partial class ElevatorService : ObservableRecipient
     {
         if (_elevatorProcess is null || _elevatorProcess.HasExited)
         {
-            Logger.LogDebug("Elevator.exe is not running");
+            _logger.LogDebug("Elevator.exe is not running");
             return Task.CompletedTask;
         }
 
@@ -245,21 +242,21 @@ public partial class ElevatorService : ObservableRecipient
             await using var pipeClient = new NamedPipeClientStream(".", ElevatorPipeName, PipeDirection.Out);
             await pipeClient.ConnectAsync(TimeSpan.FromSeconds(5), default);
             await using var writer = new StreamWriter(pipeClient);
-            Logger.LogDebug("Sending command: {Command}", nameof(InternalRefreshGenshinMods));
+            _logger.LogDebug("Sending command: {Command}", nameof(InternalRefreshGenshinMods));
             await writer.WriteLineAsync("0");
             await writer.FlushAsync();
-            Logger.LogDebug("Done");
-            await UiDispatcher.EnqueueAsync(async () =>
+            _logger.LogDebug("Done");
+            await _uiDispatcher.EnqueueAsync(async () =>
             {
                 await Task.Delay(500);
-                WindowManagerService.MainWindow.SetForegroundWindow();
-                WindowManagerService.MainWindow.Activate();
+                _windowManagerService.MainWindow.SetForegroundWindow();
+                _windowManagerService.MainWindow.Activate();
             });
         }
         // 连接管道超时（例如 Elevator.exe 尚未就绪）时仅记录日志
         catch (TimeoutException e)
         {
-            Logger.LogError(e, "Failed to Refresh Genshin Mods");
+            _logger.LogError(e, "Failed to Refresh Genshin Mods");
         }
     }
 

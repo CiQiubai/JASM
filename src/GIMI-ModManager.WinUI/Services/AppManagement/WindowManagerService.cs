@@ -12,15 +12,10 @@ namespace GIMI_ModManager.WinUI.Services.AppManagement;
 /// <summary>
 /// 窗口管理服务：跟踪应用创建的所有窗口，统一提供显示、缩放、关闭与对话框展示能力。
 /// </summary>
-public partial class WindowManagerService : IWindowManagerService
+public class WindowManagerService : IWindowManagerService
 {
-    [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
-
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<WindowManagerService> Logger { get; set; }
-
+    private readonly ILanguageLocalizer _localizer;
+    private readonly ILogger<WindowManagerService> _logger;
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly List<Tuple<WindowEx, object>> _windows = new();
     // 记录当前已打开对话框的窗口，用于阻止同一窗口重复弹出对话框
@@ -61,10 +56,15 @@ public partial class WindowManagerService : IWindowManagerService
     /// <summary>创建窗口管理服务。</summary>
     /// <param name="themeSelectorService">用于为新对话框应用当前主题的服务。</param>
     /// <param name="mainWindow">由组合根创建并注册的应用主窗口。</param>
-    public WindowManagerService(IThemeSelectorService themeSelectorService, MainWindow mainWindow)
+    /// <param name="localizer">语言本地化器。</param>
+    /// <param name="logger">日志记录器。</param>
+    public WindowManagerService(IThemeSelectorService themeSelectorService, MainWindow mainWindow,
+        ILanguageLocalizer localizer, ILogger<WindowManagerService> logger)
     {
         _themeSelectorService = themeSelectorService;
         MainWindow = mainWindow;
+        _localizer = localizer;
+        _logger = logger;
     }
 
     /// <summary>显示已托管的窗口。</summary>
@@ -101,7 +101,7 @@ public partial class WindowManagerService : IWindowManagerService
         var display = WindowsDisplayAPI.Display.GetDisplays().FirstOrDefault(d => d.IsGDIPrimary)?.CurrentSetting;
         if (display is null)
         {
-            Logger.LogError("Could not get display information.");
+            _logger.LogError("Could not get display information.");
             return;
         }
 
@@ -121,7 +121,7 @@ public partial class WindowManagerService : IWindowManagerService
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Could not close window.");
+            _logger.LogError(e, "Could not close window.");
         }
     }
 
@@ -217,7 +217,7 @@ public partial class WindowManagerService : IWindowManagerService
                 ["ContentDialogMaxWidth"] = 8000,
                 ["ContentDialogMaxHeight"] = 4000
             },
-            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Close", "Close")
+            CloseButtonText = _localizer.GetLocalizedStringOrDefault("/Dialogs/Close", "Close")
         };
 
         // 对话框尺寸变化时，按窗口尺寸减去边距重新计算内容的最小/最大尺寸
@@ -273,7 +273,7 @@ public partial class WindowManagerService : IWindowManagerService
                 }
                 catch (Exception e)
                 {
-                    Logger.LogError(e, "Could not close window.");
+                    _logger.LogError(e, "Could not close window.");
                 }
         }
 

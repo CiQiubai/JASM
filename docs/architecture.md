@@ -242,7 +242,7 @@ App(string[] args)
 | `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录，返回 `TempDirectoryScope`（`Dispose` 时递归删除） | `App.GetUniqueTmpFolder()` |
 | `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
 
-注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial` 属性（如 `Localizer` 注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）。无法注入的两处——`MainWindow`（在 `App` 构造函数内创建，早于 DI 容器构建）与 `Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
+注入方式按类型分两种：`Services/` 与 `Core` 下的类型一律加构造参数（`LifeCycleService`、`AutoUpdaterService`、`ModDragAndDropService`、`Localizer`、`ElevatorService`、`ModInstallation` 等，如 `Localizer` 构造注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）；只有 `Views/` 下由 XAML 激活的 `Page` / `Window` 与由 XAML 直接实例化的 ViewModel 使用 `[Inject] partial` 惰性属性。无法注入的两处——`MainWindow`（在 `App` 构造函数内创建，早于 DI 容器构建）与 `Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
 
 临时目录的生命周期可选：`CreateTempDirectory()` 返回 `Core/Contracts/Services/TempDirectoryScope`（包装 `DirectoryInfo` 并隐式转换，转发 `FullName` / `Name` / `Parent` / `Exists`），调用方按需 `using var scratch = pathProvider.CreateTempDirectory();`，`Dispose` 时递归删除。删除是尽力而为的（文件仍被占用时静默跳过，关闭时由 `LifeCycleService` 整体清理兜底），所以安装流程把目录交给异步安装监视器的地方不要提前释放。该类型放在 `Contracts` 而非 `Services`，以满足 §3.1 的 R1 分层约束。
 
@@ -282,10 +282,10 @@ App(string[] args)
 
 **本地化链路**：`ReswStringLocalizerFactory`（Core）扫描 `Strings/<culture>/*.resw`（同时接受 `.resx`），通过 `IStringLocalizer` 暴露；`Localizer` 维护 `CurrentLanguage` / `AvailableLanguages`，并在切换语言时设置 `CultureInfo.CurrentUICulture` 后触发 `LanguageChanged`；`UidLocalizer` 订阅 `Uids.Uid` 附加属性，把键值写入目标依赖属性，并在语言变更时重放全部弱引用控件。资源以 `Content` 松散复制，因此部署后新增 `Strings/<culture>/` 目录即可增加语言，无需重新编译。
 
-**当前只维护 `en-us` 与 `zh-cn` 两种语言，默认回退中文**：
+**当前只维护 `en-us` 与 `zh-cn` 两种语言，默认语言为中文**：
 
-- 解析顺序为 `当前 UI 语言 → zh-cn → en-us`（`ReswStringLocalizerFactory.PreferredFallbackLanguageCode`）；`Localizer.SetLanguage` 遇到不可用的语言时优先回退 `zh-cn`，其次才是 `ResourceCatalog.DefaultLanguage`。
-- 因此新增 UI 字符串时**必须同时**提供 `Strings/en-us/*.resw` 与 `Strings/zh-cn/*.resw` 两条记录，否则会静默落到英文默认值。
+- `ReswStringLocalizerFactory.DefaultLanguageCode` 为 `zh-cn`，解析顺序为 `当前 UI 语言 → zh-cn`；`Localizer.SetLanguage` 遇到不可用的语言时直接回退 `ResourceCatalog.DefaultLanguage`（即 `zh-cn`）。
+- 因此新增 UI 字符串时**必须同时**提供 `Strings/en-us/*.resw` 与 `Strings/zh-cn/*.resw` 两条记录，否则会静默落到硬编码的英文兜底值。
 
 **键约定**：`Resources.resw` 中的键按原名使用，其他文件统一加 `/<FileName>/` 前缀（如 `Strings/zh-cn/Errors.resw` 的 `UnhandledExceptionNotificationTitle` → `/Errors/UnhandledExceptionNotificationTitle`）。XAML 侧的一个元素只允许挂**一个** `l:Uids.Uid`（重复会触发 `WMC9997`），该元素上多个可本地化属性用资源键后缀区分：`Uid` 为 `/Stem/Slug` 时，`Text` 取 `Slug.Text`、`Content` 取 `Slug.Content`、`Header` 取 `Slug.Header`（后缀解析见 `ReswStringLocalizerFactory.CreateItem`）。
 
@@ -299,7 +299,7 @@ App(string[] args)
 
 带插值的文案不能直接写成 `$"...{x}..."`，否则语序不同的语言无法翻译；改用 `{0}` 占位符模板 + `GetFormattedStringOrDefault`（`LanguageLocalizerExtensions`，内部走 `string.Format`）。
 
-C# 侧通过 `[Inject] public partial ILanguageLocalizer Localizer { get; set; }` 获取本地化器（泛型基类等无法使用源生成器的类型改用 `InjectServiceLocator.Get<ILanguageLocalizer>()`）。`CSharpUidCoverageTests` 会校验代码中出现的每个 Uid 在 `en-us` 与 `zh-cn` 下都存在资源。
+C# 侧通过构造函数注入的 `ILanguageLocalizer` 获取本地化器（`Views/` 下由 XAML 激活的类型用 `[Inject] public partial ILanguageLocalizer Localizer { get; set; }`；`BaseProcessManager<TProcessOptions>` 这类泛型基类由派生类把本地化器等依赖传给基类构造函数）。`CSharpUidCoverageTests` 会校验代码中出现的每个 Uid 在 `en-us` 与 `zh-cn` 下都存在资源。
 
 
 ### 3.3 `[Inject]` 源生成器与 `InjectServiceLocator`
@@ -325,8 +325,9 @@ public partial ILogger<X> Logger
 
 **`[规则]`**
 
-- `[Inject]` 用于**必须能无参构造**的类型：`Views/` 下的 `Page` / `Window`（XAML 激活）与由 XAML 直接实例化的 ViewModel。
-- 其余类型优先**构造函数注入**；但本仓库历史上 `[Inject]` 也被大量用作惰性解析的通用写法（`Services/` 下 21 个文件），新增代码在两者皆可时请优先构造函数注入，并保持同类内风格一致。
+- `[Inject]` 只用于**必须能无参构造**的类型：`Views/` 下的 `Page` / `Window`（XAML 激活）与由 XAML 直接实例化的 ViewModel。
+- `Services/`、`ViewModels/`（非 XAML 实例化）与 `Core` 下的类型一律使用**构造函数注入**，不得再用 `[Inject]` 或 `InjectServiceLocator` 惰性解析；泛型基类（如 `BaseProcessManager<TProcessOptions>`）由派生类把依赖透传给基类构造函数。
+- 构造注入的依赖保存为 `private readonly` 字段，命名为 `_camelCase`（如 `_logger`、`_localizer`、`_uiDispatcher`），不暴露为公开属性。
 - `Models/` 下的展示模型同样禁止 `[Inject]`（`ModModel` 的 `[Inject] NotificationManager` 已在 Stage 1 移除，连同其唯一的消费者 `WithToggleModDelegate` / `ToggleModCommand` 死代码）。
 - 不得通过 `InjectServiceLocator.Services` 在业务代码里手动取服务。
 

@@ -10,14 +10,12 @@ namespace GIMI_ModManager.WinUI.Services.Notifications;
 /// <summary>
 /// 模组通知管理器：维护常驻（持久化到 ModNotifications.json）与仅内存两类模组通知。
 /// </summary>
-public partial class ModNotificationManager(
+public class ModNotificationManager(
     ILocalSettingsService localSettingsService,
-    ISkinManagerService skinManagerService)
+    ISkinManagerService skinManagerService,
+    ILogger<ModNotificationManager> logger)
 {
-    /// <summary>日志记录器。</summary>
-    [Inject]
-    public partial ILogger<ModNotificationManager> Logger { get; set; }
-
+    private readonly ILogger<ModNotificationManager> _logger = logger;
     private readonly List<ModNotification> _inMemoryModNotifications = new();
     private readonly List<ModNotification> _modNotifications = new();
 
@@ -66,7 +64,7 @@ public partial class ModNotificationManager(
         if (modNotificationRoot is null)
         {
             // 备份损坏的文件，避免用户数据直接丢失
-            Logger.LogWarning("Mod notifications file is in an invalid format. Creating a new one");
+            _logger.LogWarning("Mod notifications file is in an invalid format. Creating a new one");
             _modNotificationsFile.CopyTo(_modNotificationsFile.FullName + ".invalid", true);
             modNotificationRoot = new ModNotificationsRoot("1.0");
             var fileStream = _modNotificationsFile.Create();
@@ -94,7 +92,7 @@ public partial class ModNotificationManager(
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Error while reading mod notifications file. Checking Legacy format");
+            _logger.LogError(e, "Error while reading mod notifications file. Checking Legacy format");
         }
 
 
@@ -108,7 +106,7 @@ public partial class ModNotificationManager(
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Error while reading mod notifications file in legacy format");
+            _logger.LogError(e, "Error while reading mod notifications file in legacy format");
             // 已忽略
             // 文件不是旧格式也无所谓
         }
@@ -124,7 +122,7 @@ public partial class ModNotificationManager(
             }
             catch (Exception e)
             {
-                Logger.LogError(e, "Error while converting legacy mod notifications to new format");
+                _logger.LogError(e, "Error while converting legacy mod notifications to new format");
             }
         }
 
@@ -312,7 +310,7 @@ public partial class ModNotificationManager(
     /// </summary>
     public async Task CleanupAsync()
     {
-        Logger.LogDebug("Cleaning up mod notifications");
+        _logger.LogDebug("Cleaning up mod notifications");
         var persistentNotifications =
             new List<ModNotification>(await GetNotificationsAsync(NotificationType.Persistent));
         var allMods = skinManagerService.CharacterModLists.SelectMany(x => x.Mods);
@@ -327,7 +325,7 @@ public partial class ModNotificationManager(
         }
 
         if (persistentNotifications.Any())
-            Logger.LogInformation("Removing {Count} mod notifications that are not in the mod manager anymore",
+            _logger.LogInformation("Removing {Count} mod notifications that are not in the mod manager anymore",
                 persistentNotifications.Count);
 
         foreach (var notification in persistentNotifications)
