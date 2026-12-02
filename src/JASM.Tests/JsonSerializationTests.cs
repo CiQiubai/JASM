@@ -86,6 +86,61 @@ public class JsonSerializationTests : IDisposable
         Assert.Empty(readBack);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   \r\n\t")]
+    public void FileService_ReturnsNewInstance_WhenFileIsEmpty(string content)
+    {
+        var directory = CreateTempDirectory();
+        File.WriteAllText(Path.Combine(directory, "LocalSettings.json"), content);
+
+        var readBack = new FileService().Read<Dictionary<string, string>>(directory, "LocalSettings.json");
+
+        Assert.NotNull(readBack);
+        Assert.Empty(readBack);
+    }
+
+    [Fact]
+    public void FileService_ReturnsNewInstance_WhenFileContainsMalformedJson()
+    {
+        var directory = CreateTempDirectory();
+        File.WriteAllText(Path.Combine(directory, "LocalSettings.json"), "{ not json");
+
+        var readBack = new FileService().Read<Dictionary<string, string>>(directory, "LocalSettings.json");
+
+        Assert.NotNull(readBack);
+        Assert.Empty(readBack);
+    }
+
+    [Fact]
+    public void FileService_Save_NullContent_DoesNotLeaveAnEmptyFile()
+    {
+        var directory = CreateTempDirectory();
+        var fileService = new FileService();
+
+        fileService.Save<Dictionary<string, string>>(directory, "LocalSettings.json", null!);
+
+        var path = Path.Combine(directory, "LocalSettings.json");
+        Assert.True(new FileInfo(path).Length > 0);
+        Assert.Empty(fileService.Read<Dictionary<string, string>>(directory, "LocalSettings.json"));
+    }
+
+    [Fact]
+    public void FileService_Save_ReplacesExistingFileAndLeavesNoTempFiles()
+    {
+        var directory = CreateTempDirectory();
+        var fileService = new FileService();
+
+        fileService.Save(directory, "LocalSettings.json", new Dictionary<string, string> { ["A"] = "1" });
+        fileService.Save(directory, "LocalSettings.json", new Dictionary<string, string> { ["B"] = "2" });
+
+        var readBack = fileService.Read<Dictionary<string, string>>(directory, "LocalSettings.json");
+
+        Assert.Single(readBack);
+        Assert.Equal("2", readBack["B"]);
+        Assert.Empty(Directory.GetFiles(directory, "*.tmp"));
+    }
+
     [Fact]
     public async Task GameService_CustomCharacter_SurvivesSettingsRoundTrip()
     {

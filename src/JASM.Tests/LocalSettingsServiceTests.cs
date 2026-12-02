@@ -66,6 +66,24 @@ public sealed class LocalSettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadSettingAsync_ToleratesZeroByteSettingsFiles()
+    {
+        // Legacy builds created these as zero-byte placeholders; reading them used to throw.
+        var service = CreateService("_Debug");
+        Directory.CreateDirectory(service.ApplicationDataFolder);
+        await File.WriteAllTextAsync(service.AppScopedSettingsLocation, string.Empty,
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(service.GameScopedSettingsLocation, string.Empty,
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(await service.ReadSettingAsync<string>("Missing"));
+
+        await service.SaveSettingAsync("Key", "app", SettingScope.App);
+
+        Assert.Equal("app", await service.ReadSettingAsync<string>("Key", SettingScope.App));
+    }
+
+    [Fact]
     public async Task AppScopedSettings_AreIndependentOfGameScopedSettings()
     {
         var service = CreateService();

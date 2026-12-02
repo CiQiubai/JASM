@@ -118,7 +118,7 @@ public class LocalSettingsService : ILocalSettingsService
 
         var fileName = settingScope == SettingScope.App ? _appScopedSettingsFile : _localSettingsFile;
 
-        await Task.Run(() => _fileService.Save(folderPath, fileName, json, serializeContent: false)).ConfigureAwait(false);
+        await Task.Run(() => _fileService.Save(folderPath, fileName, json)).ConfigureAwait(false);
     }
 
     public T? ReadSetting<T>(string key, SettingScope settingScope = SettingScope.Game)
