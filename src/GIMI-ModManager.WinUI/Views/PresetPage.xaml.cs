@@ -10,20 +10,35 @@ using Windows.System;
 
 namespace GIMI_ModManager.WinUI.Views;
 
+/// <summary>
+/// 预设页面，用于创建、重命名、排序和应用模组预设。
+/// </summary>
 public sealed partial class PresetPage : Page
 {
+    /// <summary>
+    /// 由依赖注入容器提供的预设视图模型。
+    /// </summary>
     [Inject]
     public partial PresetViewModel ViewModel { get; }
 
+    /// <summary>
+    /// 由依赖注入容器提供的窗口管理服务，用于弹出对话框。
+    /// </summary>
     [Inject]
     public partial IWindowManagerService WindowManagerService { get; }
 
+    /// <summary>
+    /// 初始化页面组件并订阅预设列表的拖拽完成事件。
+    /// </summary>
     public PresetPage()
     {
         InitializeComponent();
         PresetsList.DragItemsCompleted += PresetsList_DragItemsCompleted;
     }
 
+    /// <summary>
+    /// 拖拽移动完成后按新顺序保存预设排列。
+    /// </summary>
     private async void PresetsList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
     {
         if (args.DropResult == DataPackageOperation.Move && ViewModel.ReorderPresetsCommand.CanExecute(null))
@@ -32,6 +47,9 @@ public sealed partial class PresetPage : Page
         }
     }
 
+    /// <summary>
+    /// 在预设名称输入框中按回车时提交重命名。
+    /// </summary>
     private async void UIElement_OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
         var presetVm = (ModPresetVm)((EditableTextBlock)sender).DataContext;
@@ -42,6 +60,9 @@ public sealed partial class PresetPage : Page
         }
     }
 
+    /// <summary>
+    /// 创建用于对话框正文的自动换行、可选中文本块。
+    /// </summary>
     private TextBlock CreateTextBlock(string text)
     {
         return new TextBlock
@@ -52,6 +73,9 @@ public sealed partial class PresetPage : Page
         };
     }
 
+    /// <summary>
+    /// 展示说明预设工作原理的帮助对话框。
+    /// </summary>
     private async void ButtonBase_OnClick(object sender, RoutedEventArgs e)
     {
         var dialog = new ContentDialog
@@ -82,9 +106,15 @@ public sealed partial class PresetPage : Page
         await WindowManagerService.ShowDialogAsync(dialog).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 指针进入拖拽手柄时显示四向移动光标。
+    /// </summary>
     private void DragHandleIcon_OnPointerEntered(object sender, PointerRoutedEventArgs e) =>
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeAll);
 
+    /// <summary>
+    /// 指针离开拖拽手柄时恢复箭头光标。
+    /// </summary>
     private void DragHandleIcon_OnPointerExited(object sender, PointerRoutedEventArgs e) =>
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Arrow);
 }

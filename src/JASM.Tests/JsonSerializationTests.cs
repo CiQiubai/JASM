@@ -7,6 +7,9 @@ using GIMI_ModManager.Core.Services;
 
 namespace JASM.Tests;
 
+/// <summary>
+/// 验证 JSON 序列化辅助类与文件服务的往返、空值与异常输入处理行为。
+/// </summary>
 public class JsonSerializationTests : IDisposable
 {
     private const string GameAssetsPath = @"..\..\..\..\GIMI-ModManager.WinUI\Assets\Games\Genshin";
@@ -16,6 +19,7 @@ public class JsonSerializationTests : IDisposable
     [Fact]
     public void Json_RoundTripsValues_AndReadsCaseInsensitively()
     {
+        // 序列化后应保留缩进；反序列化时属性名大小写不敏感。
         var json = Json.Stringify(new SampleModel
         {
             Name = "JASM",
@@ -118,6 +122,7 @@ public class JsonSerializationTests : IDisposable
         var directory = CreateTempDirectory();
         var fileService = new FileService();
 
+        // 传入 null 内容时仍应写出合法 JSON（而非留下零字节文件）。
         fileService.Save<Dictionary<string, string>>(directory, "LocalSettings.json", null!);
 
         var path = Path.Combine(directory, "LocalSettings.json");
@@ -131,6 +136,7 @@ public class JsonSerializationTests : IDisposable
         var directory = CreateTempDirectory();
         var fileService = new FileService();
 
+        // 二次保存应覆盖旧内容，且临时文件不应残留。
         fileService.Save(directory, "LocalSettings.json", new Dictionary<string, string> { ["A"] = "1" });
         fileService.Save(directory, "LocalSettings.json", new Dictionary<string, string> { ["B"] = "2" });
 
@@ -196,6 +202,9 @@ public class JsonSerializationTests : IDisposable
         Assert.DoesNotContain("\"InGameSkins\"", json);
     }
 
+    /// <summary>
+    /// 使用指定设置目录（或新建临时目录）初始化游戏服务。
+    /// </summary>
     private async Task<IGameService> InitGameServiceAsync(string? settingsDirectory = null)
     {
         var gameService = new GameService(new MockLocalizer(), new MockLoggerFactory());
@@ -209,6 +218,7 @@ public class JsonSerializationTests : IDisposable
         return gameService;
     }
 
+    // 记录创建的临时目录，便于在 Dispose 中统一清理。
     private string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
@@ -223,6 +233,9 @@ public class JsonSerializationTests : IDisposable
             Directory.Delete(directory, true);
     }
 
+    /// <summary>
+    /// 用于验证序列化行为的测试模型。
+    /// </summary>
     private sealed class SampleModel
     {
         public string? Name { get; set; }
@@ -233,6 +246,9 @@ public class JsonSerializationTests : IDisposable
         public Dictionary<string, object>? Nested { get; set; }
     }
 
+    /// <summary>
+    /// 用于验证 <see cref="System.Version"/> 以字符串形式往返的测试模型。
+    /// </summary>
     private sealed class VersionModel
     {
         public Version? Version { get; set; }

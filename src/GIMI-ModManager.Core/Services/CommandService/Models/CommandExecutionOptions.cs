@@ -3,6 +3,10 @@ using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.Core.Services.CommandService.Models;
 
+/// <summary>
+/// 命令执行选项，映射到 <see cref="ProcessStartInfo"/> 的相应配置。
+/// 对象可被标记为只读，此后所有 setter 都会抛出异常。
+/// </summary>
 public class CommandExecutionOptions
 {
     private bool _useShellExecute;
@@ -12,9 +16,11 @@ public class CommandExecutionOptions
     private string? _arguments;
     private string _command = "";
 
+    /// <summary>是否为只读；为 <c>true</c> 时禁止修改任何属性。</summary>
     [JsonIgnore]
     public bool IsReadOnly { get; internal set; }
 
+    // 只读检查的辅助方法：未只读时才写入字段。
     private void ThrowIfReadOnly<T>(ref T value, T valueToSet)
     {
         if (IsReadOnly)
@@ -39,7 +45,7 @@ public class CommandExecutionOptions
     }
 
     /// <summary>
-    /// If true, the command will be executed as an administrator. This requires UseShellExecute to be true.
+    /// 若为 true，则以管理员身份执行命令；这要求 <see cref="UseShellExecute"/> 为 true。
     /// </summary>
     public bool RunAsAdmin
     {
@@ -49,7 +55,7 @@ public class CommandExecutionOptions
 
 
     /// <summary>
-    /// If null, use JASM working directory
+    /// 工作目录；为 <c>null</c> 时使用 JASM 的工作目录。
     /// </summary>
     public string? WorkingDirectory
     {
@@ -58,7 +64,7 @@ public class CommandExecutionOptions
     }
 
     /// <summary>
-    /// Variable substitution is done when the command is executed
+    /// 命令参数；变量替换在执行命令时进行。
     /// </summary>
     public string? Arguments
     {
@@ -67,7 +73,7 @@ public class CommandExecutionOptions
     }
 
     /// <summary>
-    /// Should be the full path to the executable or in the users path
+    /// 可执行文件的完整路径，或位于用户 PATH 中的命令名。
     /// </summary>
     public required string Command
     {
@@ -81,12 +87,19 @@ public class CommandExecutionOptions
         }
     }
 
+    /// <summary>
+    /// 判断当前配置是否允许重定向标准输入输出。
+    /// 只有不使用 Shell、不创建窗口且不以管理员运行时才可重定向。
+    /// </summary>
     public bool CanRedirectInputOutput()
     {
         return !UseShellExecute && !CreateWindow && !RunAsAdmin;
     }
 
 
+    /// <summary>
+    /// 创建当前选项的副本。
+    /// </summary>
     public CommandExecutionOptions Clone()
     {
         return new CommandExecutionOptions()
@@ -100,6 +113,12 @@ public class CommandExecutionOptions
         };
     }
 
+    /// <summary>
+    /// 判断命令、参数或工作目录中是否包含特殊变量。
+    /// 未指定变量集合时按变量名做精确匹配，否则按子串包含判断。
+    /// </summary>
+    /// <param name="specialVariables">可选的限定变量名集合，未提供时检查全部特殊变量。</param>
+    /// <returns>存在匹配的特殊变量时返回 <c>true</c>。</returns>
     public bool HasAnySpecialVariables(IEnumerable<string>? specialVariables = null)
     {
         var strings = new[] { Command, Arguments, WorkingDirectory };
@@ -107,6 +126,7 @@ public class CommandExecutionOptions
         if (specialVariables is null)
             return strings.Any(s => SpecialVariables.AllVariables.Contains(s));
 
+        // 仅保留合法变量名，再判断各字段是否包含其中之一。
         specialVariables = specialVariables.Where(s => SpecialVariables.AllVariables.Contains(s));
 
         return strings.Where(s => s is not null).Any(s => specialVariables.Any(s!.Contains));

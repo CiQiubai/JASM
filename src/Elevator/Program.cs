@@ -6,18 +6,24 @@ using System.Security.Principal;
 using WindowsInput;
 
 
-// Exit codes:
-// 0: Success
-// 1: Unhandled exception
-// 2: Bad arguments
+// 退出码：
+// 0：成功
+// 1：未处理的异常
+// 2：参数错误
 
-// Commands:
-// -2: Alive check
-// -1: Exit
-// 0: RefreshActiveGenshinMods
+// 命令：
+// -2：存活检查
+// -1：退出
+// 0：刷新当前生效的原神 Mod
 
+/// <summary>
+/// 以更高权限运行的辅助进程：通过命名管道接收命令，并向前台原神窗口发送刷新热键。
+/// </summary>
 internal class Program
 {
+    /// <summary>
+    /// 程序入口。要求第一个参数为目标 Windows 用户名，用于限制管道访问权限。
+    /// </summary>
     public static void Main(string[] args)
     {
         var userName = "";
@@ -43,8 +49,12 @@ internal class Program
     }
 
 
+    /// <summary>
+    /// 创建并持续运行命名管道服务器，循环处理客户端发来的单行命令。
+    /// </summary>
     static void StartPipeServer(string userName)
     {
+        // 将用户名解析为 SID，仅授予该用户对管道的完全控制权限。
         var specificUserAccount = new NTAccount(userName);
         var specificUserSid = (SecurityIdentifier)specificUserAccount.Translate(typeof(SecurityIdentifier));
 
@@ -56,6 +66,7 @@ internal class Program
 
         while (true)
         {
+            // 每次连接都新建管道实例，仅允许一个连接。
             using var pipeServer = NamedPipeServerStreamConstructors.New("MyPipess", PipeDirection.In, 1,
                 PipeTransmissionMode.Message,
                 PipeOptions.Asynchronous, pipeSecurity: ps);
@@ -74,6 +85,7 @@ internal class Program
             switch (command)
             {
                 case "-2":
+                    // 存活检查：无需任何操作，保持进程运行即可。
                     break;
                 case "-1":
                     Console.WriteLine("Exiting");
@@ -95,6 +107,9 @@ internal class Program
     static extern int SetForegroundWindow(IntPtr point);
 
 
+    /// <summary>
+    /// 将原神窗口置于前台，并模拟按下 F10 以刷新 Mod。
+    /// </summary>
     static void RefreshGenshinMods()
     {
         var ptr = GetGenshinProcess();
@@ -105,6 +120,7 @@ internal class Program
 
         _ = SetForegroundWindow(ptr.Value);
 
+        // 按下与松开之间保留间隔，确保游戏能识别完整的按键事件。
         new InputSimulator().Keyboard
             .KeyDown(VirtualKeyCode.F10)
             .Sleep(100)
@@ -113,6 +129,9 @@ internal class Program
     }
 
 
+    /// <summary>
+    /// 查找原神进程的主窗口句柄；进程不存在或存在多个实例时返回 <see langword="null"/>。
+    /// </summary>
     static IntPtr? GetGenshinProcess()
     {
         var processes = Process.GetProcessesByName("GenshinImpact");
@@ -122,6 +141,7 @@ internal class Program
             Console.WriteLine("Title: " + process.MainWindowTitle);
         }
 
+        // 存在多个同名进程时无法确定目标窗口，直接失败。
         if (processes.Length > 1)
         {
             Console.Error.WriteLine("Multiple GenshinImpact.exe processes found");

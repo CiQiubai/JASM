@@ -12,20 +12,35 @@ using WinRT.Interop;
 
 namespace GIMI_ModManager.WinUI.Views;
 
+/// <summary>
+/// 调试页面，提供用于手动验证角色增删改流程的按钮（仅供开发调试使用）。
+/// </summary>
 public sealed partial class DebugPage : Page
 {
+    /// <summary>
+    /// 由依赖注入容器提供的游戏服务。
+    /// </summary>
     [Inject]
     public partial IGameService GameService { get; }
 
+    /// <summary>
+    /// 由依赖注入容器提供的皮肤/模组管理服务。
+    /// </summary>
     [Inject]
     public partial ISkinManagerService SkinManagerService { get; }
 
+    /// <summary>
+    /// 初始化页面组件。
+    /// </summary>
     public DebugPage()
     {
         InitializeComponent();
     }
 
 
+    /// <summary>
+    /// 创建一个名为 DebugTest 的测试角色（可选附带选择的图片），并启用其模组列表。
+    /// </summary>
     private async void ButtonBase_OnClick(object sender, RoutedEventArgs e)
     {
         var createCharacterRequest = new CreateCharacterRequest()
@@ -41,6 +56,7 @@ public sealed partial class DebugPage : Page
         };
 
         var filePicker = new FileOpenPicker();
+        // WinUI 3 的拾取器需要显式关联到主窗口句柄
         var hwnd = WindowNative.GetWindowHandle(App.MainWindow);
         InitializeWithWindow.Initialize(filePicker, hwnd);
 
@@ -58,8 +74,12 @@ public sealed partial class DebugPage : Page
         await SkinManagerService.EnableModListAsync(newCharacter);
     }
 
+    /// <summary>
+    /// 在 DebugTest 与 NewName 之间切换测试角色的显示名称。
+    /// </summary>
     private async void ButtonBase_OnClick1(object sender, RoutedEventArgs e)
     {
+        // 两种名称都尝试查找，便于反复切换测试
         var character = GameService.GetCharacterByIdentifier("DebugTest");
 
         character ??= GameService.GetCharacterByIdentifier("NewName");
@@ -74,8 +94,12 @@ public sealed partial class DebugPage : Page
         await GameService.EditCustomCharacterAsync(character.InternalName, editCharacterRequest);
     }
 
+    /// <summary>
+    /// 删除测试角色并禁用其模组列表。
+    /// </summary>
     private async void ButtonBase_OnClick2(object sender, RoutedEventArgs e)
     {
+        // 两种名称都尝试查找，与编辑按钮保持一致
         var character = GameService.GetCharacterByIdentifier("DebugTest");
 
         character ??= GameService.GetCharacterByIdentifier("NewName");

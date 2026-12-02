@@ -1,14 +1,17 @@
 namespace GIMI_ModManager.Core.Contracts.Services;
 
+/// <summary>
+/// 设置的存储作用域。
+/// </summary>
 public enum SettingScope
 {
     /// <summary>
-    /// For settings that are for the entire application.
+    /// 作用于整个应用程序的设置。
     /// </summary>
     App,
 
     /// <summary>
-    /// Settings that are specific to the game profile.
+    /// 仅作用于当前游戏配置的设置。
     /// </summary>
     Game
 }

@@ -20,6 +20,9 @@ using System.Diagnostics;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 
+/// <summary>
+/// 详情页右键菜单的视图模型，提供移动模组到其他对象、覆盖模组所属角色皮肤等操作。
+/// </summary>
 public partial class ContextMenuVM
     : ObservableRecipient
 {
@@ -42,30 +45,67 @@ public partial class ContextMenuVM
 
     private List<Guid> _selectedMods = [];
 
+    /// <summary>
+    /// 获取或设置当前选中的模组数量。
+    /// </summary>
     [ObservableProperty]
     public partial int SelectedModsCount { get; set; }
+
+    /// <summary>
+    /// 获取或设置当前展示对象是否为角色。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsCharacter { get; set; }
+
+    /// <summary>
+    /// 获取或设置当前角色是否拥有多个皮肤。
+    /// </summary>
     [ObservableProperty]
     public partial bool MultipleSkins { get; set; }
 
+    /// <summary>
+    /// 获取移动模组时可搜索的目标对象建议列表。
+    /// </summary>
     public ObservableCollection<SuggestedModObject> SuggestedModdableObjects { get; } = new();
 
+    /// <summary>
+    /// 获取或设置当前选中的建议目标对象。
+    /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(MoveModsCommand))]
     public partial SuggestedModObject? SelectedSuggestedModObject { get; set; }
 
+    /// <summary>
+    /// 获取或设置“移动模组”搜索框的文本。
+    /// </summary>
     [ObservableProperty]
     public partial string MoveModsSearchText { get; set; } = string.Empty;
 
 
+    /// <summary>
+    /// 获取可选择的角色皮肤模板集合。
+    /// </summary>
     public ObservableCollection<SelectCharacterTemplate> SelectableCharacterSkins { get; init; } = new();
+
+    /// <summary>
+    /// 获取或设置当前模组是否设置了角色皮肤覆盖。
+    /// </summary>
     [ObservableProperty]
     public partial bool ModHasCharacterSkinOverride { get; set; }
 
+    /// <summary>
+    /// 获取或设置当前模组覆盖的角色皮肤。
+    /// </summary>
     [ObservableProperty]
     public partial SelectedSkinVm? ModCharacterSkinOverride { get; set; }
 
+    /// <summary>
+    /// 使用页面上下文初始化右键菜单。
+    /// </summary>
+    /// <param name="context">详情页共享上下文。</param>
+    /// <param name="busySetter">忙碌状态协调器。</param>
+    /// <param name="navigationCt">导航取消令牌。</param>
+    /// <returns>表示初始化完成的任务。</returns>
     public Task InitializeAsync(ModDetailsPageContext context, BusySetter busySetter, CancellationToken navigationCt)
 
     {
@@ -79,6 +119,10 @@ public partial class ContextMenuVM
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// 更新当前上下文与可选皮肤列表。
+    /// </summary>
+    /// <param name="context">详情页共享上下文。</param>
     public void ChangeSkin(ModDetailsPageContext context)
     {
         _context = context;
@@ -99,6 +143,10 @@ public partial class ContextMenuVM
 
     public bool CanOpenContextMenu => SelectedModsCount > 0 && _busySetter.IsNotHardBusy;
 
+    /// <summary>
+    /// 更新右键菜单作用的模组集合；仅选中单个模组时解析其皮肤覆盖信息。
+    /// </summary>
+    /// <param name="selectedMods">选中的模组 ID 集合。</param>
     public void SetSelectedMods(IEnumerable<Guid> selectedMods)
     {
         _selectedMods = selectedMods.ToList();
@@ -119,17 +167,18 @@ public partial class ContextMenuVM
         OverrideModCharacterSkinCommand.NotifyCanExecuteChanged();
     }
 
+    // 解析模组的皮肤覆盖：先在当前角色皮肤中查找，找不到再全局查找
     private ICharacterSkin? ResolveSkinOverride(CharacterSkinEntry skinEntry, ModSettings settings)
     {
         if (settings.CharacterSkinOverride.IsNullOrEmpty() || !_context.IsCharacter)
             return null;
 
-        // Check selected characters skins first
+        // 优先在当前角色的皮肤中查找
         var selectedSkin = _context.Skins.FirstOrDefault(s => s.InternalNameEquals(settings.CharacterSkinOverride));
         if (selectedSkin != null)
             return selectedSkin;
 
-        // Check all skins
+        // 再在所有角色的皮肤中查找（模组可能被移动到其他角色）
         var allSkins = GameService.GetCharacters();
         selectedSkin = allSkins.SelectMany(c => c.Skins).FirstOrDefault(s => s.InternalNameEquals(settings.CharacterSkinOverride));
 
@@ -145,6 +194,9 @@ public partial class ContextMenuVM
                                   && !_busySetter.IsWorking
                                   && SelectedSuggestedModObject is not null;
 
+    /// <summary>
+    /// 将选中的模组移动到当前选择的目标对象下；部分失败时仍会提示已移动的数量。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanMoveMods))]
     private async Task MoveModsAsync()
     {
@@ -177,6 +229,7 @@ public partial class ContextMenuVM
             return;
         }
 
+        // 模组已移动但清除皮肤覆盖失败时，仍需通知界面刷新
         if (transferResult is JasmError[] errors && errors.Length > 0)
         {
             Logger.LogError("Moved mods but failed to clear the skin override for {ErrorCount} of them", errors.Length);
@@ -198,6 +251,10 @@ public partial class ContextMenuVM
     private bool CanSelectNewCharacterSkin(SelectCharacterTemplate? characterTemplate) =>
         SelectedModsCount == 1 && characterTemplate != null && _context.IsCharacter;
 
+    /// <summary>
+    /// 在皮肤列表中单选指定的角色皮肤模板。
+    /// </summary>
+    /// <param name="characterTemplate">被点击的皮肤模板。</param>
     [RelayCommand(CanExecute = nameof(CanSelectNewCharacterSkin))]
     private void SelectNewCharacterSkin(SelectCharacterTemplate? characterTemplate)
     {
@@ -227,16 +284,19 @@ public partial class ContextMenuVM
             return false;
 
         var isDifferentSkinSelected =
-                // If mod already has an override
+                // 如果 Mod 已有覆盖
                 (ModCharacterSkinOverride is not null &&
                  !ModCharacterSkinOverride.InternalName.Equals(selectedCharacterSkin.InternalName, StringComparison.OrdinalIgnoreCase)) ||
-                // If mod has no override
+                // 如果 Mod 没有覆盖
                 ModCharacterSkinOverride is null && !_context.SelectedSkin.InternalNameEquals(selectedCharacterSkin.InternalName)
             ;
 
         return _busySetter.IsNotHardBusy && SelectableCharacterSkins.Any(c => c.IsSelected) && SelectedModsCount == 1 && isDifferentSkinSelected;
     }
 
+    /// <summary>
+    /// 将选中模组的皮肤覆盖设置为当前选择的角色皮肤。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanOverrideModCharacterSkin))]
     private async Task OverrideModCharacterSkin()
     {
@@ -250,7 +310,7 @@ public partial class ContextMenuVM
 
         if (characterSkinToSet == null)
         {
-            Debugger.Break(); // Should not happen
+            Debugger.Break(); // 不应发生
             return;
         }
 
@@ -286,8 +346,19 @@ public partial class ContextMenuVM
 
     #region Events
 
+    /// <summary>
+    /// 在模组被移动到其他对象后触发。
+    /// </summary>
     public event EventHandler? ModsMoved;
+
+    /// <summary>
+    /// 在模组的角色皮肤覆盖被修改后触发。
+    /// </summary>
     public event EventHandler? ModCharactersSkinOverriden;
+
+    /// <summary>
+    /// 在需要关闭右键菜单浮出控件时触发。
+    /// </summary>
     public event EventHandler? CloseFlyout;
 
     #endregion
@@ -295,6 +366,12 @@ public partial class ContextMenuVM
 
     #region EventHandlers
 
+    /// <summary>
+    /// 右键菜单关闭时清空临时的搜索与皮肤覆盖状态。
+    /// </summary>
+    /// <summary>
+    /// 右键菜单关闭时清空临时的搜索与皮肤覆盖状态。
+    /// </summary>
     public void OnFlyoutClosing()
     {
         SuggestedModdableObjects.Clear();
@@ -321,6 +398,10 @@ public partial class ContextMenuVM
         SuggestedModdableObjects.AddRange(result);
     }
 
+    /// <summary>
+    /// 确认选择一个建议目标对象并收起建议列表。
+    /// </summary>
+    /// <param name="modObject">被选择的目标对象。</param>
     public void OnSuggestionChosen(SuggestedModObject? modObject)
     {
         if (modObject is null)
@@ -333,16 +414,42 @@ public partial class ContextMenuVM
     #endregion
 }
 
+/// <summary>
+/// 移动模组时下拉列表中显示的可改装对象条目。
+/// </summary>
+/// <param name="moddableObject">对应的可改装对象。</param>
 public sealed class SuggestedModObject(IModdableObject moddableObject)
 {
+    /// <summary>
+    /// 获取该对象的内部名称。
+    /// </summary>
     public InternalName InternalName { get; } = moddableObject.InternalName;
+
+    /// <summary>
+    /// 获取该对象的显示名称。
+    /// </summary>
     public string DisplayName { get; } = moddableObject.DisplayName;
 
+    /// <summary>
+    /// 返回显示名称，供界面直接绑定。
+    /// </summary>
+    /// <returns>对象的显示名称。</returns>
     public override string ToString() => DisplayName;
 }
 
+/// <summary>
+/// 用于在右键菜单中展示模组当前覆盖的角色皮肤。
+/// </summary>
+/// <param name="skin">被覆盖的角色皮肤。</param>
 public sealed class SelectedSkinVm(ICharacterSkin skin)
 {
+    /// <summary>
+    /// 获取皮肤的显示名称。
+    /// </summary>
     public string DisplayName => skin.DisplayName;
+
+    /// <summary>
+    /// 获取皮肤的内部名称。
+    /// </summary>
     public string InternalName => skin.InternalName;
 }

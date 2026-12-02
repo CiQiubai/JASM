@@ -8,11 +8,14 @@ using Microsoft.Extensions.Logging;
 namespace JASM.Tests;
 
 /// <summary>
-/// Guards the removal of the static service locator: every GIMI-ModManager.Core service must be
-/// constructible from explicit dependencies alone, without a running host or ambient container.
+/// 守护静态服务定位器的移除：GIMI-ModManager.Core 中的每个服务都必须仅依赖显式传入的依赖即可构造，
+/// 不需要运行中的宿主或环境容器。
 /// </summary>
 public class CoreServicesConstructionTests
 {
+    /// <summary>
+    /// 逐个构造核心服务，验证它们不依赖隐式服务定位器。
+    /// </summary>
     [Fact]
     public void CoreServices_CanBeConstructedWithoutHost()
     {

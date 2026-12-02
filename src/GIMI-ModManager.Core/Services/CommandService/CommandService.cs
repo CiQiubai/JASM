@@ -8,10 +8,17 @@ using static GIMI_ModManager.Core.Services.CommandService.RunningCommandChangedE
 
 namespace GIMI_ModManager.Core.Services.CommandService;
 
+/// <summary>
+/// 命令服务：负责命令定义的持久化（commands.json）以及运行时进程的创建、跟踪与清理。
+/// </summary>
 public sealed class CommandService
 {
     private readonly ILogger<CommandService> _logger;
 
+    /// <summary>
+    /// 创建命令服务实例。
+    /// </summary>
+    /// <param name="logger">日志记录器。</param>
     public CommandService(ILogger<CommandService> logger)
     {
         _logger = logger;
@@ -28,10 +35,16 @@ public sealed class CommandService
         WriteIndented = true
     };
 
+    /// <summary>是否已完成初始化。</summary>
     public bool IsInitialized { get; private set; }
 
+    /// <summary>运行中的命令集合发生变化时触发（新增或移除）。</summary>
     public event EventHandler<RunningCommandChangedEventArgs>? RunningCommandsChanged;
 
+    /// <summary>
+    /// 初始化服务：确保数据目录与命令配置文件存在，并加载其中的命令定义。
+    /// </summary>
+    /// <param name="appDataDirectoryPath">存放 commands.json 的应用数据目录。</param>
     public async Task InitializeAsync(string appDataDirectoryPath)
     {
         if (IsInitialized)
@@ -59,6 +72,7 @@ public sealed class CommandService
             }
             catch (Exception e)
             {
+                // 配置文件损坏：先备份为 .invalid，再写入一个全新的空配置，避免服务无法启动。
                 _logger.LogError(e, "Failed to read command root json. Creating new one");
                 File.Move(_jsonCommandFilePath, _jsonCommandFilePath + ".invalid", overwrite: true);
                 await File.WriteAllTextAsync(_jsonCommandFilePath,
@@ -81,6 +95,7 @@ public sealed class CommandService
     }
 
 
+    // 根据选项构建底层进程对象，并挂接运行状态跟踪事件。
     private ProcessCommand InternalCreateCommand(InternalCreateCommandOptions options)
     {
         var commandContext = new CommandContext
@@ -88,6 +103,7 @@ public sealed class CommandService
             SpecialVariables = options.SpecialVariablesInput
         };
 
+        // 锁定执行选项，防止命令启动后仍被修改。
         options.ExecutionOptions.IsReadOnly = true;
 
         var startInfo = new ProcessStartInfo
@@ -136,6 +152,11 @@ public sealed class CommandService
         return command;
     }
 
+    /// <summary>
+    /// 根据命令定义创建一个可执行命令对象（尚未启动）。
+    /// </summary>
+    /// <param name="definition">命令定义。</param>
+    /// <param name="specialVariables">可选的本次执行特殊变量；提供后会被锁定为只读。</param>
     public ProcessCommand CreateCommand(CommandDefinition definition, SpecialVariablesInput? specialVariables = null)
     {
         if (specialVariables is not null)
@@ -151,6 +172,10 @@ public sealed class CommandService
         });
     }
 
+    /// <summary>
+    /// 新增命令定义并持久化。
+    /// </summary>
+    /// <param name="commandDefinition">要保存的命令定义。</param>
     public Task SaveCommandDefinitionAsync(CommandDefinition commandDefinition)
     {
         commandDefinition.ExecutionOptions.IsReadOnly = true;
@@ -159,6 +184,13 @@ public sealed class CommandService
         return SaveCommandsAsync();
     }
 
+    /// <summary>
+    /// 将指定命令标记为启动游戏或启动模型导入器的特殊命令（两者互斥，会清除原有标记）。
+    /// </summary>
+    /// <param name="commandDefinitionId">目标命令定义标识。</param>
+    /// <param name="gameStart">是否设为启动游戏命令。</param>
+    /// <param name="modelImporterStart">是否设为启动模型导入器命令。</param>
+    /// <exception cref="InvalidOperationException">命令不存在。</exception>
     public Task SetSpecialCommands(Guid commandDefinitionId, bool gameStart, bool modelImporterStart)
     {
         if (gameStart)
@@ -189,6 +221,10 @@ public sealed class CommandService
     }
 
 
+    /// <summary>
+    /// 删除指定命令定义并持久化；命令不存在时直接返回。
+    /// </summary>
+    /// <param name="commandId">要删除的命令定义标识。</param>
     public Task DeleteCommandDefinitionAsync(Guid commandId)
     {
         var command = _commands.FirstOrDefault(c => c.Id == commandId);
@@ -201,6 +237,14 @@ public sealed class CommandService
         return SaveCommandsAsync();
     }
 
+    /// <summary>
+    /// 更新已有命令定义，保留原有的特殊命令标记。
+    /// 若保存失败则回滚到旧定义并重新持久化。
+    /// </summary>
+    /// <param name="existingCommandId">被替换的命令定义标识。</param>
+    /// <param name="newCommandDefinition">新的命令定义。</param>
+    /// <returns>更新后的命令定义。</returns>
+    /// <exception cref="InvalidOperationException">命令不存在，或更新失败。</exception>
     public async Task<CommandDefinition> UpdateCommandDefinitionAsync(Guid existingCommandId,
         CommandDefinition newCommandDefinition)
     {
@@ -225,6 +269,7 @@ public sealed class CommandService
         }
         catch (Exception e)
         {
+            // 保存新定义失败：把内存中的列表恢复为旧定义，再尝试持久化回滚结果。
             _logger.LogError(e, "Failed to update command, reverting...");
             _commands.Remove(newCommandDefinition);
             _commands.Add(existingCommand);
@@ -243,24 +288,34 @@ public sealed class CommandService
         throw new InvalidOperationException("Failed to update command ");
     }
 
+    /// <summary>
+    /// 获取全部命令定义的快照。
+    /// </summary>
     public Task<IReadOnlyList<CommandDefinition>> GetCommandDefinitionsAsync(
         CancellationToken cancellationToken = default)
     {
         return Task.FromResult<IReadOnlyList<CommandDefinition>>(_commands.ToList());
     }
 
+    /// <summary>
+    /// 按标识获取单个命令定义；不存在时返回 <c>null</c>。
+    /// </summary>
     public Task<CommandDefinition?> GetCommandDefinitionAsync(Guid commandId,
         CancellationToken cancellationToken = default)
     {
         return Task.FromResult(_commands.FirstOrDefault(c => c.Id == commandId));
     }
 
+    /// <summary>
+    /// 获取当前正在运行的命令集合。
+    /// </summary>
     public Task<IReadOnlyList<ProcessCommand>> GetRunningCommandsAsync()
     {
         return Task.FromResult<IReadOnlyList<ProcessCommand>>(_runningCommands.Values.ToList());
     }
 
 
+    // 将内存中的命令列表写回 JSON 文件，并把启动游戏/模型导入器命令单独归位。
     private async Task SaveCommandsAsync()
     {
         var jsonRoot = new JsonCommandRoot
@@ -285,6 +340,9 @@ public sealed class CommandService
     }
 
 
+    /// <summary>
+    /// 应用退出时清理：终止所有标记了“主应用退出即终止”的运行中命令（不等待完成）。
+    /// </summary>
     public void Cleanup()
     {
         var runningCommands = _runningCommands.Values.ToArray();
@@ -297,30 +355,47 @@ public sealed class CommandService
     }
 }
 
+/// <summary>
+/// 运行中命令集合发生变化时携带的事件参数。
+/// </summary>
 public class RunningCommandChangedEventArgs(
     CommandChangeType commandChangeType,
     ProcessCommand command)
     : EventArgs
 {
+    /// <summary>变化类型（新增或移除）。</summary>
     public CommandChangeType ChangeType { get; } = commandChangeType;
 
+    /// <summary>发生变化的命令。</summary>
     public ProcessCommand Command { get; } = command;
 
+    /// <summary>命令集合的变化类型。</summary>
     public enum CommandChangeType
     {
+        /// <summary>命令被加入运行集合。</summary>
         Added,
+
+        /// <summary>命令从运行集合中移除。</summary>
         Removed
     }
 }
 
+/// <summary>
+/// 创建命令时使用的内部选项集合。
+/// </summary>
 internal class InternalCreateCommandOptions
 {
+    /// <summary>对应的命令定义标识。</summary>
     public required Guid CommandDefinitionId { get; init; }
 
+    /// <summary>本次执行使用的特殊变量输入。</summary>
     public required SpecialVariablesInput? SpecialVariablesInput { get; init; }
 
     private readonly string? _displayName;
 
+    /// <summary>
+    /// 命令显示名称；未显式指定时由替换变量后的命令与参数拼成。
+    /// </summary>
     public string DisplayName
     {
         get =>
@@ -332,7 +407,9 @@ internal class InternalCreateCommandOptions
     }
 
 
+    /// <summary>主应用退出时是否终止该命令进程。</summary>
     public bool KillOnMainAppExit { get; init; }
 
+    /// <summary>命令的执行选项。</summary>
     public required CommandExecutionOptions ExecutionOptions { get; set; }
 }

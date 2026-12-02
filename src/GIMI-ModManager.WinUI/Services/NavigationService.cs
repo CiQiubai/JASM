@@ -12,8 +12,11 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services;
 
-// For more information on navigation between pages see
+// 有关页面之间导航的更多信息，请参见
 // https://github.com/microsoft/TemplateStudio/blob/main/docs/WinUI/navigation.md
+/// <summary>
+/// 页面导航服务：封装 <see cref="Frame"/> 的前进/后退与页面跳转，并维护自定义导航历史。
+/// </summary>
 public class NavigationService : INavigationService
 {
     private readonly ILocalSettingsService _localSettingsService;
@@ -22,8 +25,10 @@ public class NavigationService : INavigationService
     private Frame? _frame;
     private readonly List<NavigationHistoryItem> _navigationHistory = new();
 
+    /// <summary>页面导航完成后触发。</summary>
     public event NavigatedEventHandler? Navigated;
 
+    /// <summary>当前用于导航的 <see cref="Frame"/>；首次访问时从主窗口内容中获取。</summary>
     public Frame? Frame
     {
         get
@@ -45,12 +50,17 @@ public class NavigationService : INavigationService
         }
     }
 
+    /// <summary>当前是否可以后退。</summary>
     [MemberNotNullWhen(true, nameof(Frame), nameof(_frame))]
     public bool CanGoBack => Frame != null && Frame.CanGoBack;
 
+    /// <summary>当前是否可以前进。</summary>
     [MemberNotNullWhen(true, nameof(Frame), nameof(_frame))]
     public bool CanGoForward => Frame != null && Frame.CanGoForward;
 
+    /// <summary>创建导航服务。</summary>
+    /// <param name="pageService">用于将页面键解析为页面类型的服务。</param>
+    /// <param name="localSettingsService">本地设置服务，用于读取导航相关配置。</param>
     public NavigationService(IPageService pageService, ILocalSettingsService localSettingsService)
     {
         _pageService = pageService;
@@ -74,6 +84,8 @@ public class NavigationService : INavigationService
     }
 
 
+    /// <summary>前进到下一页；同时通知离开的页面视图模型。</summary>
+    /// <returns>是否成功前进。</returns>
     public bool GoForward()
     {
         if (CanGoForward)
@@ -93,6 +105,8 @@ public class NavigationService : INavigationService
         return false;
     }
 
+    /// <summary>后退到上一页；同时通知离开的页面视图模型。</summary>
+    /// <returns>是否成功后退。</returns>
     public bool GoBack()
     {
         if (CanGoBack)
@@ -112,11 +126,18 @@ public class NavigationService : INavigationService
         return false;
     }
 
+    /// <summary>导航到指定页面。</summary>
+    /// <param name="pageKey">页面注册键。</param>
+    /// <param name="parameter">传递给页面的导航参数。</param>
+    /// <param name="clearNavigation">是否在导航后清空后退栈。</param>
+    /// <param name="transitionInfo">页面切换动画；为空时使用默认动画。</param>
+    /// <returns>是否实际执行了导航。</returns>
     public bool NavigateTo(string pageKey, object? parameter = null, bool clearNavigation = false,
         NavigationTransitionInfo? transitionInfo = null)
     {
         var pageType = _pageService.GetPageType(pageKey);
 
+        // 目标页与当前页相同且参数未变化时跳过导航，避免无意义的重复刷新
         if (_frame != null && (_frame.Content?.GetType() != pageType ||
                                (parameter != null && !parameter.Equals(_lastParameterUsed))))
         {
@@ -144,6 +165,10 @@ public class NavigationService : INavigationService
     }
 
 
+    /// <summary>根据用户设置导航到角色详情页或角色图库页。</summary>
+    /// <param name="internalName">角色的内部名称。</param>
+    /// <param name="clearNavigation">是否在导航后清空后退栈。</param>
+    /// <returns>是否实际执行了导航。</returns>
     public bool NavigateToCharacterDetails(string internalName, bool clearNavigation = false)
     {
         var settings = _localSettingsService.ReadSetting<CharacterDetailsSettings>(CharacterDetailsSettings.Key, SettingScope.App);
@@ -169,6 +194,7 @@ public class NavigationService : INavigationService
                 frame.BackStack.Clear();
             }
 
+            // 限制后退栈与自定义导航历史的长度，避免长时间使用后内存持续增长
             const int maxBackStackEntries = 6;
             if (frame.BackStackDepth > maxBackStackEntries)
             {
@@ -193,12 +219,17 @@ public class NavigationService : INavigationService
         }
     }
 
+    /// <summary>为下一次连接动画设置列表数据项。</summary>
+    /// <param name="item">要关联的数据项。</param>
     public void SetListDataItemForNextConnectedAnimation(object item)
     {
-        if (item != null!) // Trying to fix an argument null exception
+        if (item != null!) // 试图修复参数为 null 的异常
             Frame?.SetListDataItemForNextConnectedAnimation(item);
     }
 
+    /// <summary>从后退栈中移除指定数量的条目。</summary>
+    /// <param name="amountToClear">要移除的数量；为 -1 时清空整个后退栈。</param>
+    /// <param name="clearFromMostRecent">为 <see langword="true"/> 时从最近的条目开始移除，否则从最旧的条目开始。</param>
     public void ClearBackStack(int amountToClear = -1, bool clearFromMostRecent = true)
     {
         if (Frame == null)
@@ -227,8 +258,10 @@ public class NavigationService : INavigationService
         }
     }
 
-    // Get BackStackItems from Frame
+    // 从 Frame 获取 BackStackItems
 
+    /// <summary>获取当前 Frame 的后退栈条目。</summary>
     public ICollection<PageStackEntry> GetBackStackItems() => Frame?.BackStack ?? Array.Empty<PageStackEntry>();
+    /// <summary>获取本服务记录的自定义导航历史快照。</summary>
     public IReadOnlyCollection<NavigationHistoryItem> GetNavigationHistory() => _navigationHistory.ToArray();
 }

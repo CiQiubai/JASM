@@ -22,9 +22,13 @@ using Windows.System;
 
 namespace JASM.AutoUpdater;
 
+/// <summary>
+/// 自动更新器主页面视图模型，负责检查、下载、解压并安装最新版本。
+/// </summary>
 public partial class MainPageVM : ObservableRecipient
 {
     private readonly ILogger<MainPageVM> _logger;
+    // 更新过程中的临时工作目录，位于系统临时目录下。
     private readonly string _workDir = Path.Combine(Path.GetTempPath(), "JASM_Auto_Updater");
     private string _zipPath = string.Empty;
     private DirectoryInfo _extractedJasmFolder = null!;
@@ -41,10 +45,19 @@ public partial class MainPageVM : ObservableRecipient
     [ObservableProperty]
     public partial Uri DefaultBrowserUri { get; set; } = new("https://github.com/Jorixon/JASM/releases");
 
+    /// <summary>
+    /// 按时间倒序展示的进度日志集合。
+    /// </summary>
     public ObservableCollection<LogEntry> ProgressLog { get; } = new();
 
+    /// <summary>
+    /// 当前更新流程所处阶段的进度状态。
+    /// </summary>
     public UpdateProgress UpdateProgress { get; } = new();
 
+    /// <summary>
+    /// 已安装的 JASM 版本；无法解析时回退为 0.0.0.0。
+    /// </summary>
     public Version InstalledVersion { get; }
 
     [ObservableProperty]
@@ -57,12 +70,21 @@ public partial class MainPageVM : ObservableRecipient
     [ObservableProperty]
     public partial string? StopReason { get; set; }
 
+    /// <summary>
+    /// 创建视图模型。
+    /// </summary>
+    /// <param name="installedJasmVersion">已安装的 JASM 版本号字符串。</param>
+    /// <param name="logger">日志记录器。</param>
     public MainPageVM(string installedJasmVersion, ILogger<MainPageVM> logger)
     {
         _logger = logger;
+        // 版本号无法解析时使用 0.0.0.0，以强制走一次更新。
         InstalledVersion = Version.TryParse(installedJasmVersion, out var version) ? version : new Version(0, 0, 0, 0);
     }
 
+    /// <summary>
+    /// 执行完整的更新流程：检查版本、下载、解压、安装，并在结束后清理临时目录。
+    /// </summary>
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task StartUpdateAsync(CancellationToken cancellationToken)
     {
@@ -85,6 +107,7 @@ public partial class MainPageVM : ObservableRecipient
             if (Stopped || release is null)
                 return;
 
+            // 各阶段之间稍作停顿，让用户能看清进度状态的变化。
             await Task.Delay(1000, cancellationToken);
             await DownloadLatestVersion(release, cancellationToken);
             UpdateProgress.NextStage();
@@ -151,6 +174,10 @@ public partial class MainPageVM : ObservableRecipient
         FinishedSuccessfully = true;
     }
 
+    /// <summary>
+    /// 查询 GitHub 上最新的正式版本，并判断其是否高于已安装版本。
+    /// </summary>
+    /// <returns>可更新的版本信息；无需更新或查找失败时返回 <see langword="null"/>。</returns>
     private async Task<GitHubRelease?> IsNewerVersionAvailable(CancellationToken cancellationToken)
     {
         var newestVersionFound = await GetLatestVersionAsync(cancellationToken);
@@ -170,6 +197,7 @@ public partial class MainPageVM : ObservableRecipient
             return null;
         }
 
+        // 发布资产中以 "JASM_" 开头的即为程序压缩包。
         var getJasmAsset = newestVersionFound?.Assets?.FirstOrDefault(a => a.Name?.StartsWith("JASM_") ?? false);
 
         if (getJasmAsset?.BrowserDownloadUrl is null)
@@ -191,14 +219,22 @@ public partial class MainPageVM : ObservableRecipient
         return release;
     }
 
+    /// <summary>
+    /// 将更新流程标记为已停止，并记录停止原因。
+    /// </summary>
+    /// <param name="stopReason">停止原因的描述文本。</param>
     public void Stop(string stopReason)
     {
         Stopped = true;
         StopReason = stopReason;
     }
 
+    /// <summary>
+    /// 下载最新版本的压缩包到临时工作目录。
+    /// </summary>
     private async Task DownloadLatestVersion(GitHubRelease gitHubRelease, CancellationToken cancellationToken)
     {
+        // 每次下载前重建工作目录，避免残留旧文件。
         if (Directory.Exists(_workDir))
         {
             Directory.Delete(_workDir, true);
@@ -233,12 +269,16 @@ public partial class MainPageVM : ObservableRecipient
         Log($"Latest version downloaded from {gitHubRelease.DownloadUrl}");
     }
 
+    /// <summary>
+    /// 将下载的压缩包解压到工作目录，并定位其中的 JASM 应用程序文件夹。
+    /// </summary>
     private async Task UnzipLatestVersion(CancellationToken cancellationToken)
     {
         Log("Extracting downloaded archive...");
 
         try
         {
+            // 解压为 CPU 密集型 IO 操作，放到线程池执行以免阻塞 UI 线程。
             await Task.Run(() => ExtractArchive(_zipPath, _workDir, cancellationToken), cancellationToken);
         }
         catch (OperationCanceledException)
@@ -251,6 +291,7 @@ public partial class MainPageVM : ObservableRecipient
             return;
         }
 
+        // 压缩包内通常包含一个以 "JASM" 开头的顶层文件夹。
         _extractedJasmFolder = new DirectoryInfo(_workDir).EnumerateDirectories().FirstOrDefault(folder =>
             folder.Name.StartsWith("JASM", StringComparison.CurrentCultureIgnoreCase))!;
 
@@ -265,7 +306,7 @@ public partial class MainPageVM : ObservableRecipient
 
     private static void ExtractArchive(string archivePath, string extractPath, CancellationToken cancellationToken)
     {
-        // Zip is fully handled by the in-box implementation, everything else (7z, rar, ...) by SharpCompress
+        // .zip 交给系统内置实现，其他格式（7z、rar 等）交给 SharpCompress。
         if (Path.GetExtension(archivePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
             ZipFile.ExtractToDirectory(archivePath, extractPath, overwriteFiles: true);
@@ -287,8 +328,12 @@ public partial class MainPageVM : ObservableRecipient
         }
     }
 
+    /// <summary>
+    /// 用解压出的新版本替换已安装的 JASM：先删除旧文件，再递归复制新文件。
+    /// </summary>
     private async Task InstallLatestVersion()
     {
+        // 自动更新器位于 JASM 目录的子目录中，因此取其父目录作为安装根目录。
         _installedJasmFolder = new DirectoryInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory)).Parent!;
         if (_installedJasmFolder is null)
         {
@@ -302,6 +347,7 @@ public partial class MainPageVM : ObservableRecipient
         var containsJasmExe = false;
         var containsSystemFiles = false;
         var systemFileFound = string.Empty;
+        // 属于用户数据、删除前需额外提醒的文件夹/文件。
         var warningFiles = new List<string>();
 
         foreach (var fileSystemInfo in _installedJasmFolder.EnumerateFileSystemInfos())
@@ -362,10 +408,12 @@ public partial class MainPageVM : ObservableRecipient
 
         Log("Deleting old files...", $"Path: {_installedJasmFolder.FullName}");
 
+        // 更新器自身、WebView2 用户数据以及日志目录需要保留，避免删除正在运行或用户数据。
         string[] doNotDeleteFiles = ["Elevator.exe", "JASM - Just Another Skin Manager.exe.WebView2", "logs"];
 
         foreach (var fileSystemInfo in _installedJasmFolder.EnumerateFileSystemInfos())
         {
+            // 跳过自动更新器自身的文件夹。
             if (fileSystemInfo.Name.StartsWith(autoUpdaterFolder.Name,
                     StringComparison.CurrentCultureIgnoreCase))
             {
@@ -392,7 +440,7 @@ public partial class MainPageVM : ObservableRecipient
         Log("JASM updated successfully");
     }
 
-    // https://stackoverflow.com/questions/58744/copy-the-entire-contents-of-a-directory-in-c-sharp
+    // 参考：https://stackoverflow.com/questions/58744/copy-the-entire-contents-of-a-directory-in-c-sharp
     private static void CopyFilesRecursively(DirectoryInfo source, DirectoryInfo target)
     {
         foreach (var dir in source.GetDirectories())
@@ -412,9 +460,13 @@ public partial class MainPageVM : ObservableRecipient
         Log("Clean up finished");
     }
 
-    // Copied from GIMI-ModManager.WinUI/Services/UpdateChecker.cs
+    // 取自 GIMI-ModManager.WinUI/Services/UpdateChecker.cs；只取最近两个发布以避免多余数据。
     private const string ReleasesApiUrl = "https://api.github.com/repos/Jorixon/JASM/releases?per_page=2";
 
+    /// <summary>
+    /// 调用 GitHub Releases API 获取最新的非预发布版本。
+    /// </summary>
+    /// <returns>最新正式版本；请求失败时返回 <see langword="null"/>。</returns>
     private async Task<ApiGitHubRelease?> GetLatestVersionAsync(CancellationToken cancellationToken)
     {
         _logger.LogInformation("Checking for latest version...");
@@ -433,11 +485,15 @@ public partial class MainPageVM : ObservableRecipient
             (JsonSerializer.Deserialize<ApiGitHubRelease[]>(text)) ?? Array.Empty<ApiGitHubRelease>();
 
         var latestReleases = gitHubReleases.Where(r => !r.PreRelease);
+        // 按解析出的版本号降序排列，取最高的一个作为最新版本。
         var latestVersion = latestReleases.OrderByDescending(r => new Version(r.TagName?.Trim('v') ?? ""));
 
         return latestVersion.FirstOrDefault();
     }
 
+    /// <summary>
+    /// 创建带 GitHub API 版本头与 User-Agent 的 HttpClient。
+    /// </summary>
     private HttpClient CreateHttpClient()
     {
         var httpClient = new HttpClient(new HttpClientHandler
@@ -450,6 +506,9 @@ public partial class MainPageVM : ObservableRecipient
         return httpClient;
     }
 
+    /// <summary>
+    /// GitHub Releases API 返回的发布对象。
+    /// </summary>
     private class ApiGitHubRelease
     {
         [JsonPropertyName("html_url")]
@@ -474,6 +533,9 @@ public partial class MainPageVM : ObservableRecipient
         public ApiAssets[]? Assets { get; set; }
     }
 
+    /// <summary>
+    /// 供安装流程使用的精简发布信息。
+    /// </summary>
     private class GitHubRelease
     {
         public Version Version { get; set; } = null!;
@@ -485,6 +547,7 @@ public partial class MainPageVM : ObservableRecipient
         public string FileName { get; set; } = null!;
     }
 
+    // 将日志同时写入 Serilog 与 UI 绑定的进度集合（新条目插入到顶部）。
     private void Log(string logMessage, string? footer = null)
     {
         _logger.LogInformation("Install Step {StepIndex} | Msg: {Message} | footer: {Footer}", (ProgressLog.Count + 1),
@@ -499,6 +562,9 @@ public partial class MainPageVM : ObservableRecipient
         ProgressLog.Insert(0, logEntry);
     }
 
+    /// <summary>
+    /// 启动更新后的 JASM 主程序，并在短暂延迟后退出更新器。
+    /// </summary>
     [RelayCommand]
     private async Task StartJasm()
     {
@@ -512,6 +578,11 @@ public partial class MainPageVM : ObservableRecipient
     }
 
 
+    /// <summary>
+    /// 弹出确认对话框，警告旧文件将被永久删除，并允许用户先打开安装目录查看。
+    /// </summary>
+    /// <param name="warningFiles">属于用户数据、将被一并删除的文件/文件夹。</param>
+    /// <returns>用户的选择结果；主按钮表示继续，次按钮或关闭表示取消。</returns>
     private async Task<ContentDialogResult> ShowDeleteWarning(ICollection<string> warningFiles)
     {
         var content = new ContentDialog
@@ -563,6 +634,9 @@ public partial class MainPageVM : ObservableRecipient
     }
 }
 
+/// <summary>
+/// GitHub 发布中的下载资产。
+/// </summary>
 internal class ApiAssets
 {
     [JsonPropertyName("name")]
@@ -572,6 +646,9 @@ internal class ApiAssets
     public string? BrowserDownloadUrl { get; set; }
 }
 
+/// <summary>
+/// 显示在进度日志列表中的一条记录。
+/// </summary>
 public class LogEntry
 {
     public string Message { get; set; } = string.Empty;
@@ -579,6 +656,9 @@ public class LogEntry
     public DateTime TimeStamp { get; set; } = DateTime.Now;
 }
 
+/// <summary>
+/// 更新流程的四个阶段状态，用于驱动界面上的进度指示。
+/// </summary>
 public partial class UpdateProgress : ObservableObject
 {
     [ObservableProperty]
@@ -593,6 +673,9 @@ public partial class UpdateProgress : ObservableObject
     [ObservableProperty]
     public partial bool InstallingLatestUpdate { get; set; } = false;
 
+    /// <summary>
+    /// 重置所有阶段状态。
+    /// </summary>
     public void Reset()
     {
         CheckingForLatestUpdate = false;
@@ -601,6 +684,9 @@ public partial class UpdateProgress : ObservableObject
         InstallingLatestUpdate = false;
     }
 
+    /// <summary>
+    /// 推进到下一个尚未完成的阶段（检查 → 下载 → 解压 → 安装）。
+    /// </summary>
     public void NextStage()
     {
         if (!CheckingForLatestUpdate)

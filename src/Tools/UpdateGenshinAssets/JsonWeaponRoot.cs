@@ -2,6 +2,9 @@
 
 namespace UpdateGenshinAssets;
 
+/// <summary>
+/// 上游武器数据中的单条记录。
+/// </summary>
 public class Datum
 {
     [JsonPropertyName("object_type")]
@@ -23,6 +26,9 @@ public class Datum
     public string Link { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// 上游武器数据 JSON 的根对象，包含数据版本与武器列表。
+/// </summary>
 public class JsonWeaponRoot
 {
     [JsonPropertyName("version")]

@@ -9,18 +9,31 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
 public partial class CharacterGalleryViewModel
 {
+    /// <summary>
+    /// 判断是否可以打开模组文件夹：文件夹路径存在且未在导航或忙碌中。
+    /// </summary>
     private bool CanOpenModFolder(ModGridItemVm? vm) =>
         vm is not null && !IsNavigating && !IsBusy && !vm.FolderPath.IsNullOrEmpty() && Directory.Exists(vm.FolderPath);
 
+    /// <summary>
+    /// 使用资源管理器打开指定模组的文件夹。
+    /// </summary>
+    /// <param name="vm">目标模组网格项。</param>
     [RelayCommand(CanExecute = nameof(CanOpenModFolder))]
     private async Task OpenModFolder(ModGridItemVm vm)
     {
         await Launcher.LaunchFolderPathAsync(vm.FolderPath);
     }
 
-
+    /// <summary>
+    /// 判断是否可以打开模组链接：存在模组 URL 且未在导航或忙碌中。
+    /// </summary>
     private bool CanOpenModUrl(ModGridItemVm? vm) => vm is not null && !IsNavigating && !IsBusy && vm.HasModUrl;
 
+    /// <summary>
+    /// 使用默认浏览器打开指定模组的来源链接。
+    /// </summary>
+    /// <param name="vm">目标模组网格项。</param>
     [RelayCommand(CanExecute = nameof(CanOpenModUrl))]
     private async Task OpenModUrl(ModGridItemVm vm)
     {
@@ -28,8 +41,10 @@ public partial class CharacterGalleryViewModel
     }
 
     /// <summary>
-    /// return the result of the dialog and if the checkbox "Do not ask again" is checked
+    /// 显示删除确认对话框，并返回对话框结果以及用户是否勾选了“不再询问”。
     /// </summary>
+    /// <param name="vm">待删除的模组网格项。</param>
+    /// <returns>对话框结果与“不再询问”勾选状态的元组。</returns>
     private async Task<(ContentDialogResult, bool)> PromptDeleteDialog(ModGridItemVm vm)
     {
         var windowManager = WindowManagerService;
@@ -61,13 +76,17 @@ public partial class CharacterGalleryViewModel
             DefaultButton = ContentDialogButton.Primary,
         };
 
-        // get result and check if checkbox is checked
+        // 读取对话框结果，并检查“不再询问”是否被勾选
         var result = await windowManager.ShowDialogAsync(dialog);
         var doNotAskAgain = doNotAskAgainCheckBox.IsChecked == true;
 
         return (result, doNotAskAgain);
     }
 
+    /// <summary>
+    /// 删除指定模组。若设置允许提示，则先显示确认对话框；删除失败时显示错误通知。
+    /// </summary>
+    /// <param name="vm">待删除的模组网格项。</param>
     [RelayCommand(CanExecute = nameof(CanOpenModFolder))]
     private async Task DeleteMod(ModGridItemVm vm)
     {
@@ -79,6 +98,7 @@ public partial class CharacterGalleryViewModel
             await LocalSettingsService
                 .ReadOrCreateSettingAsync<CharacterGallerySettings>(CharacterGallerySettings.Key);
 
+        // 仅在用户未勾选“不再询问”时显示确认对话框
         if (settings.CanDeleteDialogPrompt)
         {
             var (result, doNotAskAgainChecked) = await PromptDeleteDialog(vm);

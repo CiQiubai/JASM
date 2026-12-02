@@ -1,16 +1,26 @@
 ﻿namespace GIMI_ModManager.Core.Helpers;
 
+/// <summary>
+/// 模组文件夹名辅助方法：处理启用/禁用前缀与名称比较。
+/// </summary>
 public static class ModFolderHelpers
 {
+    /// <summary>
+    /// 禁用模组使用的标准文件夹名前缀。
+    /// </summary>
     public const string DISABLED_PREFIX = "DISABLED_";
+
+    /// <summary>
+    /// 兼容旧版本的备用禁用前缀。
+    /// </summary>
     public const string ALT_DISABLED_PREFIX = "DISABLED";
 
 
     /// <summary>
-    /// Gets the folder name without the disabled prefix. If the folder does not have the disabled prefix, it returns the same string.
+    /// 去掉文件夹名的禁用前缀；没有前缀时原样返回。
     /// </summary>
-    /// <param name="folderName"></param>
-    /// <returns></returns>
+    /// <param name="folderName">文件夹名。</param>
+    /// <returns>去掉禁用前缀后的名称。</returns>
     public static string GetFolderNameWithoutDisabledPrefix(string folderName)
     {
         if (folderName.StartsWith(DISABLED_PREFIX, StringComparison.CurrentCultureIgnoreCase))
@@ -23,11 +33,10 @@ public static class ModFolderHelpers
     }
 
     /// <summary>
-    /// Gets the folder name with the disabled prefix. If the folder already has the disabled prefix, it returns the same string.
-    /// If it has the alternate disabled prefix, it returns it with the normal disabled prefix.
+    /// 为文件夹名添加禁用前缀。已带标准前缀时原样返回；带备用前缀时替换为标准前缀。
     /// </summary>
-    /// <param name="folderName"></param>
-    /// <returns></returns>
+    /// <param name="folderName">文件夹名。</param>
+    /// <returns>带禁用前缀的名称。</returns>
     public static string GetFolderNameWithDisabledPrefix(string folderName)
     {
         if (folderName.StartsWith(DISABLED_PREFIX, StringComparison.CurrentCultureIgnoreCase))
@@ -40,12 +49,11 @@ public static class ModFolderHelpers
     }
 
     /// <summary>
-    /// Compares two folder names, ignoring case and the disabled prefix.
+    /// 比较两个文件夹名，忽略大小写与禁用前缀。
     /// </summary>
-    /// <param name="folderName1"></param>
-    /// <param name="folderName2"></param>
-    /// <param name="absolutePaths">Specify if folderNames are absolute paths</param>
-    /// <returns></returns>
+    /// <param name="folderName1">第一个名称。</param>
+    /// <param name="folderName2">第二个名称。</param>
+    /// <param name="absolutePaths">为 <c>true</c> 时参数被视为绝对路径，只比较末级目录名。</param>
     public static bool FolderNameEquals(string folderName1, string folderName2, bool absolutePaths = false)
     {
         if (absolutePaths)
@@ -59,7 +67,7 @@ public static class ModFolderHelpers
     }
 
     /// <summary>
-    /// Compares two absolute paths, ignoring case and trailing directory separators. Also compares the folder names ignoring the disabled prefix.
+    /// 比较两个绝对路径：忽略大小写与末尾分隔符，且末级文件夹名比较时忽略禁用前缀。
     /// </summary>
     public static bool AbsModFolderCompare(string absPath, string absOtherPath)
     {
@@ -77,11 +85,10 @@ public static class ModFolderHelpers
     }
 
     /// <summary>
-    /// Checks if the folder name has the disabled prefix.
+    /// 判断文件夹名是否带有任一禁用前缀。
     /// </summary>
-    /// <param name="folderName"></param>
-    /// <param name="absolutePath">Specify if folderName is absolute path or just the folder name</param>
-    /// <returns></returns>
+    /// <param name="folderName">文件夹名或绝对路径。</param>
+    /// <param name="absolutePath">为 <c>true</c> 时从绝对路径中取末级目录名。</param>
     public static bool FolderHasDisabledPrefix(string folderName, bool absolutePath = false)
     {
         if (absolutePath)
@@ -92,11 +99,17 @@ public static class ModFolderHelpers
     }
 
 
+    /// <summary>
+    /// 判断条目名称是否为 JASM 生成的文件（以 <c>.JASM_</c> 开头）。
+    /// </summary>
     public static bool IsJASMFileEntry(string entry)
     {
         return entry.StartsWith(".JASM_", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// 判断文件系统条目是否为 JASM 生成的文件（以 <c>.JASM_</c> 开头）。
+    /// </summary>
     public static bool IsJASMFileEntry(FileSystemInfo entry)
     {
         return entry.Name.StartsWith(".JASM_", StringComparison.OrdinalIgnoreCase);

@@ -8,8 +8,8 @@ using System.Xml.Linq;
 namespace JASM.Tests.Localization;
 
 /// <summary>
-/// Guards the key conventions and culture fallback behaviour that the previous localization setup
-/// provided. A failure here means the XAML Uids or the loose <c>Strings/</c> files stopped resolving.
+/// 守护旧本地化方案提供的键命名约定与区域回退行为。这里的失败意味着 XAML Uid 或
+/// 松散 <c>Strings/</c> 资源文件不再能被解析。
 /// </summary>
 public class ReswStringLocalizerFactoryTests : IDisposable
 {
@@ -18,6 +18,7 @@ public class ReswStringLocalizerFactoryTests : IDisposable
 
     public void Dispose()
     {
+        // 清理本次测试生成的临时资源目录。
         if (Directory.Exists(_rootDirectory))
             Directory.Delete(_rootDirectory, true);
     }
@@ -156,6 +157,7 @@ public class ReswStringLocalizerFactoryTests : IDisposable
 
         var localizer = CreateLocalizer();
 
+        // UI 区域性决定取哪份资源，格式化却使用 CurrentCulture（此处为德语的逗号小数分隔符）。
         var originalUiCulture = CultureInfo.CurrentUICulture;
         var originalCulture = CultureInfo.CurrentCulture;
         try
@@ -274,6 +276,9 @@ public class ReswStringLocalizerFactoryTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// 基于临时根目录创建待测的本地化工厂。
+    /// </summary>
     private ReswStringLocalizerFactory CreateFactory()
     {
         var pathProvider = new AppPathProvider(
@@ -286,6 +291,7 @@ public class ReswStringLocalizerFactoryTests : IDisposable
     private IStringLocalizer CreateLocalizer() =>
         CreateFactory().Create(typeof(ReswStringLocalizerFactoryTests));
 
+    // 生成一个包含标准 resheader 的合法资源文件，条目由调用方给出。
     private void WriteResourceFile(string language, string fileName, params (string Name, string Value)[] entries)
     {
         var document = new XDocument(
@@ -311,6 +317,7 @@ public class ReswStringLocalizerFactoryTests : IDisposable
         File.WriteAllText(path, content);
     }
 
+    // 资源文件约定位于 <根目录>/Strings/<语言代码>/ 下。
     private string GetResourceFilePath(string language, string fileName)
     {
         var directory = Path.Combine(_rootDirectory, "Strings", language);
@@ -318,6 +325,7 @@ public class ReswStringLocalizerFactoryTests : IDisposable
         return Path.Combine(directory, fileName);
     }
 
+    // 临时切换 UI 区域性，执行断言后恢复原值。
     private static void WithUiCulture(string cultureName, Action action)
     {
         var original = CultureInfo.CurrentUICulture;

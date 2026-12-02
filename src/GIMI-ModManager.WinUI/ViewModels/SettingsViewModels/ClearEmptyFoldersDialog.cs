@@ -7,16 +7,32 @@ using NotificationManager = GIMI_ModManager.WinUI.Services.Notifications.Notific
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
+/// <summary>
+/// “清理空文件夹”确认对话框，确认后删除角色模组目录及 Mods 根目录下的空文件夹。
+/// </summary>
 internal partial class ClearEmptyFoldersDialog
 {
+    /// <summary>
+    /// 获取或设置皮肤管理服务（依赖注入）。
+    /// </summary>
     [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
+
+    /// <summary>
+    /// 获取或设置通知管理器（依赖注入）。
+    /// </summary>
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
+
+    /// <summary>
+    /// 获取或设置窗口管理服务（依赖注入）。
+    /// </summary>
     [Inject]
     public partial IWindowManagerService WindowManagerService { get; set; }
 
-
+    /// <summary>
+    /// 显示确认对话框；用户确认后执行空文件夹清理并显示删除结果通知。
+    /// </summary>
     public async Task ShowDialogAsync()
     {
         var dialog = new ContentDialog()
@@ -41,6 +57,7 @@ internal partial class ClearEmptyFoldersDialog
 
         if (result == ContentDialogResult.Primary)
         {
+            // 清理操作涉及文件系统，放到线程池执行避免阻塞 UI 线程
             var deletedFolders = await Task.Run(() => SkinManagerService.CleanCharacterFolders());
             var sb = new StringBuilder();
             sb.AppendLine("Deleted folders:");

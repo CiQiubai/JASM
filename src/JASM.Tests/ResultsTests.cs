@@ -3,6 +3,9 @@ using GIMI_ModManager.Core.Entities.Mods.Contract;
 
 namespace JASM.Tests;
 
+/// <summary>
+/// 验证结果联合类型（<see cref="JasmError"/> 与 Success 等）的行为。
+/// </summary>
 public class ResultsTests
 {
     [Fact]
@@ -53,6 +56,7 @@ public class ResultsTests
     [Fact]
     public void GetModSettingsResult_SwitchExpressionIsExhaustive()
     {
+        // 该 switch 没有 default 分支，能编译即证明联合类型的模式匹配是穷尽的。
         static string Describe(GetModSettingsResult result) => result switch
         {
             ModSettings settings => settings.CustomName ?? "unnamed",

@@ -3,43 +3,46 @@ using GIMI_ModManager.Core.Services.GameBanana.Models;
 
 namespace GIMI_ModManager.Core.Services.GameBanana;
 
+/// <summary>
+/// GameBanana API 客户端接口。
+/// </summary>
 public interface IApiGameBananaClient
 {
     /// <summary>
-    /// Checks if the GameBanana API is reachable.
+    /// 检查 GameBanana API 是否可访问。
     /// </summary>
     public Task<bool> HealthCheckAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the mod profile from the GameBanana API.
+    /// 从 GameBanana API 获取模组资料。
     /// </summary>
-    /// <param name="modId">The Game banana's mod Id</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>ApiModProfile if mod exists or null</returns>
+    /// <param name="modId">GameBanana 的模组 Id。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>模组存在时返回 <see cref="ApiModProfile"/>，否则返回 <c>null</c>。</returns>
     public Task<ApiModProfile?> GetModProfileAsync(GbModId modId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the mod files info from the GameBanana API.
+    /// 从 GameBanana API 获取模组文件信息。
     /// </summary>
-    /// <param name="modId">The Game banana's mod Id</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>ApiModFilesInfo if mod exists or null</returns>
+    /// <param name="modId">GameBanana 的模组 Id。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>模组存在时返回 <see cref="ApiModFilesInfo"/>，否则返回 <c>null</c>。</returns>
     public Task<ApiModFilesInfo?> GetModFilesInfoAsync(GbModId modId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Checks if the mod file exists on GameBanana.
+    /// 检查模组文件是否存在于 GameBanana。
     /// </summary>
     public Task<bool> ModFileExists(GbModFileId modFileId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Download mod file from GameBanana.
+    /// 从 GameBanana 下载模组文件。
     /// </summary>
-    /// <param name="modFileId">The Game banana's mod files Id</param>
-    /// <param name="destinationFile">File  stream to write the contents to</param>
-    /// <param name="progress">Reports to as a percentage from 0 to 100</param>
-    /// <param name="cancellationToken">Cancels the download but does not delete the destinationFile</param>
-    /// <exception cref="InvalidOperationException">When mod is not found</exception>
-    /// <exception cref="HttpRequestException"></exception>
+    /// <param name="modFileId">GameBanana 的模组文件 Id。</param>
+    /// <param name="destinationFile">用于写入内容的目标文件流。</param>
+    /// <param name="progress">以 0 到 100 的百分比报告下载进度。</param>
+    /// <param name="cancellationToken">取消下载，但不会删除目标文件。</param>
+    /// <exception cref="InvalidOperationException">未找到模组。</exception>
+    /// <exception cref="HttpRequestException">HTTP 请求失败。</exception>
     public Task DownloadModAsync(GbModFileId modFileId, FileStream destinationFile, IProgress<int>? progress,
         CancellationToken cancellationToken = default);
 }

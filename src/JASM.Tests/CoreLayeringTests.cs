@@ -3,9 +3,8 @@ using NetArchTest.Rules;
 namespace JASM.Tests;
 
 /// <summary>
-/// Enforces the Core dependency rules documented in docs/architecture.md §2 (R1–R4).
-/// A failure here means a using directive was added in the wrong direction, not that the
-/// feature under test is broken.
+/// 强制执行 docs/architecture.md §2 中记录的 Core 依赖规则（R1–R4）。
+/// 这里的失败意味着 using 指令方向写错，而不是被测功能本身有问题。
 /// </summary>
 public class CoreLayeringTests
 {
@@ -62,6 +61,7 @@ public class CoreLayeringTests
         AssertRuleHolds(result, "R4");
     }
 
+    // 防止命名空间为空导致架构规则退化成恒真断言。
     [Theory]
     [InlineData(Contracts)]
     [InlineData(Entities)]
@@ -80,6 +80,7 @@ public class CoreLayeringTests
         if (result.IsSuccessful)
             return;
 
+        // 失败时列出违规类型，便于快速定位越层引用。
         var offenders = string.Join(", ", result.FailingTypeNames ?? []);
         Assert.Fail($"违反 {rule}：见 docs/architecture.md 第 1.4 节。违规类型：{offenders}");
     }

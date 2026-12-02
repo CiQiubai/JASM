@@ -7,19 +7,27 @@ using Microsoft.UI.Xaml.Controls;
 namespace GIMI_ModManager.WinUI.Composition;
 
 /// <summary>
-/// Collects the ViewModel → Page pairs and applies them to the container in one step, so the page
-/// registry and the DI registrations can never drift apart.
+/// 收集 ViewModel 与 Page 的配对关系，并一次性注册到 DI 容器，
+/// 使页面注册表与容器中的注册不会出现不一致。
 /// </summary>
 /// <remarks>
-/// This is composition-root code: it lives outside <c>Services/</c> because it is allowed to reference
-/// <c>Views</c> / <c>ViewModels</c> (docs/architecture.md §1.5, R6).
+/// 这里属于组合根代码：之所以放在 <c>Services/</c> 之外，是因为它允许引用 <c>Views</c> / <c>ViewModels</c>
+/// （见 docs/architecture.md §1.5，规则 R6）。
 /// </remarks>
 public sealed class PageServiceBuilder
 {
     private readonly List<PageRegistration> _registrations = new();
+    // 以 ViewModel 的完整类型名为键，用于快速检测重复注册
     private readonly Dictionary<string, Type> _keys = new(StringComparer.Ordinal);
     private bool _built;
 
+    /// <summary>
+    /// 注册一个可导航页面及其对应的 ViewModel。
+    /// </summary>
+    /// <typeparam name="TViewModel">页面绑定的 ViewModel 类型。</typeparam>
+    /// <typeparam name="TPage">页面类型。</typeparam>
+    /// <returns>当前构建器，便于链式调用。</returns>
+    /// <exception cref="ArgumentException">该 ViewModel 或页面类型已被注册。</exception>
     public PageServiceBuilder AddPage<TViewModel, TPage>()
         where TViewModel : ObservableObject
         where TPage : Page
@@ -41,6 +49,11 @@ public sealed class PageServiceBuilder
         return this;
     }
 
+    /// <summary>
+    /// 将所有已收集的 ViewModel 与 Page 注册为瞬态服务，并注册 <see cref="IPageService"/> 单例。
+    /// </summary>
+    /// <param name="services">目标 DI 容器。</param>
+    /// <exception cref="InvalidOperationException">该方法已被调用过。</exception>
     public void Build(IServiceCollection services)
     {
         if (_built)

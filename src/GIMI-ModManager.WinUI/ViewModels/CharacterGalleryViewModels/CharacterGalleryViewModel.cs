@@ -22,6 +22,10 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 
+/// <summary>
+/// 角色图库页的视图模型，以网格形式展示某个角色/对象的模组，并支持搜索、排序、切换与导航。
+/// 该类通过 partial 文件拆分为命令定义等部分。
+/// </summary>
 public partial class CharacterGalleryViewModel : ObservableRecipient, INavigationAware
 {
     [Inject]
@@ -48,25 +52,53 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     private ICharacterModList? _modList;
     private ICharacterSkin? _selectedSkin;
 
+    /// <summary>
+    /// 在图库初始化完成后触发。
+    /// </summary>
     public event EventHandler? Initialized;
 
     private readonly List<ModGridItemVm> _backendMods = new();
+
+    /// <summary>
+    /// 获取当前显示在图库网格中的模组集合。
+    /// </summary>
     public ObservableCollection<ModGridItemVm> Mods { get; } = new();
+
+    /// <summary>
+    /// 获取当前角色的可选皮肤集合。
+    /// </summary>
     public ObservableCollection<SelectCharacterTemplate> CharacterSkins { get; } = new();
 
+    /// <summary>
+    /// 获取侧边导航中的可改装对象列表。
+    /// </summary>
     public ObservableCollection<SelectableModdableObjectVm> ModdableObjectVms { get; } = new();
 
+    /// <summary>
+    /// 获取或设置当前排序方式标识。
+    /// </summary>
     [ObservableProperty]
     public partial string SelectedSortingMethod { get; set; }
+
+    /// <summary>
+    /// 获取或设置是否降序排序。
+    /// </summary>
     [ObservableProperty]
     public partial bool SortByDescending { get; set; }
 
+    /// <summary>
+    /// 获取当前角色是否拥有多个皮肤。
+    /// </summary>
     public bool MultipleCharacterSkins => CharacterSkins.Count > 1;
 
+    /// <summary>
+    /// 获取标题中显示的对象名称：非默认皮肤时显示皮肤名，否则显示对象名。
+    /// </summary>
     public string ModdableObjectName
     {
         get
         {
+            // 默认皮肤没有独立名称，此时回退到角色/对象名称
             if (_selectedSkin is not null &&
                 !_selectedSkin.InternalName.Id.Contains("default", StringComparison.OrdinalIgnoreCase))
                 return _selectedSkin.DisplayName;
@@ -75,18 +107,33 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         }
     }
 
+    /// <summary>
+    /// 获取标题区域显示的图片地址，未加载时使用占位图。
+    /// </summary>
     public Uri ModdableObjectImagePath =>
         _selectedSkin?.ImageUri ?? _moddableObject?.ImageUri ?? ModModel.PlaceholderImagePath;
 
+    /// <summary>
+    /// 获取或设置网格项的宽度。
+    /// </summary>
     [ObservableProperty]
     public partial int GridItemWidth { get; set; }
 
+    /// <summary>
+    /// 获取或设置网格项的高度。
+    /// </summary>
     [ObservableProperty]
     public partial int GridItemHeight { get; set; }
 
+    /// <summary>
+    /// 获取或设置是否使用单选模式。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsSingleSelection { get; set; }
 
+    /// <summary>
+    /// 获取或设置图库是否正在加载；忙碌时禁用大部分命令。
+    /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ToggleViewCommand), nameof(ToggleModCommand),
         nameof(ToggleSingleSelectionCommand), nameof(SetHeightWidthCommand), nameof(OpenModFolderCommand),
@@ -124,6 +171,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
 
     partial void OnInjected()
     {
+        // 依赖注入完成后恢复上次保存的图库设置
         var settings = LocalSettingsService.ReadSetting<CharacterGallerySettings>(CharacterGallerySettings.Key) ??
                        new CharacterGallerySettings();
         GridItemHeight = settings.ItemHeight;
@@ -134,6 +182,10 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         IsNavPaneVisible = settings.IsNavPaneOpen;
     }
 
+    /// <summary>
+    /// 页面导航到此视图时解析目标对象、加载皮肤与模组并初始化侧边导航。
+    /// </summary>
+    /// <param name="parameter">导航参数，用于确定要展示的角色/对象。</param>
     public async void OnNavigatedTo(object parameter)
     {
         var internalName = new InternalName("_");
@@ -169,6 +221,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         _moddableObject = moddableObject;
         if (_moddableObject is ICharacter character)
         {
+            // 默认选中第一个皮肤，并为其建立可切换的皮肤列表
             _selectedSkin = character.Skins.First();
             foreach (var characterSkin in character.Skins)
             {
@@ -269,6 +322,10 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         await SaveCharacterGallerySettings(settings).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 处理排序方向切换按钮的变化，刷新内容并持久化设置。
+    /// </summary>
+    /// <param name="sortByDescending">是否降序。</param>
     public async void OnSortToggleButtonChanged(bool sortByDescending)
     {
         SortByDescending = sortByDescending;
@@ -279,6 +336,10 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         await SaveCharacterGallerySettings(settings).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 处理搜索框文本变化并刷新网格内容。
+    /// </summary>
+    /// <param name="searchText">搜索文本。</param>
     public void OnSearchBoxTextChanged(string? searchText)
     {
         SearchText = searchText.IsNullOrEmpty() ? string.Empty : searchText;
@@ -335,6 +396,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
                 break;
         }
 
+        // 已启用的模组统一置顶，保持其原有相对顺序
         var enabledMods = gridItemVms.Where(m => m.IsEnabled);
 
         foreach (var mod in enabledMods.Reverse())
@@ -389,6 +451,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
             Update(existingModVm, modVm);
     }
 
+    // 仅更新可能变化的字段，避免整体替换导致界面重建
     private static void Update(ModGridItemVm oldItem, ModGridItemVm newItem)
     {
         oldItem.FolderPath = newItem.FolderPath;
@@ -420,11 +483,15 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     }
 
 
+    /// <summary>
+    /// 页面离开时调用，此处无需清理资源。
+    /// </summary>
     public void OnNavigatedFrom()
     {
     }
 
 
+    // 出错时稍作延迟再返回上一页，避免与导航动画冲突
     private void ErrorNavigateBack()
     {
         Task.Run(async () =>

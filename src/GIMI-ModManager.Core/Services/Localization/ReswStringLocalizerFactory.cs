@@ -7,19 +7,18 @@ using System.Xml.Linq;
 namespace GIMI_ModManager.Core.Services.Localization;
 
 /// <summary>
-/// <see cref="IStringLocalizerFactory"/> backed by the loose <c>.resw</c> / <c>.resx</c> files under
-/// <see cref="IAppPathProvider.StringsDirectory"/>. Keeping the files loose instead of embedding them
-/// is what lets users drop in a new <c>Strings/&lt;culture&gt;</c> folder after deployment.
+/// 基于 <see cref="IAppPathProvider.StringsDirectory"/> 下松散 <c>.resw</c> / <c>.resx</c> 文件的
+/// <see cref="IStringLocalizerFactory"/>。文件保持松散而非嵌入资源，使用户可在部署后直接放入新的
+/// <c>Strings/&lt;culture&gt;</c> 目录。
 /// </summary>
 /// <remarks>
-/// <c>.resw</c> files are a subset of the ResX schema, so one reader handles both formats. The key
-/// conventions match the previous implementation: <c>Resources.*</c> keys are used verbatim, other
-/// files prefix their keys with <c>/FileName/</c>, and the first <c>.</c> after position 1 splits the
-/// Uid from the dependency property suffix.
+/// <c>.resw</c> 是 ResX 架构的子集，因此同一个读取器即可处理两种格式。键约定沿用旧实现：
+/// <c>Resources.*</c> 的键原样使用，其他文件会给键加上 <c>/FileName/</c> 前缀，
+/// 并在位置 1 之后的第一个 <c>.</c> 处将 Uid 与依赖属性后缀分开。
 /// </remarks>
 public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResourceCatalog
 {
-    /// <summary>Culture whose resources are used when the current UI culture has no match.</summary>
+    /// <summary>当当前 UI 区域性没有匹配资源时使用的默认区域性代码。</summary>
     public const string DefaultLanguageCode = "en-us";
 
     private const string DefaultResourceFileStem = "Resources";
@@ -33,6 +32,11 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
 
     private Snapshot _snapshot;
 
+    /// <summary>
+    /// 创建工厂并在构造时加载一次资源快照。
+    /// </summary>
+    /// <param name="pathProvider">提供 Strings 目录路径的路径提供者。</param>
+    /// <param name="logger">日志记录器。</param>
     public ReswStringLocalizerFactory(IAppPathProvider pathProvider, ILogger<ReswStringLocalizerFactory> logger)
     {
         _pathProvider = pathProvider;
@@ -40,14 +44,21 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         _snapshot = Load();
     }
 
+    /// <summary>默认语言代码。</summary>
     public string DefaultLanguage => DefaultLanguageCode;
 
+    /// <summary>当前快照中可用的语言代码。</summary>
     public IReadOnlyList<string> AvailableLanguages => Volatile.Read(ref _snapshot).AvailableLanguages;
 
+    /// <summary>创建基于本工厂快照的本地化器。</summary>
     public IStringLocalizer Create(Type resourceSource) => new ReswStringLocalizer(this);
 
+    /// <summary>创建基于本工厂快照的本地化器。</summary>
     public IStringLocalizer Create(string baseName, string location) => new ReswStringLocalizer(this);
 
+    /// <summary>
+    /// 获取当前 UI 区域性下指定 Uid 的资源条目（不回退默认语言）。
+    /// </summary>
     public IReadOnlyList<LocalizedResourceItem> GetItems(string uid)
     {
         ArgumentNullException.ThrowIfNull(uid);
@@ -62,8 +73,15 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
             : Array.Empty<LocalizedResourceItem>();
     }
 
+    /// <summary>
+    /// 重新加载资源并原子地替换快照。
+    /// </summary>
     public void Reload() => Volatile.Write(ref _snapshot, Load());
 
+    /// <summary>
+    /// 获取指定 Uid 的本地化值；当前语言缺失时回退到默认语言，仍缺失则返回 <c>null</c>。
+    /// 同一 Uid 有多个条目时取最后一个。
+    /// </summary>
     internal string? GetLocalizedValue(string uid)
     {
         var snapshot = Volatile.Read(ref _snapshot);
@@ -83,6 +101,9 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
             : null;
     }
 
+    /// <summary>
+    /// 获取全部本地化字符串；可选择是否合并默认语言中尚未覆盖的键。
+    /// </summary>
     internal IReadOnlyList<LocalizedString> GetAllStrings(bool includeParentCultures)
     {
         var snapshot = Volatile.Read(ref _snapshot);
@@ -101,6 +122,7 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
             result.Add(new LocalizedString(pair.Key, pair.Value[^1].Value));
         }
 
+        // 当前语言即默认语言时无需再补充，避免重复。
         if (!includeParentCultures || language == DefaultLanguageCode)
             return result;
 
@@ -115,6 +137,7 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         return result;
     }
 
+    // 依次尝试当前 UI 区域性及其父级区域性，找到第一个存在的语言；可选地回退到默认语言。
     private static string? ResolveLanguage(Snapshot snapshot, bool includeDefaultLanguage)
     {
         foreach (var candidate in GetCultureCandidates(CultureInfo.CurrentUICulture))
@@ -129,6 +152,7 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         return null;
     }
 
+    // 从当前区域性逐级向上遍历父区域性，生成小写的候选语言代码（去重）。
     private static IEnumerable<string> GetCultureCandidates(CultureInfo culture)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -145,6 +169,7 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         }
     }
 
+    // 扫描 Strings 目录下的所有语言子目录，构建资源快照；确保默认语言始终存在。
     private Snapshot Load()
     {
         var stringsDirectory = _pathProvider.StringsDirectory;
@@ -181,6 +206,7 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         return new Snapshot(languages, languageOrder.AsReadOnly());
     }
 
+    // 加载单个语言目录下的所有资源文件，按 Uid 聚合条目；读取失败的文件会被跳过并记录警告。
     private IReadOnlyDictionary<string, IReadOnlyList<LocalizedResourceItem>> LoadLanguage(
         string languageCode,
         string languageDirectory)
@@ -219,11 +245,13 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         return result;
     }
 
+    // 仅枚举受支持的扩展名（.resw/.resx），并按文件名排序以保证加载顺序稳定。
     private static IEnumerable<string> EnumerateResourceFiles(string languageDirectory) =>
         Directory.EnumerateFiles(languageDirectory)
             .Where(file => _supportedExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
             .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
 
+    // 解析单个 resw/resx 文件：Resources.* 文件的键不加前缀，其他文件加 /文件名/ 前缀。
     private static IEnumerable<LocalizedResourceItem> ReadItems(string filePath)
     {
         var document = XDocument.Load(filePath, LoadOptions.PreserveWhitespace);
@@ -245,6 +273,7 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
         }
     }
 
+    // 位置 0 的 '.' 可能是路径前缀的一部分，因此只有位置大于 1 的 '.' 才被视为 Uid 与属性名分隔符。
     internal static LocalizedResourceItem CreateItem(string name, string value)
     {
         var separatorIndex = name.IndexOf('.');
@@ -256,6 +285,9 @@ public sealed class ReswStringLocalizerFactory : IStringLocalizerFactory, IResou
             : new LocalizedResourceItem(name, string.Empty, value);
     }
 
+    /// <summary>
+    /// 不可变的资源快照；重新加载时整体替换，通过 <see cref="Volatile"/> 读写保证并发安全。
+    /// </summary>
     private sealed class Snapshot
     {
         public Snapshot(

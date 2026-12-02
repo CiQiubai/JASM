@@ -9,6 +9,9 @@ using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
+/// <summary>
+/// 模组预设处理服务：应用预设、保存/应用当前模组偏好，并在需要时自动刷新 3Dmigoto。
+/// </summary>
 public sealed partial class ModPresetHandlerService(
     ModPresetService modPresetService,
     UserPreferencesService preferencesService,
@@ -16,6 +19,7 @@ public sealed partial class ModPresetHandlerService(
     ElevatorService elevatorService,
     ILocalSettingsService localSettingsService)
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModPresetHandlerService> Logger { get; set; }
 
@@ -26,9 +30,14 @@ public sealed partial class ModPresetHandlerService(
     private readonly ILocalSettingsService _localSettingsService = localSettingsService;
 
 
+    /// <summary>获取全部模组预设，按索引排序。</summary>
     public Task<IEnumerable<ModPreset>> GetModPresetsAsync()
         => Task.FromResult(_modPresetService.GetPresets().OrderBy(p => p.Index).AsEnumerable());
 
+    /// <summary>应用指定名称的模组预设。</summary>
+    /// <param name="presetName">预设名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>操作结果；Release 下异常会转换为错误结果。</returns>
     public async Task<Result> ApplyModPresetAsync(string presetName, CancellationToken cancellationToken = default)
     {
         try
@@ -36,6 +45,7 @@ public sealed partial class ModPresetHandlerService(
             return await InternalModPresetAsync(presetName, cancellationToken).ConfigureAwait(false);
         }
 #if DEBUG
+        // 调试时直接抛出，便于定位问题
         catch (Exception)
         {
             throw;
@@ -50,6 +60,9 @@ public sealed partial class ModPresetHandlerService(
     }
 
 
+    /// <summary>应用预设的实际逻辑：应用预设、写入模组偏好，并在条件允许时自动同步 3Dmigoto。</summary>
+    /// <param name="presetName">预设名称。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     private async Task<Result> InternalModPresetAsync(string presetName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(presetName, nameof(presetName));
@@ -83,6 +96,7 @@ public sealed partial class ModPresetHandlerService(
             if (modPreset.Mods.Count == 0)
                 return Result.Success(simpleNotification);
 
+            // 等待游戏加载完模组后再写入偏好，否则可能被覆盖
             await Task.Delay(5000, cancellationToken).ConfigureAwait(false);
             await _userPreferencesService.SetModPreferencesAsync(cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -91,6 +105,7 @@ public sealed partial class ModPresetHandlerService(
 
         if (await CanAutoSyncAsync().ConfigureAwait(false))
         {
+            // 刷新并等待 3Dmigoto 的 user.ini 发生变化后再写入偏好
             //await ElevatorService.RefreshGenshinMods().ConfigureAwait(false); // Wait and check for changes timout 5 seconds
             //await Task.Delay(5000).ConfigureAwait(false);
             await _elevatorService.RefreshAndWaitForUserIniChangesAsync().ConfigureAwait(false);
@@ -102,6 +117,7 @@ public sealed partial class ModPresetHandlerService(
 
         if (await CanAutoSyncAsync().ConfigureAwait(false))
         {
+            // 最后再刷新一次，使游戏内实际生效的模组与预设一致
             await Task.Delay(2000, cancellationToken).ConfigureAwait(false);
             await _elevatorService.RefreshGenshinMods().ConfigureAwait(false);
         }
@@ -111,6 +127,7 @@ public sealed partial class ModPresetHandlerService(
     }
 
 
+    /// <summary>判断是否可以自动同步：用户开启自动同步且 3Dmigoto（电梯服务）正在运行。</summary>
     private async Task<bool> CanAutoSyncAsync()
     {
         var autoSync = await _localSettingsService.ReadOrCreateSettingAsync<ModPresetSettings>(ModPresetSettings.Key)
@@ -119,6 +136,9 @@ public sealed partial class ModPresetHandlerService(
         return _elevatorService.CheckStatus() == ElevatorStatus.Running && autoSync.AutoSyncMods;
     }
 
+    /// <summary>把当前已启用模组的偏好保存到 user.ini。</summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>操作结果；Release 下异常会转换为错误结果。</returns>
     public async Task<Result> SaveActiveModPreferencesAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -139,6 +159,8 @@ public sealed partial class ModPresetHandlerService(
 #endif
     }
 
+    /// <summary>保存当前偏好的实际逻辑。</summary>
+    /// <param name="cancellationToken">取消令牌。</param>
     private async Task<Result> InternalSaveActivePreferencesAsync(CancellationToken cancellationToken)
     {
         await _userPreferencesService.SaveModPreferencesAsync().ConfigureAwait(false);
@@ -148,6 +170,9 @@ public sealed partial class ModPresetHandlerService(
             TimeSpan.FromSeconds(5)));
     }
 
+    /// <summary>把已保存的模组偏好写入 3Dmigoto 的 user.ini。</summary>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>操作结果；Release 下异常会转换为错误结果。</returns>
     public async Task<Result> ApplyActiveModPreferencesAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -169,6 +194,8 @@ public sealed partial class ModPresetHandlerService(
 #endif
     }
 
+    /// <summary>应用已保存偏好的实际逻辑。</summary>
+    /// <param name="cancellationToken">取消令牌。</param>
     private async Task<Result> InternalApplyActivePreferencesAsync(CancellationToken cancellationToken)
     {
         await _userPreferencesService.SetModPreferencesAsync(cancellationToken: cancellationToken)

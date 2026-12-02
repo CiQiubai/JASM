@@ -14,6 +14,9 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace GIMI_ModManager.Core.Entities.Mods.SkinMod;
 
+/// <summary>
+/// 模组设置文件的读写管理器，负责加载、缓存与保存 <c>.JASM_ModConfig.json</c>。
+/// </summary>
 public class SkinModSettingsManager
 {
     private readonly ISkinMod _skinMod;
@@ -25,6 +28,9 @@ public class SkinModSettingsManager
 
     private ModSettings? _settings;
 
+    /// <summary>
+    /// 已加载的设置中是否记录了合并 ini 路径。
+    /// </summary>
     public bool HasMergedIni => _settings?.MergedIniPath is not null;
 
     private static readonly JsonSerializerOptions _serializerOptions = new()
@@ -38,6 +44,12 @@ public class SkinModSettingsManager
     private readonly TimeProvider _timeProvider;
 
 
+    /// <summary>
+    /// 为指定模组创建设置管理器。
+    /// </summary>
+    /// <param name="skinMod">所属模组。</param>
+    /// <param name="logger">日志记录器，可选。</param>
+    /// <param name="timeProvider">时间提供器，用于测试时替换系统时间。</param>
     internal SkinModSettingsManager(ISkinMod skinMod, ILogger<SkinModSettingsManager>? logger = null,
         TimeProvider? timeProvider = null)
     {
@@ -47,10 +59,10 @@ public class SkinModSettingsManager
     }
 
 
+    // 初始化设置：若文件已存在则补齐缺失字段，否则创建新的设置文件。
+    // 返回模组 ID。
     internal async Task<Guid> InitializeAsync()
     {
-        // Check if the settings file exists
-
         if (File.Exists(SettingsFilePath))
         {
             var modSettings = await ReadSettingsAsync().ConfigureAwait(false);
@@ -68,6 +80,7 @@ public class SkinModSettingsManager
                 updateSettings = true;
             }
 
+            // 预览图文件已丢失时清除记录，并尝试重新检测。
             if (modSettings.ImagePath is not null && !File.Exists(modSettings.ImagePath.LocalPath))
             {
                 modSettings.ImagePath = null;
@@ -109,9 +122,15 @@ public class SkinModSettingsManager
         return newId;
     }
 
+    // 清空内存中的设置缓存。
     internal void ClearSettings() => _settings = null;
 
 
+    /// <summary>
+    /// 从指定完整路径读取设置文件（不缓存）。
+    /// 文件不存在或不是 JSON 文件时抛出异常。
+    /// </summary>
+    /// <param name="fullPath">设置文件的完整路径。</param>
     public static async Task<ModSettings> ReadSettingsAsync(string fullPath)
     {
         if (!File.Exists(fullPath))
@@ -125,6 +144,12 @@ public class SkinModSettingsManager
         return settings;
     }
 
+    /// <summary>
+    /// 读取当前模组的设置文件。
+    /// </summary>
+    /// <param name="useCache">为 <c>true</c> 且已有缓存时直接返回缓存。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <exception cref="ModSettingsNotFoundException">设置文件或目录不存在。</exception>
     public async Task<ModSettings> ReadSettingsAsync(bool useCache = false,
         CancellationToken cancellationToken = default)
     {
@@ -182,6 +207,12 @@ public class SkinModSettingsManager
     }
 
 
+    /// <summary>
+    /// 保存模组设置。
+    /// 预览图不在模组目录内时会先复制到模组目录；合并 ini 路径无效时会被清除。
+    /// </summary>
+    /// <param name="modSettings">要保存的设置。</param>
+    /// <param name="options">保存选项，如是否删除旧预览图。</param>
     public async Task SaveSettingsAsync(ModSettings modSettings, SaveSettingsOptions? options = null)
     {
         if (modSettings.ImagePath is not null && !SkinModHelpers.IsInModFolder(_skinMod, modSettings.ImagePath))
@@ -211,6 +242,9 @@ public class SkinModSettingsManager
         _settings = modSettings;
     }
 
+    /// <summary>
+    /// 获取已缓存的设置；尚未加载时返回未找到错误。
+    /// </summary>
     public LegacyModSettingsResult GetSettingsLegacy()
     {
         if (_settings is null)
@@ -260,6 +294,9 @@ public class SkinModSettingsManager
     }
 
 
+    /// <summary>
+    /// 更新最后一次检查时间并立即保存。
+    /// </summary>
     public async Task SetLastCheckedTimeAsync(DateTime dateTime)
     {
         var settings = _settings ?? await ReadSettingsAsync().ConfigureAwait(false);
@@ -268,6 +305,11 @@ public class SkinModSettingsManager
         await SaveSettingsAsync(settings).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 尝试获取已缓存的设置，不触发磁盘读取。
+    /// </summary>
+    /// <param name="modSettings">已缓存的设置；未加载时为 <c>null</c>。</param>
+    /// <returns>存在缓存时返回 <c>true</c>。</returns>
     public bool TryGetSettings([NotNullWhen(true)] out ModSettings? modSettings)
     {
         modSettings = _settings;
@@ -275,7 +317,7 @@ public class SkinModSettingsManager
     }
 
     /// <summary>
-    /// This is helper wrapper function for <see cref="ReadSettingsAsync(bool, CancellationToken)"/> that returns null instead of throwing an exception.
+    /// <see cref="ReadSettingsAsync(bool, CancellationToken)"/> 的包装方法：失败时返回 <c>null</c> 而不抛出异常。
     /// </summary>
     public async Task<ModSettings?> TryReadSettingsAsync(bool useCache = false,
         CancellationToken cancellationToken = default)
@@ -297,7 +339,13 @@ public class SkinModSettingsManager
     }
 }
 
+/// <summary>
+/// 保存模组设置时的可选行为。
+/// </summary>
 public class SaveSettingsOptions
 {
+    /// <summary>
+    /// 是否删除旧的 JASM 预览图，默认为 <c>true</c>。
+    /// </summary>
     public bool DeleteOldImage { get; set; } = true;
 }

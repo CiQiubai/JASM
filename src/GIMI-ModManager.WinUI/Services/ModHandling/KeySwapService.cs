@@ -6,14 +6,19 @@ using Microsoft.Extensions.Logging;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
+/// <summary>按键切换服务：读取与保存模组的热键切换（KeySwap）配置。</summary>
 public partial class KeySwapService
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<KeySwapService> Logger { get; set; }
 
     private readonly ISkinManagerService _skinManagerService;
     private readonly Notifications.NotificationManager _notificationManager;
 
+    /// <summary>创建按键切换服务。</summary>
+    /// <param name="skinManagerService">模组管理服务。</param>
+    /// <param name="notificationManager">通知管理器。</param>
     public KeySwapService(ISkinManagerService skinManagerService,
         Notifications.NotificationManager notificationManager)
     {
@@ -21,6 +26,9 @@ public partial class KeySwapService
         _notificationManager = notificationManager;
     }
 
+    /// <summary>将界面模型中的热键切换配置保存到模组。</summary>
+    /// <param name="modModel">包含待保存配置的模组模型。</param>
+    /// <returns>保存结果；失败时返回对应错误。</returns>
     public async Task<SaveKeySwapsResult> SaveKeySwapsAsync(ModModel modModel)
     {
         var skinMod = _skinManagerService.GetModById(modModel.Id);
@@ -36,6 +44,7 @@ public partial class KeySwapService
 
         foreach (var modModelSkinModKeySwap in modModel.SkinModKeySwaps)
         {
+            // 变体数量无法解析时用 -1 标记，最终转为 null
             var variants = int.TryParse(modModelSkinModKeySwap.VariationsCount, out var variantsCount)
                 ? variantsCount
                 : -1;
@@ -67,6 +76,9 @@ public partial class KeySwapService
         }
     }
 
+    /// <summary>获取指定模组的热键切换配置；未加载时会先读取配置文件。</summary>
+    /// <param name="modId">模组标识。</param>
+    /// <returns>热键切换配置或错误信息。</returns>
     public async Task<GetKeySwapsResult> GetKeySwapsAsync(Guid modId)
     {
         var skinMod = _skinManagerService.GetModById(modId);

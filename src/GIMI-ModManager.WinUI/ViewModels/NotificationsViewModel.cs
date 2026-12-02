@@ -7,16 +7,31 @@ using Windows.System;
 
 namespace GIMI_ModManager.WinUI.ViewModels;
 
+/// <summary>
+/// 通知页面使用的视图模型，提供日志文件路径信息与打开日志文件的功能。
+/// </summary>
 public partial class NotificationsViewModel : ObservableRecipient
 {
+    /// <summary>
+    /// 获取或设置通知管理器（依赖注入）。
+    /// </summary>
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
 
+    /// <summary>
+    /// 获取或设置应用路径提供程序（依赖注入）。
+    /// </summary>
     [Inject]
     public partial IAppPathProvider PathProvider { get; set; }
 
+    /// <summary>
+    /// 获取当前日志文件的完整路径。
+    /// </summary>
     public string LogFilePath => PathProvider.LogFilePath;
 
+    /// <summary>
+    /// 使用系统默认程序打开日志文件；文件不存在或打开失败时显示通知提示。
+    /// </summary>
     [RelayCommand]
     private async Task CopyLogFilePathAsync()
     {

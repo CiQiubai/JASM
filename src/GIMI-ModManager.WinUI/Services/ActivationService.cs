@@ -23,11 +23,16 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace GIMI_ModManager.WinUI.Services;
 
+/// <summary>
+/// 应用激活服务：处理启动参数、单实例检测、启动期初始化以及启动后的弹窗提示。
+/// </summary>
 public partial class ActivationService : IActivationService
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ActivationService> Logger { get; set; }
 
+    /// <summary>应用外壳页面。</summary>
     [Inject]
     public partial ShellPage Shell { get; }
 
@@ -53,6 +58,26 @@ public partial class ActivationService : IActivationService
 
     private readonly string[] _args = Environment.GetCommandLineArgs().Skip(1).ToArray();
 
+    /// <summary>创建激活服务。</summary>
+    /// <param name="defaultHandler">默认的启动激活处理器。</param>
+    /// <param name="activationHandlers">其他可用的激活处理器集合。</param>
+    /// <param name="themeSelectorService">主题选择服务。</param>
+    /// <param name="localSettingsService">本地设置服务。</param>
+    /// <param name="elevatorService">提权辅助进程服务。</param>
+    /// <param name="genshinProcessManager">游戏进程管理器。</param>
+    /// <param name="threeDMigtoProcessManager">3DMigoto 进程管理器。</param>
+    /// <param name="updateChecker">应用更新检查器。</param>
+    /// <param name="windowManagerService">窗口与对话框管理服务。</param>
+    /// <param name="autoUpdaterService">自动更新服务。</param>
+    /// <param name="gameService">游戏信息服务。</param>
+    /// <param name="languageLocalizer">语言本地化器。</param>
+    /// <param name="selectedGameService">当前选中游戏的服务。</param>
+    /// <param name="modUpdateAvailableChecker">模组更新检查器。</param>
+    /// <param name="modNotificationManager">模组通知管理器。</param>
+    /// <param name="navigationViewService">导航视图服务。</param>
+    /// <param name="skinManagerService">皮肤/模组管理服务。</param>
+    /// <param name="notificationManager">通知管理器。</param>
+    /// <param name="lifeCycleService">应用生命周期服务。</param>
     public ActivationService(ActivationHandler<LaunchActivatedEventArgs> defaultHandler,
         IEnumerable<IActivationHandler> activationHandlers, IThemeSelectorService themeSelectorService,
         ILocalSettingsService localSettingsService,
@@ -86,6 +111,8 @@ public partial class ActivationService : IActivationService
         _lifeCycleService = lifeCycleService;
     }
 
+    /// <summary>执行应用激活流程：处理启动参数、初始化服务、设置主窗口内容并显示启动弹窗。</summary>
+    /// <param name="activationArgs">激活事件参数。</param>
     public async Task ActivateAsync(object activationArgs)
     {
         // 尽早挂上，否则启动期抛异常时窗口关闭会跳过清理。
@@ -99,28 +126,28 @@ public partial class ActivationService : IActivationService
 
         await HandleLaunchArgsAsync();
 
-        // Check if there is another instance of JASM running
+        // 检查是否已有另一个 JASM 实例在运行
         await CheckIfAlreadyRunningAsync();
 
-        // Execute tasks before activation.
+        // 执行激活前的任务。
         await InitializeAsync();
 
-        // Set the MainWindow Content.
+        // 设置主窗口内容。
         if (App.MainWindow.Content == null)
         {
             App.MainWindow.Content = Shell;
         }
 
-        // Handle activation via ActivationHandlers.
+        // 通过 ActivationHandlers 处理激活。
         await HandleActivationAsync(activationArgs);
 
-        // Activate the MainWindow.
+        // 激活主窗口。
         App.MainWindow.Activate();
 
-        // Execute tasks after activation.
+        // 执行激活后的任务。
         await StartupAsync();
 
-        // Show popups
+        // 显示弹窗
         ShowStartupPopups();
     }
 
@@ -213,8 +240,10 @@ public partial class ActivationService : IActivationService
         await Task.Run(() => _elevatorService.Initialize()).ConfigureAwait(false);
     }
 
+    // Windows 将最小化窗口的坐标记为 -32000，用于识别“最小化时保存的位置”
     const int MinimizedPosition = -32000;
 
+    // 从本地设置恢复窗口大小、位置与全屏状态
     private async Task SetWindowSettings()
     {
         var screenSize = await _localSettingsService.ReadSettingAsync<ScreenSizeSettings>(ScreenSizeSettings.Key);
@@ -240,6 +269,7 @@ public partial class ActivationService : IActivationService
         }
     }
 
+    // 拦截窗口关闭，先执行异步清理，清理完成后再真正退出
     private void OnApplicationExit(object sender, WindowEventArgs args)
     {
         if (_lifeCycleService.State.IsShutdownComplete)
@@ -266,9 +296,10 @@ public partial class ActivationService : IActivationService
         }
     }
 
-    // Declared here for now, might move to a different class later.
+    // 暂时声明在此处，之后可能会移到其他类中。
     private const string IgnoreAdminWarningKey = "IgnoreAdminPrivelegesWarning";
 
+    /// <summary>处理命令行启动参数（<c>help</c>、<c>--game</c>、<c>--switch</c>）。</summary>
     private async Task HandleLaunchArgsAsync()
     {
         if (_args.Length == 0)
@@ -277,12 +308,12 @@ public partial class ActivationService : IActivationService
         var supportedGames = Enum.GetNames<SupportedGames>().Select(v => v.ToLower()).ToArray();
 
         if (_args.Any(arg => arg.Contains("help", StringComparison.OrdinalIgnoreCase)) &&
-            // WinUI doesnt seem to launch like a regular console app.
-            // This kinda works, but it's not perfect.
-            // Overriding the main entry point didn't seem to work either.
+            // WinUI 似乎无法像普通控制台应用那样启动。
+            // 这个办法勉强可用，但并非完美。
+            // 重写主入口点似乎也不起作用。
             PInvoke.AttachConsole(unchecked((uint)-1)))
         {
-            // TODO: Use CommandLineParser or something similar.
+            // TODO: 使用 CommandLineParser 或类似的方案。
             Console.WriteLine("JASM Command line arguments:");
 
             Console.WriteLine(
@@ -325,13 +356,15 @@ public partial class ActivationService : IActivationService
         {
             if (!_args.Contains("--switch"))
             {
-                // If the other instance is running, and the switch flag is not present, return.
-                // Will be handled by the OtherInstance check later.
+                // 如果另一个实例正在运行，且未指定 switch 标志，则直接返回。
+                // 之后会由 OtherInstance 检查来处理。
+                // 未指定 --switch 时不终止已运行实例，后续的单实例检测会处理
                 return;
             }
 
             try
             {
+                // 最多等待 5 秒让旧实例退出
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
                 Logger.LogInformation("Closing running instance of JASM to switch to {SelectedGame}", selectedGame);
@@ -351,7 +384,7 @@ public partial class ActivationService : IActivationService
             }
             catch (Exception e)
             {
-                // If this errors then I don't know what to do.
+                // 如果这里出错，我也不知道该怎么处理。
                 Logger.LogError(e, "Failed to save selected game");
             }
 
@@ -365,7 +398,7 @@ public partial class ActivationService : IActivationService
         }
         catch (Exception e)
         {
-            // If this errors then I don't know what to do.
+            // 如果这里出错，我也不知道该怎么处理。
             Logger.LogError(e, "Failed to save selected game");
             return;
         }
@@ -374,6 +407,7 @@ public partial class ActivationService : IActivationService
         Logger.LogInformation("Game selected via launch args: {SelectedGame}", selectedGame);
     }
 
+    // 在 UI 线程上延迟展示启动提示，避免与主窗口初始化相互阻塞
     private void ShowStartupPopups()
     {
         App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
@@ -385,6 +419,7 @@ public partial class ActivationService : IActivationService
         });
     }
 
+    // 若以管理员身份运行则提示风险，允许用户选择不再显示
     private async Task AdminWarningPopup()
     {
         var identity = WindowsIdentity.GetCurrent();
@@ -438,8 +473,10 @@ public partial class ActivationService : IActivationService
             await _lifeCycleService.ShutdownAsync();
     }
 
+    /// <summary>用于记录用户已确认新文件夹结构提示的设置键。</summary>
     public const string IgnoreNewFolderStructureKey = "IgnoreNewFolderStructureWarning";
 
+    // 提示模组文件夹结构变更，并可选地执行重新整理
     private async Task NewFolderStructurePopup()
     {
         if (!_skinManagerService.IsInitialized)
@@ -514,10 +551,11 @@ public partial class ActivationService : IActivationService
             try
             {
                 var movedModsCount = await Task.Run(() =>
-                    _skinManagerService.ReorganizeModsAsync()); // Mods folder
+                    _skinManagerService.ReorganizeModsAsync()); // Mods 文件夹
 
                 await _skinManagerService.RefreshModsAsync();
 
+                // 返回 -1 表示整理过程失败
                 if (movedModsCount == -1)
                     _notificationManager.ShowNotification("Mods reorganization failed.",
                         "See logs for more details.", TimeSpan.FromSeconds(5));
@@ -542,6 +580,7 @@ public partial class ActivationService : IActivationService
     }
 
 
+    // 根据本地设置应用用户选择的界面语言
     private async Task SetLanguage()
     {
         var selectedLanguage = (await _localSettingsService.ReadOrCreateSettingAsync<AppSettings>(AppSettings.Key))

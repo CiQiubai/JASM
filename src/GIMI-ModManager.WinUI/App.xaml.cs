@@ -47,14 +47,23 @@ using System.Threading.RateLimiting;
 
 namespace GIMI_ModManager.WinUI;
 
-// To learn more about WinUI 3, see https://docs.microsoft.com/windows/apps/winui/winui3/.
+// 关于 WinUI 3 的更多信息，请参阅 https://docs.microsoft.com/windows/apps/winui/winui3/。
+/// <summary>
+/// 应用入口类：构建并配置依赖注入容器、日志、HTTP 客户端与页面注册，同时负责全局异常处理。
+/// </summary>
 public partial class App : Application
 {
+    /// <summary>应用主窗口。</summary>
     public static WindowEx MainWindow { get; } = new MainWindow();
+    /// <summary>自定义标题栏元素，由外壳页面在需要时设置。</summary>
     public static UIElement? AppTitlebar { get; set; }
 
     private readonly IHost _host;
 
+    /// <summary>
+    /// 创建应用实例并完成组合根配置（日志、服务、HTTP 客户端、页面与选项校验）。
+    /// </summary>
+    /// <param name="args">命令行参数。</param>
     public App(string[] args)
     {
         InitializeComponent();
@@ -69,34 +78,37 @@ public partial class App : Application
         {
             configuration.MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning);
 
+            // 限流拒绝属于预期行为，不写入日志
             configuration.Filter.ByExcluding(logEvent => logEvent.Exception is RateLimiterRejectedException);
             configuration.Enrich.FromLogContext();
 
             configuration.ReadFrom.Configuration(hostBuilder.Configuration);
+            // 日志行格式：时间、级别、去命名空间的来源类名、消息与异常
             var mt = new ExpressionTemplate("[{@t:yyyy-MM-dd'T'HH:mm:ss} {@l:u3} {Substring(SourceContext, LastIndexOf(SourceContext, '.') + 1)}] {@m}\n{@x}");
             configuration.WriteTo.File(formatter: mt, context.GetRequiredService<IAppPathProvider>().LogFilePath);
+            // 仅在调试器附加时额外输出到调试窗口
             if (Debugger.IsAttached)
                 configuration.WriteTo.Debug();
         });
 
         var services = hostBuilder.Services;
 
-        // Default Activation Handler
+        // 默认激活处理器
         services.AddTransient<ActivationHandler<LaunchActivatedEventArgs>, DefaultActivationHandler>();
 
-        // Other Activation Handlers
+        // 其他激活处理器
         services.AddTransient<IActivationHandler, FirstTimeStartupActivationHandler>();
 
-        // Services
-        // Clock seam: Core services take TimeProvider instead of calling DateTime.Now, which is what
-        // makes retry delays and timestamps controllable from tests.
+        // 服务
+        // 时钟接缝：Core 服务通过 TimeProvider 取时间而不是直接调用 DateTime.Now，
+        // 这样测试中才能控制重试延迟与时间戳。
         services.AddSingleton(TimeProvider.System);
 
-        // Shutdown state machine: replaces the three static flags that used to live on App.
+        // 关闭流程状态机：取代原先散落在 App 上的三个静态标志位。
         services.AddSingleton<AppLifecycleState>();
 
-        // Debug builds get their own settings folder so a dev build never shares state with an
-        // installed copy. The build-configuration switch lives here, in the composition root.
+        // 调试构建使用独立的设置目录，避免开发版与已安装版本共享状态。
+        // 构建配置的切换点集中放在这里，即组合根中。
         var settingsFolderSuffix =
 #if DEBUG
             "_Debug";
@@ -105,8 +117,8 @@ public partial class App : Application
 #endif
         services.AddSingleton(new LocalSettingsServiceOptions { FolderSuffix = settingsFolderSuffix });
 
-        // Paths are resolved once here so every consumer shares the same roots. Debug builds get their
-        // own temp folder, so a dev instance can never delete an installed copy's scratch files on shutdown.
+        // 路径在此处一次性解析，保证所有使用方共享相同的根目录。调试构建使用独立的临时目录，
+        // 因此开发实例在退出时不会误删已安装版本的临时文件。
         services.AddSingleton<IAppPathProvider>(new AppPathProvider(
             tempDirectory: Path.Combine(Path.GetTempPath(), AppPathProvider.TempFolderName + settingsFolderSuffix)));
 
@@ -139,7 +151,7 @@ public partial class App : Application
         services.AddSingleton<BusyService>();
         services.AddSingleton<JsonExporterService>();
 
-        // Core Services
+        // 核心服务
         services.AddSingleton<IFileService, FileService>();
         services.AddSingleton<IGameService, GameService>();
         services.AddSingleton<ISkinManagerService, SkinManagerService>();
@@ -148,9 +160,9 @@ public partial class App : Application
         services.AddSingleton<ModPresetHandlerService>();
         services.AddSingleton<KeySwapService>();
 
-        // The resw-backed factory keeps the loose Strings/<culture> files editable after deployment.
-        // It replaces the default ResourceManagerStringLocalizerFactory registered by AddLocalization,
-        // and UidLocalizer drives the Uids attached property used by XAML.
+        // 基于 resw 的工厂让部署后的 Strings/<culture> 文件仍可编辑。
+        // 它替换了 AddLocalization 默认注册的 ResourceManagerStringLocalizerFactory，
+        // 而 UidLocalizer 负责驱动 XAML 中使用的 Uids 附加属性。
         services.AddLocalization();
         services.AddSingleton<ReswStringLocalizerFactory>();
         services.AddSingleton<IStringLocalizerFactory>(sp => sp.GetRequiredService<ReswStringLocalizerFactory>());
@@ -169,9 +181,8 @@ public partial class App : Application
         services.AddTransient<HttpLoggerHandler>();
         services.AddSingleton<GameBananaService>();
 
-        // Even though I've followed the docs, I keep getting "Exception thrown: 'System.IO.IOException' in System.Net.Sockets.dll"
-        // I've read just about every microsoft docs page httpclients, and I can't figure out what I'm doing wrong
-        // Also tried with httpclientfactory, but that didn't work either
+        // 开发者备注：尽管已按文档配置，仍会偶尔出现 "Exception thrown: 'System.IO.IOException' in System.Net.Sockets.dll"。
+        // 已查阅大量 Microsoft 文档并尝试过 IHttpClientFactory，均未定位到原因。
 
         services.AddHttpClient<IApiGameBananaClient, ApiGameBananaClient>(client =>
             {
@@ -184,10 +195,10 @@ public partial class App : Application
                 PooledConnectionLifetime = TimeSpan.FromMinutes(10)
             }).AddHttpMessageHandler<HttpLoggerHandler>();
 
-        // I'm preeeetty sure this is not correctly set up, not used to polly 8.x.x
-        // But it does rate limit, so I guess it's fine for now
+        // 开发者备注：不确定 Polly 8.x 的配置方式是否完全正确，但限流确实生效，暂可接受。
         services.AddResiliencePipeline(ApiGameBananaClient.HttpClientName, (builder, context) =>
         {
+            // 令牌桶限流：每秒补充一次令牌，调试构建每秒补充 1 个，发布构建每秒补充 5 个
             var limiter = new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions()
             {
                 QueueProcessingOrder = QueueProcessingOrder.NewestFirst,
@@ -202,6 +213,7 @@ public partial class App : Application
                 ReplenishmentPeriod = TimeSpan.FromSeconds(1)
             });
 
+            // 限流器位于外层，内层重试采用线性退避，最多重试 8 次
             builder
                 .AddRateLimiter(limiter)
                 .AddRetry(new RetryStrategyOptions()
@@ -215,7 +227,7 @@ public partial class App : Application
             builder.TelemetryListener = null;
             context.OnPipelineDisposed(() =>
             {
-                // This is never called, so I'm not sure if this is correct
+                // 开发者备注：该回调实际上从未被调用，无法确认此处释放逻辑是否生效
                 Log.Debug("Disposing rate limiter");
                 limiter.Dispose();
             });
@@ -244,9 +256,9 @@ public partial class App : Application
                 });
             });
 
-        // Views and ViewModels
-        // Navigable pages are registered together with their PageService mapping, so the page registry
-        // and the container can never drift apart. AddPage<VM, Page>() also registers both types.
+        // 视图与 ViewModel
+        // 可导航页面与其 PageService 映射一起注册，避免页面注册表与容器中的注册出现不一致。
+        // AddPage<VM, Page>() 会同时注册这两个类型。
         services.AddPages(pages => pages
             .AddPage<StartupViewModel, StartupPage>()
             .AddPage<SettingsViewModel, SettingsPage>()
@@ -266,7 +278,7 @@ public partial class App : Application
             .AddPage<CommandsSettingsViewModel, CommandsSettingsPage>()
             .AddPage<CreateCharacterViewModel, CreateCharacterPage>());
 
-        // Views that are not navigation targets (shell, dialogs, sub-view models).
+        // 非导航目标的视图（外壳页、对话框、子视图模型）
         services.AddTransient<ShellPage>();
         services.AddTransient<ShellViewModel>();
         services.AddTransient<CommandProcessViewer>();
@@ -277,7 +289,7 @@ public partial class App : Application
         services.AddTransient<ModGridVM>();
         services.AddTransient<ContextMenuVM>();
 
-        // Configuration
+        // 配置
         services.AddOptions<JasmHttpOptions>()
             .Bind(hostBuilder.Configuration.GetSection(JasmHttpOptions.Section))
             .ValidateDataAnnotations()
@@ -287,8 +299,8 @@ public partial class App : Application
 
         _host = hostBuilder.Build();
 
-        // The host is never started, so ValidateOnStart would never run on its own.
-        // Reading the value once applies the data-annotation validation eagerly.
+        // 主机不会被启动，因此 ValidateOnStart 不会自动执行。
+        // 主动读取一次该选项即可触发数据注解校验。
         _ = _host.Services.GetRequiredService<IOptions<JasmHttpOptions>>().Value;
 
         InjectServiceLocator.Services = _host.Services;
@@ -296,10 +308,14 @@ public partial class App : Application
         UnhandledException += App_UnhandledException;
     }
 
-    // Incremented when an error window is opened, decremented when it is closed
-    // Just avoid spamming the user with error windows
+    // 错误窗口打开时自增、关闭时自减，用于避免同时弹出过多错误窗口骚扰用户
     private int _errorWindowsOpen = 0;
 
+    /// <summary>
+    /// 全局未处理异常处理器：记录错误、弹出错误窗口并通知用户，异常过多时直接退出应用。
+    /// </summary>
+    /// <param name="sender">事件源。</param>
+    /// <param name="e">未处理异常事件参数。</param>
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
         e.Handled = true;
@@ -326,7 +342,7 @@ public partial class App : Application
                                --------------------------------------------------------------------
                                """);
 
-        // show error dialog
+        // 显示错误对话框，窗口关闭时通过回调递减计数
         var window = new ErrorWindow(e.Exception, () => _errorWindowsOpen--)
         {
             IsAlwaysOnTop = true,
@@ -345,18 +361,22 @@ public partial class App : Application
 
         if (_errorWindowsOpen > 4)
         {
-            // If there are too many error windows open, just close the app
-            // This is to prevent the app from spamming the user with error windows
+            // 同时打开的错误窗口过多时直接退出应用，避免不断弹出窗口骚扰用户
             Environment.Exit(1);
         }
     }
 
 
+    /// <summary>
+    /// 应用启动回调：初始化本地化、注册 Uid 本地化器，并交由激活服务处理启动参数。
+    /// </summary>
+    /// <param name="args">启动激活参数。</param>
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // 让 WebView2 在自有窗口中使用视觉承载（Visual Hosting），否则嵌入的浏览器可能无法正常显示
         Environment.SetEnvironmentVariable("WEBVIEW2_USE_VISUAL_HOSTING_FOR_OWNED_WINDOWS", "1");
         await _host.Services.GetRequiredService<ILanguageLocalizer>().InitializeAsync();
-        _host.Services.GetRequiredService<UidLocalizer>(); // subscribes to Uids + LanguageChanged
+        _host.Services.GetRequiredService<UidLocalizer>(); // 解析该单例即完成订阅 Uids 与 LanguageChanged
         NotImplemented.NotificationManager = _host.Services.GetRequiredService<NotificationManager>();
         base.OnLaunched(args);
         await _host.Services.GetRequiredService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);

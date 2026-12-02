@@ -406,9 +406,9 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     }
 
     /// <summary>
-    /// Forces a full rescan of every character mod folder and re-reads every mod's settings file from disk.
-    /// This is the non-destructive counterpart to <see cref="ReorganizeModsAsync"/>: it never moves folders,
-    /// it only discards the in-memory mod index and rebuilds it from the file system.
+    /// 强制重新扫描所有对象的模组文件夹，并从磁盘重新读取每个模组的设置文件。
+    /// 这是 <see cref="ReorganizeModsAsync"/> 的非破坏性对应操作：不会移动任何文件夹，
+    /// 只丢弃内存中的模组索引并依据文件系统重建。
     /// </summary>
     [RelayCommand]
     private async Task RefreshModsAsync()

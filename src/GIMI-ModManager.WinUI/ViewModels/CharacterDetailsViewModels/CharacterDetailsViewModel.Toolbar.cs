@@ -13,17 +13,30 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
 public partial class CharacterDetailsViewModel
 {
+    /// <summary>
+    /// 获取或设置是否启用单选模式。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsSingleSelectEnabled { get; set; }
+
+    /// <summary>
+    /// 获取或设置模组文件夹名称列是否可见。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsModFolderNameColumnVisible { get; set; }
+
+    /// <summary>
+    /// 获取或设置当前是否仅选中单个模组。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsSingleModSelected { get; set; }
 
+    /// <summary>
+    /// 获取或设置当前是否正在添加模组文件夹（用于禁用相关命令）。
+    /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddModArchiveCommand), nameof(AddModFolderCommand))]
     public partial bool IsAddingModFolder { get; set; }
-
 
     private async Task InitToolbarAsync()
     {
@@ -33,6 +46,9 @@ public partial class CharacterDetailsViewModel
         IsModFolderNameColumnVisible = settings.ModFolderNameColumnVisible;
     }
 
+    /// <summary>
+    /// 使用资源管理器打开 GIMI 根目录；未配置路径时不做任何操作。
+    /// </summary>
     [RelayCommand]
     private async Task OpenGIMIRootFolderAsync()
     {
@@ -44,6 +60,9 @@ public partial class CharacterDetailsViewModel
             await StorageFolder.GetFolderFromPathAsync(options.GimiRootFolderPath));
     }
 
+    /// <summary>
+    /// 打开当前角色的模组文件夹；文件夹不存在时先尝试创建，仍失败则退回到父目录。
+    /// </summary>
     [RelayCommand]
     private async Task OpenCharacterFolderAsync()
     {
@@ -72,6 +91,9 @@ public partial class CharacterDetailsViewModel
     }
 
 
+    /// <summary>
+    /// 打开当前唯一选中模组的文件夹。
+    /// </summary>
     [RelayCommand]
     private async Task OpenModFolderAsync()
     {
@@ -90,6 +112,9 @@ public partial class CharacterDetailsViewModel
             await StorageFolder.GetFolderFromPathAsync(directoryToOpen.FullName));
     }
 
+    /// <summary>
+    /// 重新加载全部模组，并保证至少显示 300 毫秒的加载状态。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(IsNotHardBusy))]
     private async Task RefreshAllModsAsync()
     {
@@ -98,6 +123,9 @@ public partial class CharacterDetailsViewModel
     }
 
 
+    /// <summary>
+    /// 切换单选模式并持久化设置，同时保留第一个已选中模组的选中状态。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(IsNotHardBusy))]
     private async Task ToggleSingleSelectAsync()
     {
@@ -117,6 +145,9 @@ public partial class CharacterDetailsViewModel
     }
 
 
+    /// <summary>
+    /// 切换模组文件夹名称列的显示状态并持久化设置。
+    /// </summary>
     [RelayCommand]
     private async Task ToggleHideModFolderColumnAsync()
     {
@@ -134,6 +165,9 @@ public partial class CharacterDetailsViewModel
 
     private bool CanAddModFolder() => !IsAddingModFolder && IsNotHardBusy;
 
+    /// <summary>
+    /// 通过文件夹选择器添加模组文件夹，安装成功时重新加载模组列表。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanAddModFolder))]
     private async Task AddModFolder()
     {
@@ -177,6 +211,9 @@ public partial class CharacterDetailsViewModel
 
     private bool CanAddModArchive() => !IsAddingModFolder && IsNotHardBusy;
 
+    /// <summary>
+    /// 通过文件选择器添加压缩包形式的模组（zip/rar/7z），安装成功时重新加载模组列表。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanAddModArchive))]
     private async Task AddModArchiveAsync()
     {

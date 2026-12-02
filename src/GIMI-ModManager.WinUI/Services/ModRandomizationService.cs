@@ -10,8 +10,12 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace GIMI_ModManager.WinUI.Services;
 
+/// <summary>
+/// 模组随机化服务：弹出选择对话框，按分类为每个模组文件夹随机启用一个模组。
+/// </summary>
 public partial class ModRandomizationService
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModRandomizationService> Logger { get; set; }
 
@@ -23,6 +27,13 @@ public partial class ModRandomizationService
     private readonly NotificationManager _notificationManager;
     private static readonly Random _random = new();
 
+    /// <summary>创建模组随机化服务。</summary>
+    /// <param name="gameService">提供分类信息的游戏服务。</param>
+    /// <param name="skinManagerService">提供角色模组列表的服务。</param>
+    /// <param name="windowManagerService">用于显示对话框的窗口管理服务。</param>
+    /// <param name="characterSkinService">提供按皮肤分组模组能力的服务。</param>
+    /// <param name="elevatorService">提权辅助进程服务，用于刷新模组。</param>
+    /// <param name="notificationManager">通知管理器。</param>
     public ModRandomizationService(
         IGameService gameService,
         ISkinManagerService skinManagerService,
@@ -39,6 +50,7 @@ public partial class ModRandomizationService
         _notificationManager = notificationManager;
     }
 
+    /// <summary>显示随机化对话框，并在用户确认后对选中分类的模组执行随机启用。</summary>
     public async Task ShowRandomizeModsDialog()
     {
         var dialog = new ContentDialog
@@ -96,6 +108,7 @@ public partial class ModRandomizationService
             return;
         }
 
+        // 最后一个 CheckBox 是“允许不启用任何模组”选项，不属于分类选项
         var selectedCategories = stackPanel.Children
             .OfType<CheckBox>()
             .SkipLast(1)
@@ -131,7 +144,7 @@ public partial class ModRandomizationService
                     if (mods.Count == 0)
                         continue;
 
-                    // Need special handling for characters because they have an in game skins
+                    // 角色需要特殊处理，因为它们拥有游戏内皮肤
                     if (modList.Character is ICharacter { Skins.Count: > 1 } character)
                     {
                         var skinModMap = await _characterSkinService.GetAllModsBySkinAsync(character)
@@ -139,7 +152,7 @@ public partial class ModRandomizationService
                         if (skinModMap is null)
                             continue;
 
-                        // Don't know what to do with undetectable mods
+                        // 不知道如何处理无法检测的模组
                         skinModMap.UndetectableMods.ForEach(mod => modList.DisableMod(mod.Id));
 
                         foreach (var (_, skinMods) in skinModMap.ModsBySkin)
@@ -152,6 +165,7 @@ public partial class ModRandomizationService
                                 modList.DisableMod(mod.Id);
                             }
 
+                            // 允许“不启用任何模组”时，额外多出一个表示“不选”的索引
                             var randomModIndex = _random.Next(0, skinMods.Count + (allowNoMods ? 1 : 0));
 
                             if (randomModIndex == skinMods.Count)
@@ -183,6 +197,7 @@ public partial class ModRandomizationService
             return;
         }
 
+        // 提权进程在运行时通知其重新加载模组，使改动立即生效
         if (_elevatorService.ElevatorStatus == ElevatorStatus.Running)
         {
             await Task.Run(() => _elevatorService.RefreshGenshinMods());

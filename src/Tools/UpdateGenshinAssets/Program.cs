@@ -1,5 +1,5 @@
-﻿// This is used to generate the weapon assets for the Genshin Impact mod.
-// This github repo was used: https://github.com/tokafew420/genshin-impact-tools)
+﻿// 用于生成原神 Mod 所需的武器资源文件。
+// 数据来源：https://github.com/tokafew420/genshin-impact-tools
 
 
 using System.Text.Json;
@@ -8,6 +8,7 @@ using UpdateGenshinAssets;
 
 var client = new HttpClient();
 
+// 明确标识请求来源，并按 JSON 格式请求数据。
 client.DefaultRequestHeaders.Add("User-Agent", "JASM-Just_Another_Skin_Manager");
 client.DefaultRequestHeaders.Add("Accept", "application/json");
 
@@ -20,6 +21,7 @@ var root = JsonSerializer.Deserialize<JsonWeaponRoot>(content);
 
 var weaponsJson = new List<JsonWeapon>();
 
+// 将上游字段映射为 JASM 使用的武器模型；Mod 相关字段留空。
 foreach (var jsonWeaponRoot in root!.Data)
 {
     var jsonWeapon = new JsonWeapon()
@@ -35,6 +37,7 @@ foreach (var jsonWeaponRoot in root!.Data)
     weaponsJson.Add(jsonWeapon);
 }
 
+// 以缩进格式写入当前工作目录下的 weapons.json。
 var json = JsonSerializer.Serialize(weaponsJson, new JsonSerializerOptions()
 {
     WriteIndented = true

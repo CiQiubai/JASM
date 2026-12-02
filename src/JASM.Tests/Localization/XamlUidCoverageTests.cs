@@ -7,13 +7,14 @@ using System.Xml.Linq;
 namespace JASM.Tests.Localization;
 
 /// <summary>
-/// Guards the XAML side of the localization contract: every <c>l:Uids.Uid</c> must exist in at least
-/// one of the loose resource files, otherwise the element silently keeps its literal text forever.
+/// 守护本地化契约在 XAML 一侧的完整性：每个 <c>l:Uids.Uid</c> 都必须至少存在于一个
+/// 松散资源文件中，否则该元素会永久保留字面文本而不报错。
 /// </summary>
 public class XamlUidCoverageTests
 {
     private static readonly string _winUiProjectPath = FindWinUiProjectPath();
 
+    // 当前需要校验 Uid 覆盖的 XAML 页面清单。
     private static readonly string[] _xamlFiles =
     [
         Path.Combine(_winUiProjectPath, "Views", "Settings", "SettingsPage.xaml"),
@@ -51,6 +52,7 @@ public class XamlUidCoverageTests
         }
     }
 
+    // 收集所有 XAML 文件中声明的 Uid 并去重。
     private static string[] ReadXamlUids()
     {
         var uids = new List<string>();
@@ -67,6 +69,7 @@ public class XamlUidCoverageTests
         return uids.Distinct(StringComparer.Ordinal).ToArray();
     }
 
+    // 逐个语言切换 UI 区域性，检查该 Uid 是否至少有一种语言提供资源；结束后恢复原区域性。
     private static bool AnyLanguageHasUid(ReswStringLocalizerFactory factory, string uid)
     {
         var previousCulture = CultureInfo.CurrentUICulture;
@@ -88,6 +91,7 @@ public class XamlUidCoverageTests
         }
     }
 
+    // 从测试输出目录向上逐级查找仓库内的 WinUI 项目目录。
     private static string FindWinUiProjectPath()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

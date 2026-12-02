@@ -1,9 +1,17 @@
 namespace GIMI_ModManager.Core.Services.AppLifecycle;
 
+/// <summary>
+/// 进程生命周期阶段。状态单向推进，不可回退。
+/// </summary>
 public enum LifecyclePhase
 {
+    /// <summary>正常运行中。</summary>
     Running = 0,
+
+    /// <summary>正在关闭。</summary>
     ShuttingDown = 1,
+
+    /// <summary>关闭流程已完成。</summary>
     Completed = 2
 }
 
@@ -20,15 +28,22 @@ public sealed class AppLifecycleState
     private int _criticalSections;
     private TaskCompletionSource _idle = CompletedSource();
 
+    /// <summary>
+    /// 创建生命周期状态实例。
+    /// </summary>
+    /// <param name="timeProvider">用于超时与等待的时间提供者（便于测试替换）。</param>
     public AppLifecycleState(TimeProvider timeProvider)
     {
         _timeProvider = timeProvider;
     }
 
+    /// <summary>当前生命周期阶段。</summary>
     public LifecyclePhase Phase => (LifecyclePhase)Volatile.Read(ref _phase);
 
+    /// <summary>是否已进入（或已完成）关闭流程。</summary>
     public bool IsShuttingDown => Phase >= LifecyclePhase.ShuttingDown;
 
+    /// <summary>关闭流程是否已完成。</summary>
     public bool IsShutdownComplete => Phase == LifecyclePhase.Completed;
 
     /// <summary>当前正在进行的、关闭必须等待的操作数量。</summary>
@@ -39,6 +54,7 @@ public sealed class AppLifecycleState
         Interlocked.CompareExchange(ref _phase,
             (int)LifecyclePhase.ShuttingDown, (int)LifecyclePhase.Running) == (int)LifecyclePhase.Running;
 
+    /// <summary>标记关闭流程已完成。</summary>
     public void MarkCompleted() => Volatile.Write(ref _phase, (int)LifecyclePhase.Completed);
 
     /// <summary>
@@ -91,10 +107,14 @@ public sealed class AppLifecycleState
         return source;
     }
 
+    // 关键区释放器：Dispose 时递减计数，归零则唤醒等待中的关闭流程。
     private sealed class Releaser(AppLifecycleState owner) : IDisposable
     {
         private int _disposed;
 
+        /// <summary>
+        /// 释放关键区；重复调用只生效一次。
+        /// </summary>
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 1)

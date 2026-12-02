@@ -10,6 +10,9 @@ using System.Text.Json;
 
 namespace GIMI_ModManager.Core.Services.GameBanana;
 
+/// <summary>
+/// 基于 HTTP 的 GameBanana API 客户端实现，使用 Polly 弹性管道处理限流与重试。
+/// </summary>
 public sealed class ApiGameBananaClient(
     HttpClient httpClient,
     ResiliencePipelineProvider<string> resiliencePipelineProvider,
@@ -22,16 +25,23 @@ public sealed class ApiGameBananaClient(
     private readonly HttpClient _httpClient = httpClient;
     private readonly ResiliencePipeline _resiliencePipeline = resiliencePipelineProvider.GetPipeline(HttpClientName);
     private readonly TimeProvider _timeProvider = timeProvider;
+
+    /// <summary>注册到 DI 的 HttpClient 名称。</summary>
     public const string HttpClientName = nameof(IApiGameBananaClient);
 
     private const string DownloadUrl = "https://gamebanana.com/dl/";
     private const string ApiUrl = "https://gamebanana.com/apiv11/Mod/";
     private const string HealthCheckUrl = "https://gamebanana.com/apiv11";
 
+    /// <summary>
+    /// 检查 GameBanana API 是否可用；同时检测响应头中是否出现弃用标记。
+    /// </summary>
+    /// <returns>API 返回 200 OK 时返回 <c>true</c>。</returns>
     public async Task<bool> HealthCheckAsync(CancellationToken cancellationToken = default)
     {
         using var response = await _httpClient.GetAsync(HealthCheckUrl, cancellationToken).ConfigureAwait(false);
 
+        // 若响应头提示 API 已弃用，记录警告并在调试器下断点，提醒尽快迁移。
         foreach (var (key, value) in response.Headers)
         {
             if (key.Contains("Deprecation", StringComparison.OrdinalIgnoreCase) ||
@@ -46,6 +56,12 @@ public sealed class ApiGameBananaClient(
         return response.StatusCode == HttpStatusCode.OK;
     }
 
+    /// <summary>
+    /// 获取模组资料；反序列化失败时抛出异常。
+    /// </summary>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <exception cref="HttpRequestException">响应无法反序列化。</exception>
     public async Task<ApiModProfile?> GetModProfileAsync(GbModId modId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(modId);
@@ -73,6 +89,12 @@ public sealed class ApiGameBananaClient(
         return apiResponse;
     }
 
+    /// <summary>
+    /// 获取模组文件信息；反序列化失败时抛出异常。
+    /// </summary>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <exception cref="HttpRequestException">响应无法反序列化。</exception>
     public async Task<ApiModFilesInfo?> GetModFilesInfoAsync(GbModId modId,
         CancellationToken cancellationToken = default)
     {
@@ -101,6 +123,9 @@ public sealed class ApiGameBananaClient(
         return apiResponse;
     }
 
+    /// <summary>
+    /// 通过备用接口检查模组文件是否存在；响应内容不含 "error:" 即视为存在。
+    /// </summary>
     public async Task<bool> ModFileExists(GbModFileId modFileId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(modFileId);
@@ -114,12 +139,22 @@ public sealed class ApiGameBananaClient(
         return !content.Contains("error:", StringComparison.OrdinalIgnoreCase);
     }
 
+    // 使用旧版 api.gamebanana.com 的 Item/Data 接口查询文件是否存在。
     private static Uri GetAltUrlForModInfo(GbModFileId modFileId)
     {
         return new Uri(
             $"https://api.gamebanana.com/Core/Item/Data?itemid={modFileId}&itemtype=File&fields=file");
     }
 
+    /// <summary>
+    /// 下载模组文件到指定文件流，并可选地按百分比报告进度。
+    /// </summary>
+    /// <param name="modFileId">模组文件 Id。</param>
+    /// <param name="destinationFile">写入目标文件流。</param>
+    /// <param name="progress">进度回调（0-100），为 <c>null</c> 时不报告。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <exception cref="InvalidOperationException">模组不存在（404）。</exception>
+    /// <exception cref="HttpRequestException">响应状态非 200。</exception>
     public async Task DownloadModAsync(GbModFileId modFileId, FileStream destinationFile, IProgress<int>? progress,
         CancellationToken cancellationToken = default)
     {
@@ -143,6 +178,7 @@ public sealed class ApiGameBananaClient(
         await using var downloadStream =
             await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
 
+        // 已知总长度且提供了进度回调时，后台轮询目标文件大小来估算进度。
         if (contentLength is not null && progress is not null)
             _ = Task.Run(() => DownloadMonitor(contentLength.Value, destinationFile.Name, progress, cancellationToken),
                 cancellationToken);
@@ -150,6 +186,7 @@ public sealed class ApiGameBananaClient(
         await downloadStream.CopyToAsync(destinationFile, cancellationToken).ConfigureAwait(false);
     }
 
+    // 每 200ms 读取一次目标文件大小并换算为百分比；调试版本会向上抛出异常，发布版本静默忽略。
     private async Task DownloadMonitor(long totalSizeBytes, string downloadFilePath, IProgress<int> progress,
         CancellationToken cancellationToken = default)
     {
@@ -182,12 +219,14 @@ public sealed class ApiGameBananaClient(
         return new Uri(ApiUrl + gbModId + "/ProfilePage");
     }
 
+    // 发送 GET 请求：默认走 Polly 弹性管道；若处于忽略限流作用域则直接请求。
     private async Task<HttpResponseMessage> SendRequest(Uri downloadsApiUrl, CancellationToken cancellationToken)
     {
         HttpResponseMessage response;
         retry:
         try
         {
+            // 主动延迟 200ms，降低触发 GameBanana 限流的概率。
             await Task.Delay(TimeSpan.FromMilliseconds(200), _timeProvider, cancellationToken).ConfigureAwait(false);
 
             if (IgnorePollyLimiterScope.IsIgnored)
@@ -196,7 +235,7 @@ public sealed class ApiGameBananaClient(
             }
             else
             {
-                // Use anonymous state object to avoid closure allocation
+                // 使用匿名状态对象，避免闭包分配
                 var state = new { url = downloadsApiUrl, httpClient = _httpClient };
 
                 response = await _resiliencePipeline.ExecuteAsync(
@@ -208,6 +247,7 @@ public sealed class ApiGameBananaClient(
         }
         catch (RateLimiterRejectedException e)
         {
+            // 被限流：按服务端建议的等待时间（或默认 2 秒）延迟后重试。
             _logger.LogDebug("Rate limit exceeded, retrying after {retryAfter}", e.RetryAfter);
             var delay = e.RetryAfter ?? TimeSpan.FromSeconds(2);
 

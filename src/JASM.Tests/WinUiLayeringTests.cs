@@ -1,16 +1,15 @@
 namespace JASM.Tests;
 
 /// <summary>
-/// Enforces the WinUI rules documented in docs/architecture.md §1.5 (R6): application services must not
-/// reach up into <c>Views</c> / <c>ViewModels</c>, and <c>Models</c> must not reach into <c>Services</c>.
-/// The WinUI project is not referenced by this test project (it targets WinUI and cannot be loaded here),
-/// so the rules are checked against source text.
+/// 强制执行 docs/architecture.md §1.5 中记录的 WinUI 规则（R6）：应用服务不得反向依赖
+/// <c>Views</c> / <c>ViewModels</c>，且 <c>Models</c> 不得依赖 <c>Services</c>。
+/// 本测试项目无法引用 WinUI 项目（其目标为 WinUI，无法在此加载），因此改为检查源码文本。
 /// </summary>
 public class WinUiLayeringTests
 {
     /// <summary>
-    /// The only <c>Services</c> files allowed to import <c>Views</c> / <c>ViewModels</c>. Each entry is
-    /// "file name = reason"; adding to this list is an architectural decision, not a quick fix.
+    /// 允许导入 <c>Views</c> / <c>ViewModels</c> 的少数 <c>Services</c> 文件，每项格式为
+    /// "文件名 = 理由"；往此列表中添加条目属于架构决策，而不是临时修补。
     /// </summary>
     private static readonly Dictionary<string, string> _acceptedExceptions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -51,9 +50,9 @@ public class WinUiLayeringTests
     }
 
     /// <summary>
-    /// <c>Models</c> may only depend on <c>Services.Notifications</c>, because <c>ModNotification</c>,
-    /// <c>AttentionType</c> and <c>NotificationType</c> are serialized settings payloads that models own.
-    /// Every other <c>Services</c> namespace is off limits.
+    /// <c>Models</c> 只允许依赖 <c>Services.Notifications</c>，因为 <c>ModNotification</c>、
+    /// <c>AttentionType</c> 与 <c>NotificationType</c> 属于模型自身的序列化设置负载。
+    /// 其他所有 <c>Services</c> 命名空间均禁止依赖。
     /// </summary>
     private const string ModelsAllowedServicesNamespace = "GIMI_ModManager.WinUI.Services.Notifications";
 
@@ -74,6 +73,7 @@ public class WinUiLayeringTests
             $"违规文件：{string.Join(", ", offenders)}");
     }
 
+    // 仅匹配行首的 using，避免把注释或字符串中的文本误判为依赖。
     private static IEnumerable<string> ReadUiUsings(string file) =>
         File.ReadLines(file).Where(line =>
             line.StartsWith("using GIMI_ModManager.WinUI.Views", StringComparison.Ordinal) ||
@@ -84,6 +84,7 @@ public class WinUiLayeringTests
             line.StartsWith("using GIMI_ModManager.WinUI.Services", StringComparison.Ordinal) &&
             !line.StartsWith($"using {ModelsAllowedServicesNamespace}", StringComparison.Ordinal));
 
+    // 排除构建输出目录，只检查实际源码。
     private static IEnumerable<string> EnumerateSourceFiles(string directory) =>
         Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
@@ -93,6 +94,7 @@ public class WinUiLayeringTests
 
     private static string RepositoryRoot { get; } = FindRepositoryRoot();
 
+    // 从测试程序集输出目录向上查找包含 Directory.Packages.props 与 WinUI 项目的仓库根目录。
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

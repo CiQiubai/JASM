@@ -4,9 +4,8 @@ using GIMI_ModManager.Core.Services;
 namespace JASM.Tests;
 
 /// <summary>
-/// Covers the settings store after it moved from the WinUI project into Core. The move is what
-/// makes these tests possible at all: <see cref="LocalSettingsService"/> used to live in WinUI,
-/// which this test project cannot reference.
+/// 覆盖从 WinUI 项目迁移到 Core 之后的设置存储。正是这次迁移使这些测试成为可能：
+/// <see cref="LocalSettingsService"/> 原先位于本测试项目无法引用的 WinUI 项目中。
 /// </summary>
 public sealed class LocalSettingsServiceTests : IDisposable
 {
@@ -68,7 +67,7 @@ public sealed class LocalSettingsServiceTests : IDisposable
     [Fact]
     public async Task ReadSettingAsync_ToleratesZeroByteSettingsFiles()
     {
-        // Legacy builds created these as zero-byte placeholders; reading them used to throw.
+        // 旧版本曾创建零字节占位文件，读取它们过去会抛异常。
         var service = CreateService("_Debug");
         Directory.CreateDirectory(service.ApplicationDataFolder);
         await File.WriteAllTextAsync(service.AppScopedSettingsLocation, string.Empty,
@@ -165,6 +164,9 @@ public sealed class LocalSettingsServiceTests : IDisposable
             Directory.Delete(_root, recursive: true);
     }
 
+    /// <summary>
+    /// 测试用的简单设置模型。
+    /// </summary>
     private sealed class SampleSetting
     {
         public string? Name { get; set; }

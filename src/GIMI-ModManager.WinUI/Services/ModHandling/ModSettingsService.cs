@@ -13,14 +13,21 @@ using static GIMI_ModManager.WinUI.Helpers.HandlerServiceHelpers;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
+/// <summary>
+/// 模组设置服务：读取/保存模组设置（名称、作者、图片、皮肤覆盖、合并 ini 等）。
+/// </summary>
 public partial class ModSettingsService
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModSettingsService> Logger { get; set; }
 
     private readonly ISkinManagerService _skinManagerService;
     private readonly Notifications.NotificationManager _notificationManager;
 
+    /// <summary>创建模组设置服务。</summary>
+    /// <param name="skinManagerService">模组管理服务。</param>
+    /// <param name="notificationManager">通知管理器。</param>
     public ModSettingsService(ISkinManagerService skinManagerService,
         Notifications.NotificationManager notificationManager)
     {
@@ -29,6 +36,10 @@ public partial class ModSettingsService
     }
 
 
+    /// <summary>旧接口：设置模组的角色皮肤覆盖。</summary>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="skinName">要覆盖的皮肤名称。</param>
+    /// <returns>操作结果。</returns>
     public async Task<SetSkinOverrideResult> SetCharacterSkinOverrideLegacy(Guid modId,
         string skinName)
     {
@@ -46,6 +57,7 @@ public partial class ModSettingsService
         };
     }
 
+    /// <summary>写入皮肤覆盖设置，失败时弹出通知并返回错误。</summary>
     private async Task<SetSkinOverrideResult> SaveCharacterSkinOverrideAsync(ISkinMod mod, ModSettings settings,
         string skinName)
     {
@@ -67,11 +79,16 @@ public partial class ModSettingsService
         }
     }
 
+    /// <summary>获取指定模组的设置。</summary>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="forceReload">是否强制重新读取（当前未使用）。</param>
+    /// <returns>模组设置，或表示失败的错误结果。</returns>
     public async Task<GetModSettingsResult> GetSettingsAsync(Guid modId,
         bool forceReload = false)
     {
         var mod = _skinManagerService.GetModById(modId);
 
+        // 按 Id 找不到模组属于预期外的状态，调试时中断以便排查
         if (mod is null)
         {
             Debugger.Break();
@@ -103,6 +120,11 @@ public partial class ModSettingsService
     }
 
 
+    /// <summary>根据修改请求保存模组设置，并返回保存后的最新设置。</summary>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="change">要修改的属性集合。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>保存后的模组设置或错误结果。</returns>
     public async Task<Result<ModSettings>> SaveSettingsAsync(Guid modId, UpdateSettingsRequest change, CancellationToken cancellationToken = default)
     {
         return await CommandWrapperAsync(async () =>
@@ -120,6 +142,7 @@ public partial class ModSettingsService
             if (oldModSettings is null)
                 throw new ModSettingsNotFoundException(mod);
 
+            // 图片路径指向的文件已不存在时，放弃本次图片修改并提示用户
             if (change.ImagePath.HasValue
                 && change.ImagePath.Value.ValueToSet != null
                 && change.ImagePath.Value.ValueToSet.IsFile
@@ -133,6 +156,7 @@ public partial class ModSettingsService
             }
 
 
+            // 空字符串统一转为 null；选中占位图则视为清除自定义图片
             var newModSettings = oldModSettings.DeepCopyWithProperties(
                 author: change.Author.EmptyStringToNull(),
                 modUrl: change.ModUrl,
@@ -150,6 +174,7 @@ public partial class ModSettingsService
             Logger.LogInformation("Updated modSettings for mod {ModName} ({ModPath})", mod.GetDisplayName(), mod.FullPath);
 
 
+            // 重新读取以返回磁盘上的真实状态
             newModSettings = await mod.Settings.TryReadSettingsAsync(useCache: true, cancellationToken: cancellationToken);
 
             if (newModSettings is null)
@@ -164,6 +189,11 @@ public partial class ModSettingsService
         }).ConfigureAwait(false);
     }
 
+    /// <summary>设置模组使用的合并 ini 文件路径，或开启自动识别。</summary>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="modIni">ini 文件路径；为空且 <paramref name="autoDetect"/> 为 <see langword="true"/> 时自动识别。</param>
+    /// <param name="autoDetect">是否开启自动识别。</param>
+    /// <returns>操作结果。</returns>
     public async Task<Result> SetModIniAsync(Guid modId, string modIni, bool autoDetect = false)
     {
         try
@@ -184,6 +214,7 @@ public partial class ModSettingsService
 #endif
     }
 
+    /// <summary>设置合并 ini 的实际逻辑。</summary>
     private async Task<Result> InternalSetModIniAsync(Guid modId, string modIni, bool autoDetect = false)
     {
         var mod = _skinManagerService.GetModById(modId);
@@ -199,6 +230,7 @@ public partial class ModSettingsService
                 "An error occured trying to set Mod ini, restarting JASM may help"));
 
         ModSettings? newSettings;
+        // 清空路径并开启自动识别
         if (modIni.IsNullOrEmpty() && autoDetect)
         {
             newSettings =
@@ -210,6 +242,7 @@ public partial class ModSettingsService
         }
 
 
+        // 空白字符串表示不使用合并 ini（忽略模组自带的 ini）
         if (modIni.Trim() == string.Empty)
         {
             newSettings =
@@ -220,6 +253,7 @@ public partial class ModSettingsService
         }
 
 
+        // 只接受绝对 file:// 路径
         var modIniUri = Uri.TryCreate(modIni, UriKind.Absolute, out var uriResult) &&
                         (uriResult.Scheme == Uri.UriSchemeFile)
             ? uriResult
@@ -233,6 +267,7 @@ public partial class ModSettingsService
             return Result.Error(new SimpleNotification("Mod ini file does not exist",
                 $"Could not find file at {modIniUri.LocalPath}"));
 
+        // ini 必须位于模组文件夹内，避免指向任意路径
         if (!SkinModHelpers.IsInModFolder(mod, modIniUri))
             return Result.Error(new SimpleNotification("Mod ini file is not in mod folder",
                 $"The mod ini file must be in the mod folder. Mod folder: {mod.FullPath}\nIni path: {modIniUri.LocalPath}"));
@@ -247,12 +282,19 @@ public partial class ModSettingsService
     }
 
 
+    /// <summary>将空白字符串转换为 <see langword="null"/>。</summary>
     private static string? EmptyStringToNull(string? str) => string.IsNullOrWhiteSpace(str) ? null : str;
 }
 
+/// <summary>按 Id 找不到模组时抛出的异常。</summary>
 public class ModNotFoundException(Guid modId) : Exception($"Could not find mod with id {modId}");
+/// <summary>
+/// 模组设置的修改请求：属性为 <see langword="null"/> 表示不修改，
+/// 为 <c>NewValue</c>（可能包含 <see langword="null"/> 值）表示要写入。
+/// </summary>
 public class UpdateSettingsRequest
 {
+    /// <summary>是否存在任意修改（反射检查所有属性是否为 <see langword="null"/>）。</summary>
     public bool AnyUpdates =>
         GetType()
             .GetProperties()
@@ -260,50 +302,62 @@ public class UpdateSettingsRequest
             .Select(p => p.GetValue(this))
             .Any(value => value is not null);
 
+    /// <summary>作者修改值。</summary>
     public NewValue<string?>? Author { get; set; }
 
+    /// <summary>设置作者（包括设为空值）。</summary>
     public string? SetAuthor
     {
         set => Author = NewValue<string?>.Set(value);
     }
 
+    /// <summary>模组来源地址修改值。</summary>
     public NewValue<Uri?>? ModUrl { get; set; }
 
+    /// <summary>设置模组来源地址（包括设为空值）。</summary>
     public Uri? SetModUrl
     {
         set => ModUrl = NewValue<Uri?>.Set(value);
     }
 
+    /// <summary>预览图修改值。</summary>
     public NewValue<Uri?>? ImagePath { get; set; }
 
+    /// <summary>设置预览图（包括设为空值）。</summary>
     public Uri? SetImagePath
     {
         set => ImagePath = NewValue<Uri?>.Set(value);
     }
 
+    /// <summary>角色皮肤覆盖修改值。</summary>
     public NewValue<string?>? CharacterSkinOverride { get; set; }
 
+    /// <summary>设置角色皮肤覆盖（包括设为空值）。</summary>
     public string? SetCharacterSkinOverride
     {
         set => CharacterSkinOverride = NewValue<string?>.Set(value);
     }
 
+    /// <summary>自定义名称修改值。</summary>
     public NewValue<string?>? CustomName { get; set; }
 
+    /// <summary>设置自定义名称（包括设为空值）。</summary>
     public string? SetCustomName
     {
         set => CustomName = NewValue<string?>.Set(value);
     }
 
+    /// <summary>描述修改值。</summary>
     public NewValue<string?>? Description { get; set; }
 
+    /// <summary>设置描述（包括设为空值）。</summary>
     public string? SetDescription
     {
         set => Description = NewValue<string?>.Set(value);
     }
 
 
-    // TODO: Could do later, too big for this PR
+    // TODO: 之后再做，对当前 PR 来说改动太大
     //public List<string> CreateUpdateLogEntries(ModSettings newModSettings)
     //{
     //    var changeEntries = new List<string>();
@@ -322,21 +376,30 @@ public class UpdateSettingsRequest
     //}
 }
 
+/// <summary>无返回值的操作结果。</summary>
 public record Result : IResult
 {
     private Result<Success> _result = Result<Success>.Success(new Success());
 
+    /// <summary>是否成功。</summary>
     public bool IsSuccess => _result.IsSuccess;
+    /// <summary>是否失败。</summary>
     public bool IsError => _result.IsError;
+    /// <summary>失败时的异常。</summary>
     public Exception? Exception => _result.Exception;
+    /// <summary>错误信息。</summary>
     public string? ErrorMessage => _result.ErrorMessage;
+    /// <summary>附带的通知。</summary>
     public SimpleNotification? Notification => _result.Notification;
 
+    /// <summary>是否携带通知。</summary>
     [MemberNotNullWhen(true, nameof(Notification))]
     public bool HasNotification => Notification is not null;
 
+    /// <summary>创建成功结果。</summary>
     public static Result Success() => new();
 
+    /// <summary>创建带通知的成功结果。</summary>
     public static Result Success(SimpleNotification notification)
     {
         var result = new Result
@@ -346,6 +409,7 @@ public record Result : IResult
         return result;
     }
 
+    /// <summary>根据异常创建错误结果。</summary>
     public static Result Error(Exception exception)
     {
         var result = new Result
@@ -355,25 +419,33 @@ public record Result : IResult
         return result;
     }
 
+    /// <summary>根据通知创建错误结果。</summary>
     public static Result Error(SimpleNotification notification) => new()
     {
         _result = Result<Success>.Error(notification)
     };
 }
 
+/// <summary>带返回值的操作结果。</summary>
+/// <typeparam name="T">返回值类型。</typeparam>
 public record Result<T> : IResult
 {
+    /// <summary>返回值，仅在成功时非空。</summary>
     public T? Value { get; init; }
 
+    /// <summary>是否成功。</summary>
     [MemberNotNullWhen(true, nameof(Value))]
     public bool IsSuccess { get; private init; }
 
+    /// <summary>是否失败。</summary>
     public bool IsError { get; init; }
 
+    /// <summary>失败时的异常。</summary>
     public Exception? Exception { get; init; }
 
     private readonly string? _errorMessage;
 
+    /// <summary>错误信息；未显式设置时回退到异常的 Message。</summary>
     public string? ErrorMessage
     {
         get
@@ -386,11 +458,14 @@ public record Result<T> : IResult
         init => _errorMessage = value;
     }
 
+    /// <summary>附带的通知。</summary>
     public SimpleNotification? Notification { get; init; }
 
+    /// <summary>是否携带通知。</summary>
     [MemberNotNullWhen(true, nameof(Notification))]
     public bool HasNotification => Notification is not null;
 
+    /// <summary>创建带通知的成功结果。</summary>
     public static Result<T> Success(T value, SimpleNotification notification) =>
         new()
         {
@@ -399,6 +474,7 @@ public record Result<T> : IResult
             Notification = notification
         };
 
+    /// <summary>创建成功结果。</summary>
     public static Result<T> Success(T value) =>
         new()
         {
@@ -406,6 +482,7 @@ public record Result<T> : IResult
             IsSuccess = true
         };
 
+    /// <summary>根据异常创建错误结果，并生成默认错误通知。</summary>
     public static Result<T> Error(Exception exception) => new()
     {
         IsError = true,
@@ -413,6 +490,7 @@ public record Result<T> : IResult
         Notification = new SimpleNotification("An Error Occurred", exception.Message, TimeSpan.FromSeconds(5))
     };
 
+    /// <summary>根据错误文本创建错误结果，并生成默认错误通知。</summary>
     public static Result<T> Error(string errorMessage) => new()
     {
         IsError = true,
@@ -420,6 +498,7 @@ public record Result<T> : IResult
         Notification = new SimpleNotification("An Error Occurred", errorMessage, TimeSpan.FromSeconds(5))
     };
 
+    /// <summary>根据异常和自定义通知创建错误结果。</summary>
     public static Result<T> Error(Exception exception, SimpleNotification? notification)
     {
         return new Result<T>
@@ -430,6 +509,7 @@ public record Result<T> : IResult
         };
     }
 
+    /// <summary>根据通知创建错误结果。</summary>
     public static Result<T> Error(SimpleNotification notification)
     {
         return new Result<T>
@@ -440,12 +520,19 @@ public record Result<T> : IResult
     }
 }
 
+/// <summary>操作结果的公共接口。</summary>
 public interface IResult
 {
+    /// <summary>是否成功。</summary>
     public bool IsSuccess { get; }
+    /// <summary>是否失败。</summary>
     public bool IsError { get; }
+    /// <summary>失败时的异常。</summary>
     public Exception? Exception { get; }
+    /// <summary>错误信息。</summary>
     public string? ErrorMessage { get; }
+    /// <summary>附带的通知。</summary>
     public SimpleNotification? Notification { get; }
+    /// <summary>是否携带通知。</summary>
     public bool HasNotification { get; }
 }

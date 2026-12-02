@@ -3,8 +3,8 @@ using GIMI_ModManager.Core.Services.GameBanana;
 namespace JASM.Tests;
 
 /// <summary>
-/// Proves the <see cref="TimeProvider"/> seam added in T4.1: cache expiry is decided by the
-/// injected clock, not by the wall clock, so it can be tested without sleeping.
+/// 验证 <see cref="TimeProvider"/> 接缝：缓存是否过期由注入的时钟决定，而非系统墙钟，
+/// 因此无需真正等待即可测试。
 /// </summary>
 public class CacheExpirationTests
 {
@@ -73,6 +73,9 @@ public class CacheExpirationTests
         Assert.Null(cache.Get<string>("a"));
     }
 
+    /// <summary>
+    /// 可手动推进时间的时钟，避免测试依赖真实时间流逝。
+    /// </summary>
     private sealed class ManualTimeProvider : TimeProvider
     {
         private DateTimeOffset _utcNow = new(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);

@@ -11,8 +11,12 @@ using System.Runtime.CompilerServices;
 
 namespace GIMI_ModManager.WinUI.Services.ModHandling;
 
+/// <summary>
+/// 角色皮肤服务：判断模组属于哪个游戏内皮肤，并按皮肤对模组分组。
+/// </summary>
 public partial class CharacterSkinService
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<CharacterSkinService> Logger { get; set; }
 
@@ -20,6 +24,10 @@ public partial class CharacterSkinService
     private readonly ISkinManagerService _skinManagerService;
     private readonly IGameService _gameService;
 
+    /// <summary>创建角色皮肤服务。</summary>
+    /// <param name="modCrawlerService">用于扫描模组目录并识别皮肤的服务。</param>
+    /// <param name="skinManagerService">模组管理服务。</param>
+    /// <param name="gameService">游戏信息服务。</param>
     public CharacterSkinService(ModCrawlerService modCrawlerService, ISkinManagerService skinManagerService,
         IGameService gameService)
     {
@@ -28,6 +36,12 @@ public partial class CharacterSkinService
         _gameService = gameService;
     }
 
+    /// <summary>筛选出属于指定皮肤（或无法识别但需保留）的模组。</summary>
+    /// <param name="skin">目标游戏内皮肤。</param>
+    /// <param name="mods">待筛选的模组集合。</param>
+    /// <param name="useSettingsCache">读取模组设置时是否使用缓存。</param>
+    /// <param name="ignoreUndetectableMods">是否忽略无法识别皮肤的模组。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public async IAsyncEnumerable<ISkinMod> FilterModsToSkinAsync(ICharacterSkin skin,
         IEnumerable<ISkinMod> mods, bool useSettingsCache = false, bool ignoreUndetectableMods = false,
         [EnumeratorCancellation]
@@ -51,18 +65,18 @@ public partial class CharacterSkinService
 
             var modSkin = modSettings?.CharacterSkinOverride;
 
-            // Has skin override and is a match for the shown skin
+            // 有皮肤覆盖，且与当前展示的皮肤匹配
             if (modSkin is not null && skin.InternalNameEquals(modSkin))
             {
                 yield return mod;
                 continue;
             }
 
-            // Has override skin, but does not match any of the characters skins
+            // 有覆盖皮肤，但与角色的任何皮肤都不匹配
             if (modSkin is not null && !skin.Character.Skins.Any(skinVm =>
                     skinVm.InternalNameEquals(modSkin)))
             {
-                // In this case, the override skin is not a valid skin for this character, so we just add it.
+                // 这种情况下，覆盖皮肤不是该角色的有效皮肤，因此直接添加。
                 yield return mod;
                 continue;
             }
@@ -80,21 +94,25 @@ public partial class CharacterSkinService
             }
 
 
-            // If we can detect the skin, and the mod has no override skin, check if the detected skin matches the shown skin.
+            // 如果能检测到皮肤，且模组没有覆盖皮肤，则检查检测到的皮肤是否与当前展示的皮肤匹配。
+            // 无手动覆盖时，根据目录结构自动识别的皮肤进行匹配
             if (modSkin is null && detectedSkin is not null && detectedSkin.InternalNameEquals(skin.InternalName))
             {
                 yield return mod;
                 continue;
             }
 
-            // If we can't detect the skin, and the mod has no override skin.
-            // We add it if the caller wants to see undetectable mods.
+            // 如果无法检测到皮肤，且模组没有覆盖皮肤。
+            // 若调用方希望看到无法检测的模组，则将其添加。
             if (detectedSkin is null && modSkin is null && !ignoreUndetectableMods)
                 yield return mod;
         }
     }
 
 
+    /// <summary>获取指定角色皮肤对应的模组。</summary>
+    /// <param name="skin">目标游戏内皮肤。</param>
+    /// <param name="ignoreUndetectableMods">是否忽略无法识别皮肤的模组。</param>
     public async IAsyncEnumerable<ISkinMod> GetModsForSkinAsync(ICharacterSkin skin,
         bool ignoreUndetectableMods = false)
     {
@@ -105,6 +123,11 @@ public partial class CharacterSkinService
             yield return skinMod;
     }
 
+    /// <summary>获取指定皮肤对应的模组条目（包含启用状态等列表信息）。</summary>
+    /// <param name="skin">目标游戏内皮肤。</param>
+    /// <param name="useSettingsCache">读取模组设置时是否使用缓存。</param>
+    /// <param name="ignoreUndetectableMods">是否忽略无法识别皮肤的模组。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public async IAsyncEnumerable<CharacterSkinEntry> GetCharacterSkinEntriesForSkinAsync(ICharacterSkin skin, bool useSettingsCache = false,
         bool ignoreUndetectableMods = false, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -122,6 +145,9 @@ public partial class CharacterSkinService
     }
 
 
+    /// <summary>获取指定角色下按皮肤分组的模组，并单独列出无法识别的模组。</summary>
+    /// <param name="character">目标角色。</param>
+    /// <returns>分组结果；角色没有模组列表时返回 <see langword="null"/>。</returns>
     public async Task<GetAllModsBySkinResult?> GetAllModsBySkinAsync(ICharacter character)
     {
         var modList = _skinManagerService.GetCharacterModListOrDefault(character.InternalName);
@@ -151,6 +177,10 @@ public partial class CharacterSkinService
     }
 
 
+    /// <summary>推断模组对应的第一个游戏内皮肤：优先使用手动覆盖，其次目录自动识别。</summary>
+    /// <param name="mod">目标模组。</param>
+    /// <param name="character">限定角色，可为空。</param>
+    /// <returns>匹配的皮肤；无法确定时返回 <see langword="null"/>。</returns>
     public async Task<ICharacterSkin?> GetFirstSkinForModAsync(ISkinMod mod, ICharacter? character = null)
     {
         var modSettings = await mod.Settings.TryReadSettingsAsync();
@@ -188,6 +218,9 @@ public partial class CharacterSkinService
         return detectedSkin;
     }
 
+    /// <summary>按皮肤分组后的模组结果。</summary>
+    /// <param name="ModsBySkin">每个游戏内皮肤对应的模组列表。</param>
+    /// <param name="UndetectableMods">无法识别所属皮肤的模组。</param>
     public record GetAllModsBySkinResult(
         Dictionary<ICharacterSkin, List<ISkinMod>> ModsBySkin,
         List<ISkinMod> UndetectableMods);

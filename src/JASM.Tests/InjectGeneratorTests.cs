@@ -5,11 +5,15 @@ using System.Collections.Immutable;
 
 namespace JASM.Tests;
 
+/// <summary>
+/// 通过内存编译驱动 <see cref="InjectGenerator"/>，验证生成的属性实现、构造函数形态与诊断。
+/// </summary>
 public sealed class InjectGeneratorTests
 {
     private const string LocatorGetIBar =
         "get => field ??= global::JASM.DependencyInjection.InjectServiceLocator.Get<global::Sample.IBar>();";
 
+    // 从受信任平台程序集列表中构建元数据引用，使测试编译能解析基础框架类型。
     private static readonly Lazy<ImmutableArray<MetadataReference>> _frameworkReferences = new(() =>
     {
         var trustedAssemblies = (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty;
@@ -628,6 +632,9 @@ public sealed class InjectGeneratorTests
         Assert.DoesNotContain("Resolver", attributeSource);
     }
 
+    /// <summary>
+    /// 断言编译结果中没有任何错误级诊断。
+    /// </summary>
     private static void AssertNoCompilationErrors(GeneratorRun run)
     {
         var errors = run.Output.GetDiagnostics()
@@ -638,6 +645,7 @@ public sealed class InjectGeneratorTests
         Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 
+    // 用给定的源码片段构造一次内存编译，并运行源生成器。
     private static GeneratorRun Run(string source)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
@@ -658,11 +666,15 @@ public sealed class InjectGeneratorTests
         return new GeneratorRun(driver.GetRunResult(), outputCompilation, generatorDiagnostics);
     }
 
+    /// <summary>
+    /// 一次生成器运行的产物：生成结果、更新后的编译以及生成器诊断。
+    /// </summary>
     private sealed record GeneratorRun(
         GeneratorDriverRunResult Result,
         Compilation Output,
         ImmutableArray<Diagnostic> GeneratorDiagnostics)
     {
+        // 排除无条件注入的 Attributes 源，只保留按类型生成的源码。
         public IReadOnlyList<string> GeneratedSources => Result.Results
             .SelectMany(result => result.GeneratedSources)
             .Where(source => !source.HintName.EndsWith("Attributes.g.cs", StringComparison.Ordinal))
@@ -671,6 +683,7 @@ public sealed class InjectGeneratorTests
 
         public string GeneratedSource => string.Join(Environment.NewLine, GeneratedSources);
 
+        // 单独取出 Attributes.g.cs，便于断言注入的特性与服务定位器源码。
         public string AttributeSource => string.Join(
             Environment.NewLine,
             Result.Results

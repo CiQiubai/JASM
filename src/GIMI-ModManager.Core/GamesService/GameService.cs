@@ -17,6 +17,9 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace GIMI_ModManager.Core.GamesService;
 
+/// <summary>
+/// 游戏数据服务的默认实现：从资源目录加载 JSON 配置，管理角色、NPC、物件、武器及其用户覆盖。
+/// </summary>
 public class GameService : IGameService
 {
     private readonly ILoggerFactory _loggerFactory;
@@ -34,12 +37,39 @@ public class GameService : IGameService
     private GameSettingsManager _gameSettingsManager = null!;
 
 
+    /// <summary>
+    /// 当前游戏的元信息。
+    /// </summary>
     public GameInfo GameInfo { get; private set; } = null!;
+
+    /// <summary>
+    /// 游戏全名。
+    /// </summary>
     public string GameName => GameInfo.GameName;
+
+    /// <summary>
+    /// 游戏简称。
+    /// </summary>
     public string GameShortName => GameInfo.GameShortName;
+
+    /// <summary>
+    /// 游戏图标的完整文件路径。
+    /// </summary>
     public string GameIcon => GameInfo.GameIcon;
+
+    /// <summary>
+    /// 用户覆盖设置文件的完整路径。
+    /// </summary>
     public string GameServiceSettingsFilePath => _gameSettingsManager.SettingsFilePath;
+
+    /// <summary>
+    /// GameBanana 页面地址。
+    /// </summary>
     public Uri GameBananaUrl => GameInfo.GameBananaUrl;
+
+    /// <summary>
+    /// 服务完成初始化后触发。
+    /// </summary>
     public event EventHandler? Initialized;
 
     private readonly EnableableList<ICharacter> _characters = new();
@@ -48,6 +78,7 @@ public class GameService : IGameService
     private readonly EnableableList<IGameObject> _gameObjects = new();
     private readonly EnableableList<IWeapon> _weapons = new();
 
+    // 记录被自定义对象覆盖掉的原对象，仅用于统计与诊断
     private readonly List<IModdableObject> _duplicateInternalNames = new();
 
     private readonly List<ICategory> _categories = new();
@@ -66,6 +97,12 @@ public class GameService : IGameService
         WriteIndented = true
     };
 
+    /// <summary>
+    /// 创建游戏服务实例。
+    /// </summary>
+    /// <param name="localizer">语言本地化器，用于监听语言切换。</param>
+    /// <param name="loggerFactory">日志工厂。</param>
+    /// <param name="pathProvider">应用路径提供器，未指定时使用默认实现。</param>
     public GameService(ILanguageLocalizer localizer, ILoggerFactory loggerFactory,
         IAppPathProvider? pathProvider = null)
     {
@@ -78,6 +115,11 @@ public class GameService : IGameService
 
     private bool _initialized;
 
+    /// <summary>
+    /// 使用资源目录与设置目录初始化游戏服务。
+    /// </summary>
+    /// <param name="assetsDirectory">游戏资源目录。</param>
+    /// <param name="localSettingsDirectory">本地设置目录。</param>
     public Task InitializeAsync(string assetsDirectory, string localSettingsDirectory)
     {
         var options = new InitializationOptions
@@ -90,6 +132,12 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 使用完整的初始化选项初始化游戏服务，依次加载游戏信息、地区、元素、职业、各类对象与自定义角色。
+    /// </summary>
+    /// <param name="options">初始化选项。</param>
+    /// <exception cref="InvalidOperationException">重复初始化时抛出。</exception>
+    /// <exception cref="DirectoryNotFoundException">资源目录不存在时抛出。</exception>
     public async Task InitializeAsync(InitializationOptions options)
     {
         ArgumentNullException.ThrowIfNull(options, nameof(options));
@@ -135,6 +183,11 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 读取指定游戏在应用路径中的资源目录并解析其 game.json。
+    /// </summary>
+    /// <param name="game">要读取的游戏。</param>
+    /// <returns>游戏元信息；game.json 不存在时返回 <c>null</c>。</returns>
     public async Task<GameInfo?> GetGameInfoAsync(SupportedGames game)
     {
         var gameAssetDir = _pathProvider.GetGameAssetsDirectory(game.ToString());
@@ -153,6 +206,12 @@ public class GameService : IGameService
         return new GameInfo(jsonGameInfo, new DirectoryInfo(gameAssetDir));
     }
 
+    /// <summary>
+    /// 在完整初始化之前读取各预定义分类 JSON 中声明的可修改对象内部名。
+    /// 单个文件读取失败仅记录警告并继续。
+    /// </summary>
+    /// <param name="assetsDirectory">游戏资源目录。</param>
+    /// <returns>去重后的内部名集合。</returns>
     public async Task<ICollection<InternalName>> PreInitializedReadModObjectsAsync(string assetsDirectory)
     {
         if (_initialized)
@@ -201,7 +260,14 @@ public class GameService : IGameService
         return modDirectories;
     }
 
-    // TODO: Not happy with this, should consider reworking custom characters and overrides
+    // TODO: 对当前实现不满意，应考虑重做自定义角色与覆盖机制
+    /// <summary>
+    /// 为预定义角色应用用户覆盖（显示名、多模组标记、关键字与图片），并持久化到设置文件。
+    /// </summary>
+    /// <param name="character">要修改的角色。</param>
+    /// <param name="request">覆盖请求，仅处理已设置值的字段。</param>
+    /// <exception cref="InvalidOperationException">目标为自定义角色时抛出。</exception>
+    /// <exception cref="ArgumentException">请求中没有任何已设置值时抛出。</exception>
     public async Task SetCharacterOverrideAsync(ICharacter character, OverrideCharacterRequest request)
     {
         if (character.IsCustomModObject)
@@ -239,12 +305,18 @@ public class GameService : IGameService
                 character.ImageUri = image;
             else
             {
+                // 图片被清除时回退到默认角色的图片
                 if (File.Exists(character.DefaultCharacter.ImageUri?.LocalPath))
                     character.ImageUri = character.DefaultCharacter.ImageUri;
             }
         }
     }
 
+    /// <summary>
+    /// 禁用预定义角色：写入禁用标记并更新内存中的启用状态。
+    /// </summary>
+    /// <param name="character">要禁用的角色。</param>
+    /// <exception cref="InvalidOperationException">目标为自定义角色，或角色不在内部列表中时抛出。</exception>
     public async Task DisableCharacterAsync(ICharacter character)
     {
         if (character.IsCustomModObject)
@@ -260,6 +332,11 @@ public class GameService : IGameService
             throw new InvalidOperationException($"Character with internal name {character?.InternalName} not found");
     }
 
+    /// <summary>
+    /// 重新启用预定义角色：清除禁用标记并更新内存中的启用状态。
+    /// </summary>
+    /// <param name="character">要启用的角色。</param>
+    /// <exception cref="InvalidOperationException">目标为自定义角色，或角色不在内部列表中时抛出。</exception>
     public async Task EnableCharacterAsync(ICharacter character)
     {
         if (character.IsCustomModObject)
@@ -275,6 +352,11 @@ public class GameService : IGameService
             throw new InvalidOperationException($"Character with internal name {character?.InternalName} not found");
     }
 
+    /// <summary>
+    /// 清除预定义角色的所有覆盖，并把内存中的角色字段恢复为默认值。
+    /// </summary>
+    /// <param name="character">要重置的角色。</param>
+    /// <exception cref="InvalidOperationException">目标为自定义角色时抛出。</exception>
     public async Task ResetOverrideForCharacterAsync(ICharacter character)
     {
         if (character.IsCustomModObject)
@@ -287,6 +369,13 @@ public class GameService : IGameService
         character.IsMultiMod = character.DefaultCharacter.IsMultiMod;
     }
 
+    /// <summary>
+    /// 获取指定分类下的可修改对象。
+    /// </summary>
+    /// <param name="category">目标分类。</param>
+    /// <param name="getOnlyStatus">按启用/禁用状态过滤。</param>
+    /// <returns>该分类下的对象列表。</returns>
+    /// <exception cref="ArgumentException">分类不受支持时抛出。</exception>
     public List<IModdableObject> GetModdableObjects(ICategory category, GetOnly getOnlyStatus = GetOnly.Enabled)
     {
         if (category.ModCategory == ModCategory.Character)
@@ -305,6 +394,11 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 获取所有分类下的可修改对象。
+    /// </summary>
+    /// <param name="getOnlyStatus">按启用/禁用状态过滤。</param>
+    /// <returns>角色、NPC、物件与武器的合并列表。</returns>
     public List<IModdableObject> GetAllModdableObjects(GetOnly getOnlyStatus = GetOnly.Enabled)
     {
         var moddableObjects = new List<IModdableObject>();
@@ -317,6 +411,13 @@ public class GameService : IGameService
         return moddableObjects;
     }
 
+    /// <summary>
+    /// 获取所有分类下的可修改对象，并转换为指定接口类型。
+    /// </summary>
+    /// <typeparam name="T">目标接口类型（<see cref="ICharacter"/>、<see cref="INpc"/>、<see cref="IGameObject"/> 或 <see cref="IWeapon"/>）。</typeparam>
+    /// <param name="getOnlyStatus">按启用/禁用状态过滤。</param>
+    /// <returns>指定类型的对象列表。</returns>
+    /// <exception cref="ArgumentException">类型不受支持时抛出。</exception>
     public List<T> GetAllModdableObjectsAsCategory<T>(GetOnly getOnlyStatus = GetOnly.Enabled) where T : IModdableObject
     {
         if (typeof(T) == typeof(ICharacter))
@@ -335,7 +436,13 @@ public class GameService : IGameService
         throw new ArgumentException($"Type {typeof(T)} is not supported");
     }
 
-    // TODO: Not happy with this, should consider reworking custom characters and overrides
+    // TODO: 对当前实现不满意，应考虑重做自定义角色与覆盖机制
+    /// <summary>
+    /// 创建自定义角色：校验参数与图片、构建角色、复制图片并持久化到设置文件。
+    /// </summary>
+    /// <param name="characterRequest">创建参数。</param>
+    /// <returns>创建的角色。</returns>
+    /// <exception cref="InvalidModdableObjectException">内部名为空、重名或图片无效时抛出。</exception>
     public async Task<ICharacter> CreateCharacterAsync(CreateCharacterRequest characterRequest)
     {
         if (characterRequest.InternalName?.Id == null || characterRequest.InternalName.Id.IsNullOrEmpty())
@@ -362,6 +469,7 @@ public class GameService : IGameService
         FileInfo? sourceImage = null;
         if (characterRequest.Image is not null)
         {
+            // 图片必须是存在的本地文件，且扩展名在受支持列表中
             if (!characterRequest.Image.IsFile || !File.Exists(characterRequest.Image.LocalPath))
                 throw new InvalidModdableObjectException("Image must be a valid existing filesystem file");
 
@@ -394,7 +502,7 @@ public class GameService : IGameService
         }
 
 
-        // If character was successfully created, now we can copy the image to the correct folder if it exists
+        // 如果角色已成功创建，现在可以在图片存在时将其复制到正确的文件夹
 
         if (sourceImage is not null)
         {
@@ -435,6 +543,12 @@ public class GameService : IGameService
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
+    /// <summary>
+    /// 生成角色的 JSON 导出内容，不会持久化角色，也不复制图片。
+    /// </summary>
+    /// <param name="characterRequest">创建参数。</param>
+    /// <returns>序列化后的 JSON 文本及对应的角色实例。</returns>
+    /// <exception cref="InvalidModdableObjectException">图片无效或角色构建失败时抛出。</exception>
     public async Task<(string json, ICharacter character)> CreateJsonCharacterExportAsync(CreateCharacterRequest characterRequest)
     {
         var internalCreateRequest = new JsonCustomCharacter()
@@ -485,6 +599,7 @@ public class GameService : IGameService
         var isValidImage = characterRequest.Image is not null && characterRequest.Image.IsFile && File.Exists(characterRequest.Image.LocalPath);
 
 
+        // 导出时省略与默认值相同的字段，保持 JSON 精简
         var jsonCharacter = new JsonCharacter()
         {
             InternalName = character.InternalName.Id,
@@ -511,7 +626,15 @@ public class GameService : IGameService
         return (json, character);
     }
 
-    // TODO: Not happy with this, should consider reworking custom characters and overrides
+    // TODO: 对当前实现不满意，应考虑重做自定义角色与覆盖机制
+    /// <summary>
+    /// 编辑已存在的自定义角色。属性修改失败时会回滚；图片更新失败只记录错误，不回滚已保存的属性。
+    /// </summary>
+    /// <param name="internalName">目标角色的内部名。</param>
+    /// <param name="characterRequest">编辑参数，仅处理已设置值的字段。</param>
+    /// <returns>编辑后的角色。</returns>
+    /// <exception cref="ModObjectNotFoundException">未找到自定义角色时抛出。</exception>
+    /// <exception cref="InvalidModdableObjectException">目标不是角色类型时抛出。</exception>
     public async Task<ICharacter> EditCustomCharacterAsync(InternalName internalName, EditCustomCharacterRequest characterRequest)
     {
         var character = GetAllModdableObjectsAsCategory<ICharacter>(GetOnly.Both)
@@ -563,7 +686,7 @@ public class GameService : IGameService
             throw;
         }
 
-        // No revert if error after this point
+        // 此后的错误将不再回滚
         if (characterRequest.Image.IsSet)
         {
             try
@@ -580,6 +703,12 @@ public class GameService : IGameService
         return customCharacter;
     }
 
+    /// <summary>
+    /// 删除自定义角色及其图片，并从内部列表中移除。
+    /// </summary>
+    /// <param name="internalName">目标角色的内部名。</param>
+    /// <returns>被删除的角色。</returns>
+    /// <exception cref="ModObjectNotFoundException">未找到自定义角色时抛出。</exception>
     public async Task<ICharacter> DeleteCustomCharacterAsync(InternalName internalName)
     {
         var character = GetAllModdableObjectsAsCategory<ICharacter>(GetOnly.Both)
@@ -600,6 +729,13 @@ public class GameService : IGameService
         return character;
     }
 
+    /// <summary>
+    /// 模糊搜索单个最匹配的角色。
+    /// </summary>
+    /// <param name="keywords">搜索关键字。</param>
+    /// <param name="restrictToCharacters">可选的角色限定范围。</param>
+    /// <param name="minScore">最低匹配分数。</param>
+    /// <returns>得分最高的角色；无匹配时返回 <c>null</c>。</returns>
     public ICharacter? QueryCharacter(string keywords, IEnumerable<ICharacter>? restrictToCharacters = null,
         int minScore = 100)
     {
@@ -608,6 +744,12 @@ public class GameService : IGameService
         return searchResult.Any(kv => kv.Value >= minScore) ? searchResult.MaxBy(x => x.Value).Key : null;
     }
 
+    /// <summary>
+    /// 按内部名获取角色。
+    /// </summary>
+    /// <param name="internalName">角色内部名。</param>
+    /// <param name="includeDisabledCharacters">是否包含已禁用的角色。</param>
+    /// <returns>匹配的角色；未找到时返回 <c>null</c>。</returns>
     public ICharacter? GetCharacterByIdentifier(string internalName, bool includeDisabledCharacters = false)
     {
         var characters =
@@ -616,6 +758,12 @@ public class GameService : IGameService
         return characters.FirstOrDefault(x => x.InternalNameEquals(internalName));
     }
 
+    /// <summary>
+    /// 按内部名在所有分类中查找可修改对象。
+    /// </summary>
+    /// <param name="internalName">对象内部名，为 <c>null</c> 时直接返回 <c>null</c>。</param>
+    /// <param name="getOnlyStatus">按启用/禁用状态过滤。</param>
+    /// <returns>匹配的对象；未找到时返回 <c>null</c>。</returns>
     public IModdableObject? GetModdableObjectByIdentifier(InternalName? internalName,
         GetOnly getOnlyStatus = GetOnly.Enabled)
     {
@@ -626,6 +774,14 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 模糊搜索角色，返回每个匹配角色的得分。
+    /// </summary>
+    /// <param name="searchQuery">搜索关键字（会先转小写并去除首尾空白）。</param>
+    /// <param name="restrictToCharacters">可选的角色限定范围。</param>
+    /// <param name="minScore">最低匹配分数。</param>
+    /// <param name="includeDisabledCharacters">是否包含已禁用的角色。</param>
+    /// <returns>角色与其匹配得分的映射。</returns>
     public Dictionary<ICharacter, int> QueryCharacters(string searchQuery,
         IEnumerable<ICharacter>? restrictToCharacters = null, int minScore = 100,
         bool includeDisabledCharacters = false)
@@ -641,7 +797,7 @@ public class GameService : IGameService
         {
             var result = GetBaseSearchResult(searchQuery, character);
 
-            // A character can have multiple keys, so we take the best one. The keys are only used to help with searching
+            // 一个角色可能有多个关键字，因此取匹配最好的一个。关键字仅用于辅助搜索
             if (character.Keys.Count > 0)
             {
                 var bestKeyMatch = character.Keys.Max(key => Fuzz.Ratio(key, searchQuery));
@@ -661,6 +817,13 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 模糊搜索可修改对象，返回每个对象的得分。角色分类复用角色的搜索逻辑。
+    /// </summary>
+    /// <param name="searchQuery">搜索关键字（会先转小写并去除首尾空白）。</param>
+    /// <param name="category">可选的分类限定范围。</param>
+    /// <param name="minScore">最低匹配分数。</param>
+    /// <returns>可修改对象与其匹配得分的映射。</returns>
     public Dictionary<IModdableObject, int> QueryModdableObjects(string searchQuery, ICategory? category = null,
         int minScore = 100)
     {
@@ -691,20 +854,26 @@ public class GameService : IGameService
         return searchResult;
     }
 
+    /// <summary>
+    /// 计算显示名与搜索关键字的相似度得分，包含整词匹配、相同起始字符与部分模糊比率三部分。
+    /// </summary>
+    /// <param name="searchQuery">已归一化的搜索关键字。</param>
+    /// <param name="character">要评分的可命名对象。</param>
+    /// <returns>累加后的得分。</returns>
     private static int GetBaseSearchResult(string searchQuery, INameable character)
     {
         var loweredDisplayName = character.DisplayName.ToLower();
 
         var result = 0;
 
-        // If the search query contains the display name, we give it a lot of points
+        // 如果搜索词包含显示名，则给予较高的分数
         var sameChars = loweredDisplayName.Split().Count(searchQuery.Contains);
         result += sameChars * 60;
 
         var splitNames = loweredDisplayName.Split();
         var sameStartChars = 0;
         var bestResultOfNames = 0;
-        // This loop will give points for each name that starts with the same chars as the search query
+        // 此循环会为每个与搜索词开头相同的名称加分
         foreach (var name in splitNames)
         {
             sameStartChars = 0;
@@ -722,31 +891,58 @@ public class GameService : IGameService
             }
         }
 
-        result += sameStartChars * 11; // Give more points for same start chars
+        result += sameStartChars * 11; // 开头相同的字符给予更多分数
 
         result += loweredDisplayName.Split(' ', options: StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Max(name => Fuzz.PartialRatio(name, searchQuery)); // Do a partial ratio for each name
+            .Max(name => Fuzz.PartialRatio(name, searchQuery)); // 对每个名称计算部分相似度
         return result;
     }
 
 
+    /// <summary>
+    /// 获取所有属性元素。
+    /// </summary>
     public List<IGameElement> GetElements() => Elements.AllElements.ToList();
 
+    /// <summary>
+    /// 获取所有游戏职业。
+    /// </summary>
     public List<IGameClass> GetClasses() => Classes.AllClasses.ToList();
 
+    /// <summary>
+    /// 获取所有地区。
+    /// </summary>
     public List<IRegion> GetRegions() => Regions.AllRegions.ToList();
 
+    /// <summary>
+    /// 获取角色列表。
+    /// </summary>
+    /// <param name="includeDisabled">是否包含已禁用的角色。</param>
     public List<ICharacter> GetCharacters(bool includeDisabled = false) =>
         includeDisabled ? _characters.GetOfType(GetOnly.Both).ToList() : _characters.WhereEnabled().ToList();
 
+    /// <summary>
+    /// 获取已禁用的角色列表。
+    /// </summary>
     public List<ICharacter> GetDisabledCharacters() => _characters.WhereDisabled().ToList();
 
+    /// <summary>
+    /// 获取所有可修改对象分类。
+    /// </summary>
     public List<ICategory> GetCategories() => new(_categories);
 
 
+    /// <summary>
+    /// 判断对象是否为多模组合集，包含对旧版预定义合集名称的兼容。
+    /// </summary>
+    /// <param name="moddableObject">要判断的对象。</param>
+    /// <returns>对象自身标记为多模组，或内部名属于旧版合集时为 <c>true</c>。</returns>
     public bool IsMultiMod(IModdableObject moddableObject) =>
         moddableObject.IsMultiMod || IsMultiMod(moddableObject.InternalName);
 
+    /// <summary>
+    /// 判断内部名是否属于旧版硬编码的多模组合集名称。
+    /// </summary>
     private static bool IsMultiMod(string modInternalName)
     {
         var legacyPredefinedMultiMod = new List<string> { "gliders", "weapons", "others" };
@@ -754,6 +950,9 @@ public class GameService : IGameService
         return legacyPredefinedMultiMod.Any(name => name.Equals(modInternalName, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// 从 game.json 加载游戏元信息。
+    /// </summary>
     private async Task InitializeGameInfoAsync()
     {
         const string gameFileName = "game.json";
@@ -770,6 +969,9 @@ public class GameService : IGameService
         GameInfo = new GameInfo(jsonGameInfo, _assetsDirectory);
     }
 
+    /// <summary>
+    /// 从 regions.json 加载地区，并应用当前语言的显示名覆盖。
+    /// </summary>
     private async Task InitializeRegionsAsync()
     {
         var regionFileName = "regions.json";
@@ -789,6 +991,9 @@ public class GameService : IGameService
             await MapDisplayNames(regionFileName, Regions.AllRegions).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 从 characters.json 加载角色，构建内置合集角色并应用用户覆盖与禁用状态。
+    /// </summary>
     private async Task InitializeCharactersAsync()
     {
         const string characterFileName = "characters.json";
@@ -809,6 +1014,7 @@ public class GameService : IGameService
 
             _characters.Add(character);
 
+            // 可选：将每个额外皮肤也展开为独立角色，以便单独应用模组
             if (!_options.CharacterSkinsAsCharacters)
                 continue;
 
@@ -820,6 +1026,7 @@ public class GameService : IGameService
         }
 
 
+        // 内置合集角色固定插入到列表首尾位置
         _characters.Insert(0, getOthersCharacter());
         _characters.Add(getGlidersCharacter());
         _characters.Add(getWeaponsCharacter());
@@ -847,6 +1054,9 @@ public class GameService : IGameService
         _categories.Add(Category.CreateForCharacter());
     }
 
+    /// <summary>
+    /// 从 npcs.json 加载 NPC，并应用当前语言的显示名覆盖。
+    /// </summary>
     private async Task InitializeNpcsAsync()
     {
         var npcFileName = "npcs.json";
@@ -868,6 +1078,9 @@ public class GameService : IGameService
             _categories.Add(Category.CreateForNpc());
     }
 
+    /// <summary>
+    /// 从 objects.json 加载游戏物件。
+    /// </summary>
     private async Task InitializeObjectsAsync()
     {
         var objectFileName = "objects.json";
@@ -891,6 +1104,9 @@ public class GameService : IGameService
     }
 
     //private async Task InitializeGlidersAsync()
+    /// <summary>
+    /// 从 weapons.json 加载武器，需要职业数据已初始化。
+    /// </summary>
     private async Task InitializeWeaponsAsync()
     {
         if (Classes.AllClasses.Count == 0)
@@ -916,6 +1132,9 @@ public class GameService : IGameService
     //private async Task InitializeCustomAsync()
 
 
+    /// <summary>
+    /// 从 weaponClasses.json 加载游戏职业（武器类型/命途）。
+    /// </summary>
     private async Task InitializeClassesAsync()
     {
         const string classFileName = "weaponClasses.json";
@@ -930,6 +1149,9 @@ public class GameService : IGameService
             await MapDisplayNames(classFileName, Classes.AllClasses).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 从 elements.json 加载属性元素。
+    /// </summary>
     private async Task InitializeElementsAsync()
     {
         const string elementsFileName = "elements.json";
@@ -944,6 +1166,9 @@ public class GameService : IGameService
             await MapDisplayNames(elementsFileName, Elements.AllElements).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 从 categories.json 应用分类显示名的语言覆盖。
+    /// </summary>
     private async Task MapCategoriesLanguageOverrideAsync()
     {
         const string categoriesFileName = "categories.json";
@@ -952,6 +1177,10 @@ public class GameService : IGameService
             await MapDisplayNames(categoriesFileName, GetCategories()).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 从设置文件加载用户创建的自定义角色，并解决与预定义对象的内部名冲突。
+    /// 冲突时自定义角色优先，被覆盖的原对象会被移除。
+    /// </summary>
     private async Task InitializeCustomCharactersAsync()
     {
         var allCharacters = GetAllModdableObjectsAsCategory<ICharacter>(GetOnly.Both).ToList();
@@ -963,7 +1192,7 @@ public class GameService : IGameService
 
         foreach (var (internalName, jsonCustomCharacter) in customCharacters)
         {
-            // Check against legacy predefined multi mods
+            // 与旧版预定义多模组进行比对
             if (getOthersCharacter().InternalName.Equals(internalName) ||
                 getGlidersCharacter().InternalName.Equals(internalName) ||
                 getWeaponsCharacter().InternalName.Equals(internalName))
@@ -975,6 +1204,7 @@ public class GameService : IGameService
 
             var otherModConflict = otherModdableObjects.FirstOrDefault(x => x.InternalNameEquals(internalName));
 
+            // 同一内部名被其他类型占用时，移除原对象以保证内部名唯一
             if (otherModConflict is not null)
             {
                 _logger.LogWarning(
@@ -1003,7 +1233,7 @@ public class GameService : IGameService
 
             var existingCharacter = allCharacters.FirstOrDefault(x => x.InternalNameEquals(internalName));
 
-            // For characters category, custom characters override existing characters
+            // 对于角色分类，自定义角色会覆盖已有角色
             if (existingCharacter is not null)
             {
                 _duplicateInternalNames.Add(existingCharacter);
@@ -1032,11 +1262,16 @@ public class GameService : IGameService
         }
         catch (Exception e)
         {
+            // 图片清理失败不影响服务初始化，仅记录错误
             Debugger.Break();
             _logger.LogError(e, "Failed to cleanup unused images");
         }
     }
 
+    /// <summary>
+    /// 判断当前语言是否存在资源目录下的翻译文件。英语（en-us）始终视为无覆盖。
+    /// </summary>
+    /// <returns>存在可用翻译文件时为 <c>true</c>，此时 <c>_languageOverrideDirectory</c> 必定非空。</returns>
     [MemberNotNullWhen(true, nameof(_languageOverrideDirectory))]
     private bool LanguageOverrideAvailable()
     {
@@ -1053,6 +1288,11 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 读取资源目录下的指定 JSON 文件并反序列化为对象集合。
+    /// </summary>
+    /// <param name="fileName">相对于资源目录的文件名。</param>
+    /// <param name="throwIfNotFound">文件不存在时是否抛出异常；否则返回空集合。</param>
     private Task<IEnumerable<T>> SerializeAsync<T>(string fileName, bool throwIfNotFound = true)
     {
         var objFilePath = Path.Combine(_assetsDirectory.FullName, fileName);
@@ -1060,6 +1300,11 @@ public class GameService : IGameService
         return SerializeFileAsync<T>(filePath: objFilePath, throwIfNotFound: throwIfNotFound);
     }
 
+    /// <summary>
+    /// 读取指定路径的 JSON 文件并反序列化为对象集合。
+    /// </summary>
+    /// <param name="filePath">文件的完整路径。</param>
+    /// <param name="throwIfNotFound">文件不存在时是否抛出异常；否则返回空集合。</param>
     private async Task<IEnumerable<T>> SerializeFileAsync<T>(string filePath, bool throwIfNotFound = true)
     {
         if (!File.Exists(filePath))
@@ -1075,8 +1320,14 @@ public class GameService : IGameService
             _jsonSerializerOptions) ?? throw new InvalidOperationException($"{filePath} is empty");
     }
 
+    /// <summary>
+    /// 内置 "Others" 合集的内部名。
+    /// </summary>
     public string OtherCharacterInternalName => "Others";
 
+    /// <summary>
+    /// 创建内置的 "Others" 合集角色（用于存放无法归类的模组）。
+    /// </summary>
     private Character getOthersCharacter()
     {
         var character = new Character
@@ -1097,8 +1348,14 @@ public class GameService : IGameService
         return character;
     }
 
+    /// <summary>
+    /// 内置 "Gliders" 合集的内部名。
+    /// </summary>
     public string GlidersCharacterInternalName => "Gliders";
 
+    /// <summary>
+    /// 创建内置的 "Gliders" 合集角色（风之翼类模组）。
+    /// </summary>
     private Character getGlidersCharacter()
     {
         var character = new Character
@@ -1120,8 +1377,14 @@ public class GameService : IGameService
         return character;
     }
 
+    /// <summary>
+    /// 内置 "Weapons" 合集的内部名。
+    /// </summary>
     public string WeaponsCharacterInternalName => "Weapons";
 
+    /// <summary>
+    /// 创建内置的 "Weapons" 合集角色（武器类模组）。
+    /// </summary>
     private Character getWeaponsCharacter()
     {
         var character = new Character
@@ -1144,6 +1407,9 @@ public class GameService : IGameService
         return character;
     }
 
+    /// <summary>
+    /// 为角色添加默认皮肤（内部名为 <c>Default_{角色内部名}</c>）。
+    /// </summary>
     private void AddDefaultSkin(ICharacter character)
     {
         character.Skins.Add(new CharacterSkin(character)
@@ -1159,6 +1425,12 @@ public class GameService : IGameService
     }
 
 
+    /// <summary>
+    /// 从语言目录读取覆盖文件，替换可命名对象的显示名（包含分类复数名与角色皮肤名）。
+    /// 图片覆盖尚未实现，仅记录警告。
+    /// </summary>
+    /// <param name="fileName">语言目录下的 JSON 文件名。</param>
+    /// <param name="nameables">要应用覆盖的对象集合。</param>
     private async Task MapDisplayNames(string fileName, IEnumerable<INameable> nameables)
     {
         var filePath = Path.Combine(_languageOverrideDirectory!.FullName, fileName);
@@ -1243,6 +1515,11 @@ public class GameService : IGameService
         }
     }
 
+    /// <summary>
+    /// 将用户覆盖（显示名、多模组标记、关键字与图片）应用到角色实例。
+    /// </summary>
+    /// <param name="character">要修改的角色。</param>
+    /// <param name="@override">已持久化的覆盖设置。</param>
     private async Task MapCustomOverrides(ICharacter character, JsonCharacterOverride @override)
     {
         if (!@override.DisplayName.IsNullOrEmpty())
@@ -1256,7 +1533,7 @@ public class GameService : IGameService
 
         if (!@override.Image.IsNullOrEmpty())
         {
-            // Used to save a full image path before, now only the filename is saved, need to check both cases
+            // 以前保存的是完整图片路径，现在只保存文件名，因此需要同时兼容两种情况
 
             var uri = Uri.TryCreate(@override.Image, UriKind.Absolute, out var urii) ? urii : null;
 
@@ -1272,6 +1549,10 @@ public class GameService : IGameService
         }
     }
 
+    /// <summary>
+    /// 语言切换事件处理器，重新应用所有对象的显示名覆盖。
+    /// 注意：这是 <c>async void</c> 事件处理器，异常不会被调用方捕获。
+    /// </summary>
     private async void LanguageChangedHandler(object? sender, EventArgs args)
     {
         if (!_initialized)
@@ -1296,6 +1577,13 @@ public class GameService : IGameService
         await MapDisplayNames("regions.json", Regions.AllRegions).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 将 JSON 中声明的可修改对象映射为指定分类下的对象集合。
+    /// </summary>
+    /// <param name="jsonFileName">相对于资源目录的 JSON 文件名。</param>
+    /// <param name="imageFolder">图片所在目录。</param>
+    /// <param name="category">对象所属分类。</param>
+    /// <returns>映射后的对象数组。</returns>
     private async Task<IModdableObject[]> BaseModdableObjectMapper(string jsonFileName, string imageFolder,
         ICategory category)
     {
@@ -1314,6 +1602,10 @@ public class GameService : IGameService
         return list.ToArray();
     }
 
+    /// <summary>
+    /// 校验所有可修改对象的内部名是否唯一，存在重复时抛出异常。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">存在重复内部名时抛出。</exception>
     private void CheckIfDuplicateInternalNameExists()
     {
         var allNameables = GetAllModdableObjects(GetOnly.Both);
@@ -1330,9 +1622,16 @@ public class GameService : IGameService
     }
 }
 
+/// <summary>
+/// 地区集合，负责从 JSON 初始化并应用语言覆盖。
+/// </summary>
 public class Regions
 {
     private readonly List<Region> _regions;
+
+    /// <summary>
+    /// 所有地区。
+    /// </summary>
     public IReadOnlyCollection<IRegion> AllRegions => _regions;
 
     private readonly ILogger<Regions> _logger;
@@ -1343,6 +1642,13 @@ public class Regions
         _logger = logger;
     }
 
+    /// <summary>
+    /// 从 JSON 配置初始化地区集合。
+    /// </summary>
+    /// <param name="regions">地区 JSON 配置。</param>
+    /// <param name="logger">日志记录器。</param>
+    /// <returns>初始化后的地区集合。</returns>
+    /// <exception cref="InvalidOperationException">内部名或显示名为空时抛出。</exception>
     internal static Regions InitializeRegions(IEnumerable<JsonRegion> regions, ILogger<Regions> logger)
     {
         var regionsList = new List<Region>();
@@ -1358,6 +1664,10 @@ public class Regions
         return new Regions(regionsList, logger);
     }
 
+    /// <summary>
+    /// 应用语言覆盖文件中的地区显示名。
+    /// </summary>
+    /// <param name="regions">包含覆盖显示名的地区配置。</param>
     internal void InitializeLanguageOverrides(IEnumerable<JsonRegion> regions)
     {
         foreach (var region in regions)
@@ -1380,10 +1690,21 @@ public class Regions
     }
 }
 
+/// <summary>
+/// 游戏职业集合，初始化时自动包含 "None" 占位项。
+/// </summary>
 internal class Classes : BaseMapper<Class>
 {
+    /// <summary>
+    /// 所有游戏职业。
+    /// </summary>
     public IReadOnlyList<IGameClass> AllClasses => _values;
 
+    /// <summary>
+    /// 初始化职业集合，并预置内置的 "None" 职业。
+    /// </summary>
+    /// <param name="name">集合名称（同时作为图片子目录名）。</param>
+    /// <param name="logger">日志记录器。</param>
     public Classes(string name, ILogger logger) : base(name, logger)
     {
         _values.Add(new Class()
@@ -1394,10 +1715,21 @@ internal class Classes : BaseMapper<Class>
     }
 }
 
+/// <summary>
+/// 属性元素集合，初始化时自动包含 "None" 占位项。
+/// </summary>
 internal class Elements : BaseMapper<Element>
 {
+    /// <summary>
+    /// 所有属性元素。
+    /// </summary>
     public IReadOnlyList<IGameElement> AllElements => _values;
 
+    /// <summary>
+    /// 初始化元素集合，并预置内置的 "None" 元素。
+    /// </summary>
+    /// <param name="name">集合名称（同时作为图片子目录名）。</param>
+    /// <param name="logger">日志记录器。</param>
     public Elements(string name, ILogger logger) : base(name, logger)
     {
         _values.Add(new Element()
@@ -1408,13 +1740,29 @@ internal class Elements : BaseMapper<Element>
     }
 }
 
+/// <summary>
+/// 可命名对象集合的通用基类，负责初始化、图片解析与语言覆盖。
+/// </summary>
+/// <typeparam name="T">集合元素类型。</typeparam>
 internal abstract class BaseMapper<T> where T : class, INameable, new()
 {
+    /// <summary>
+    /// 集合名称，同时作为图片子目录名。
+    /// </summary>
     public string Name { get; }
+
+    /// <summary>
+    /// 映射结果集合。
+    /// </summary>
     protected readonly List<T> _values;
 
     private readonly ILogger _logger;
 
+    /// <summary>
+    /// 初始化映射器。
+    /// </summary>
+    /// <param name="name">集合名称（同时作为图片子目录名）。</param>
+    /// <param name="logger">日志记录器。</param>
     protected BaseMapper(string name, ILogger logger)
     {
         _values = new List<T>();
@@ -1422,6 +1770,12 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
         _logger = logger;
     }
 
+    /// <summary>
+    /// 根据 JSON 配置填充集合，并尝试为支持图片的元素解析图标。
+    /// </summary>
+    /// <param name="newValues">JSON 配置集合。</param>
+    /// <param name="assetsDirectory">游戏资源目录。</param>
+    /// <exception cref="InvalidOperationException">内部名或显示名为空时抛出。</exception>
     internal void Initialize(IEnumerable<JsonBaseNameable> newValues, string assetsDirectory)
     {
         foreach (var value in newValues)
@@ -1436,7 +1790,7 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
                 InternalName = new InternalName(value.InternalName)
             };
 
-            // check if T is of type IImageSupport
+            // 检查 T 是否为 IImageSupport 类型
             if (newValue is IImageSupport imageSupport && value is JsonElement element &&
                 !element.Image.IsNullOrEmpty())
             {
@@ -1455,6 +1809,7 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
                 {
                     _logger.LogDebug("Image {Image} for {Name} {ElementName} does not exist", element.Image, Name,
                         newValue.DisplayName);
+                    // 注意：此处提前返回会跳过当前元素之后的剩余元素
                     return;
                 }
 
@@ -1465,6 +1820,10 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
         }
     }
 
+    /// <summary>
+    /// 应用语言覆盖文件中的显示名。
+    /// </summary>
+    /// <param name="overrideValues">包含覆盖显示名的配置集合。</param>
     internal void InitializeLanguageOverrides(IEnumerable<JsonBaseNameable> overrideValues)
     {
         foreach (var value in overrideValues)
@@ -1487,46 +1846,101 @@ internal abstract class BaseMapper<T> where T : class, INameable, new()
     }
 }
 
+/// <summary>
+/// 包装可修改对象并附加启用状态。
+/// </summary>
+/// <typeparam name="T">可修改对象类型。</typeparam>
 internal sealed class Enableable<T> where T : IModdableObject
 {
+    /// <summary>
+    /// 创建包装实例。
+    /// </summary>
+    /// <param name="moddableObject">被包装的对象。</param>
+    /// <param name="isEnabled">初始启用状态。</param>
     public Enableable(T moddableObject, bool isEnabled = true)
     {
         ModdableObject = moddableObject;
         IsEnabled = isEnabled;
     }
 
+    /// <summary>
+    /// 对象是否启用。
+    /// </summary>
     public bool IsEnabled { get; internal set; }
+
+    /// <summary>
+    /// 被包装的对象。
+    /// </summary>
     public T ModdableObject { get; init; }
 
+    /// <summary>
+    /// 隐式转换为被包装的对象。
+    /// </summary>
     public static implicit operator T(Enableable<T> enableable) => enableable.ModdableObject;
 
+    /// <summary>
+    /// 隐式将对象包装为启用状态。
+    /// </summary>
     public static implicit operator Enableable<T>(T moddableObject) => new(moddableObject);
 
+    /// <summary>
+    /// 返回启用状态与对象内部名的可读描述。
+    /// </summary>
     public override string ToString() => $"Enabled: {IsEnabled} | {ModdableObject.InternalName}";
 }
 
+/// <summary>
+/// 带启用状态的包装对象列表，提供按启用状态过滤与移除的能力。
+/// </summary>
+/// <typeparam name="T">可修改对象类型。</typeparam>
 internal sealed class EnableableList<T> : List<Enableable<T>> where T : IModdableObject
 {
+    /// <summary>
+    /// 使用已有的启用状态包装集合初始化列表。
+    /// </summary>
+    /// <param name="enableables">初始元素。</param>
     public EnableableList(IEnumerable<Enableable<T>> enableables) : base(enableables)
     {
     }
 
+    /// <summary>
+    /// 初始化空列表。
+    /// </summary>
     public EnableableList()
     {
     }
 
+    /// <summary>
+    /// 隐式转换为对象列表（忽略启用状态）。
+    /// </summary>
     public static implicit operator List<T>(EnableableList<T> enableableList) =>
         enableableList.Select(x => x.ModdableObject).ToList();
 
+    /// <summary>
+    /// 隐式将对象列表包装为默认启用状态。
+    /// </summary>
     public static implicit operator EnableableList<T>(List<T> moddableObjects) =>
         new(moddableObjects.Select(x => new Enableable<T>(x)));
 
+    /// <summary>
+    /// 取出所有被包装的对象（忽略启用状态）。
+    /// </summary>
     public IEnumerable<T> ToEnumerable() => this.Select(x => x.ModdableObject);
 
+    /// <summary>
+    /// 取出所有已启用的对象。
+    /// </summary>
     public IEnumerable<T> WhereEnabled() => this.Where(x => x.IsEnabled).Select(x => x.ModdableObject);
 
+    /// <summary>
+    /// 取出所有已禁用的对象。
+    /// </summary>
     public IEnumerable<T> WhereDisabled() => this.Where(x => !x.IsEnabled).Select(x => x.ModdableObject);
 
+    /// <summary>
+    /// 按启用状态过滤对象。
+    /// </summary>
+    /// <param name="type">过滤条件。</param>
     public IEnumerable<T> GetOfType(GetOnly type) => type switch
     {
         GetOnly.Enabled => WhereEnabled(),

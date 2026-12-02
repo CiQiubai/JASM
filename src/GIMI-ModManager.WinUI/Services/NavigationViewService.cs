@@ -7,6 +7,9 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace GIMI_ModManager.WinUI.Services;
 
+/// <summary>
+/// 导航视图服务：将 <see cref="NavigationView"/> 的菜单操作与页面导航服务连接起来。
+/// </summary>
 public class NavigationViewService : INavigationViewService
 {
     private readonly INavigationService _navigationService;
@@ -16,22 +19,30 @@ public class NavigationViewService : INavigationViewService
     private NavigationView? _navigationView;
 
 
+    /// <summary>获取或设置导航视图是否启用。</summary>
     public bool IsEnabled
     {
         get => _navigationView!.IsEnabled;
         set => _navigationView!.IsEnabled = value;
     }
 
+    /// <summary>导航视图的主菜单项集合。</summary>
     public IList<object>? MenuItems => _navigationView?.MenuItems;
 
+    /// <summary>导航视图的底部菜单项集合。</summary>
     public object? SettingsItem => _navigationView?.SettingsItem;
 
+    /// <summary>创建导航视图服务。</summary>
+    /// <param name="navigationService">实际执行页面导航的服务。</param>
+    /// <param name="pageService">用于将页面键解析为页面类型的服务。</param>
     public NavigationViewService(INavigationService navigationService, IPageService pageService)
     {
         _navigationService = navigationService;
         _pageService = pageService;
     }
 
+    /// <summary>关联导航视图并订阅其后退与菜单项点击事件。</summary>
+    /// <param name="navigationView">要托管的导航视图。</param>
     [MemberNotNull(nameof(_navigationView))]
     public void Initialize(NavigationView navigationView)
     {
@@ -40,6 +51,7 @@ public class NavigationViewService : INavigationViewService
         _navigationView.ItemInvoked += OnItemInvoked;
     }
 
+    /// <summary>取消订阅导航视图事件。</summary>
     public void UnregisterEvents()
     {
         if (_navigationView != null)
@@ -49,6 +61,10 @@ public class NavigationViewService : INavigationViewService
         }
     }
 
+    /// <summary>查找与指定页面类型（及可选参数）对应的菜单项，用于高亮当前页。</summary>
+    /// <param name="pageType">当前页面的类型。</param>
+    /// <param name="parameter">导航参数，用于区分同一页面类型下的不同分类。</param>
+    /// <returns>匹配的菜单项；未找到时返回 <see langword="null"/>。</returns>
     public NavigationViewItem? GetSelectedItem(Type pageType, object? parameter = null)
     {
         if (_navigationView != null)
@@ -87,6 +103,7 @@ public class NavigationViewService : INavigationViewService
     {
         var menuItems = menuItemsObjects.OfType<NavigationViewItem>().ToList();
 
+        // 当导航参数为分类时，优先按分类内部名称匹配（同一页面可能对应多个分类项）
         if (parameter is ICategory category)
         {
             var categoryViewItem =
@@ -105,6 +122,7 @@ public class NavigationViewService : INavigationViewService
                 return item;
             }
 
+            // 递归查找子菜单项
             var selectedChild = GetSelectedItem(item.MenuItems, pageType);
             if (selectedChild != null)
             {

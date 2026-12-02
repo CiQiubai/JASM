@@ -2,11 +2,17 @@ using System.Text;
 
 namespace JASM.SourceGenerators.Inject;
 
+/// <summary>
+/// 根据 <see cref="InjectTypeInfo"/> 与属性模型生成 partial 类型源码文本。
+/// </summary>
 internal static class InjectEmitter
 {
     private const string LocatorType = "global::JASM.DependencyInjection.InjectServiceLocator";
     private const string EqualityComparerType = "global::System.Collections.Generic.EqualityComparer";
 
+    /// <summary>
+    /// 生成指定类型及其 [Inject] 属性的 partial 源码。
+    /// </summary>
     public static string Emit(InjectTypeInfo type, IReadOnlyList<InjectPropertyInfo> properties)
     {
         var ctorProperties = type.Strategy == ConstructorStrategy.None
@@ -17,9 +23,8 @@ internal static class InjectEmitter
             ? Array.Empty<InjectPropertyInfo>()
             : properties.Where(static p => p.IsConstructorInjectable && p.Expression is not null).ToArray();
 
-        // Constructors are only generated when a member opts into constructor injection or the type
-        // implements the OnInjected hook, so lazy-only types keep their implicit (or user-declared)
-        // constructor untouched.
+        // 仅当有成员选择构造函数注入或类型实现了 OnInjected 钩子时才生成构造函数，
+        // 这样纯惰性类型可保留其隐式（或用户声明的）构造函数不变。
         var generatesConstructor = ctorProperties.Length > 0 || expressionProperties.Length > 0 || type.HasOnInjected;
 
         var members = new List<string>();
@@ -84,11 +89,13 @@ internal static class InjectEmitter
 
         var parameters = BuildParameterList(ctorProperties);
 
+        // New 策略下先给出一个无参构造函数，保证原有调用方式仍可用。
         if (type.Strategy == ConstructorStrategy.New)
             yield return BuildConstructor(type.Name, [], expressionProperties, initializer: null);
 
         if (parameters.Count > 0)
         {
+            // 链式策略下把带参构造委托给已存在的无参构造函数。
             var initializer = type.Strategy == ConstructorStrategy.ChainToParameterless ? " : this()" : null;
             yield return BuildConstructor(type.Name, parameters, expressionProperties, initializer);
         }
@@ -122,6 +129,7 @@ internal static class InjectEmitter
 
     private static string BuildProperty(InjectPropertyInfo property)
     {
+        // 有表达式时直接使用；否则引用类型走 GetOrDefault，值类型走 Get。
         var resolver = property.Expression ?? (property.IsNullable
             ? $"{LocatorType}.GetOrDefault<{property.Type}>()"
             : $"{LocatorType}.Get<{property.Type}>()");
@@ -147,6 +155,7 @@ internal static class InjectEmitter
 
         if (property.HasSetter)
         {
+            // AllowModification 允许覆盖已注入值；否则仅在字段仍为默认值时写入。
             if (property.AllowModification)
             {
                 builder.Append($"    {property.SetterKeyword} => field = value;\n");
@@ -182,6 +191,7 @@ internal static class InjectEmitter
         foreach (var property in properties)
         {
             var name = ParameterName(property.Name);
+            // 参数名去重：冲突时依次追加 2、3…… 直到唯一。
             if (!used.Add(name))
             {
                 var index = 2;
@@ -203,6 +213,7 @@ internal static class InjectEmitter
             return "value";
 
         var name = char.ToLowerInvariant(propertyName[0]) + propertyName.Substring(1);
+        // 若与 C# 关键字冲突，则以 @ 前缀转义为逐字标识符。
         return SyntaxFactsWrapper.IsKeyword(name) ? "@" + name : name;
     }
 
@@ -229,6 +240,9 @@ internal static class InjectEmitter
         builder.Append('\n');
     }
 
+    /// <summary>
+    /// 包装 Roslyn 的语法事实查询，便于在生成器中判断标识符是否为 C# 关键字。
+    /// </summary>
     private static class SyntaxFactsWrapper
     {
         public static bool IsKeyword(string value) =>

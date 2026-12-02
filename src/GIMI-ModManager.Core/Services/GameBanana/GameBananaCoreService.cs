@@ -7,7 +7,8 @@ using System.Collections.Concurrent;
 namespace GIMI_ModManager.Core.Services.GameBanana;
 
 /// <summary>
-/// A Higher level service that provides functionality to interact with GameBanana. That uses caching to reduce the number of API calls.
+/// 面向 GameBanana 的高层服务，提供模组资料查询、文件检测与下载等功能，
+/// 并通过缓存减少 API 调用次数。
 /// </summary>
 public sealed class GameBananaCoreService(
     IServiceProvider serviceProvider,
@@ -25,7 +26,7 @@ public sealed class GameBananaCoreService(
         _serviceProvider.GetRequiredService<IApiGameBananaClient>();
 
     /// <summary>
-    /// Checks if the GameBanana API is reachable
+    /// 检查 GameBanana API 是否可访问。
     /// </summary>
     public async Task<bool> HealthCheckAsync(CancellationToken ct = default)
     {
@@ -35,8 +36,8 @@ public sealed class GameBananaCoreService(
     }
 
     /// <summary>
-    /// Gets the profile of a mod from GameBanana. Uses caching to reduce the number of API calls.
-    /// The return type <see cref="ModPageInfo"/> also contains mod files info <see cref="ModFileInfo"/>
+    /// 获取模组资料，并使用缓存减少 API 调用。
+    /// 返回的 <see cref="ModPageInfo"/> 中也包含模组文件信息 <see cref="ModFileInfo"/>。
     /// </summary>
     public async Task<ModPageInfo?> GetModProfileAsync(GbModId modId, CancellationToken ct = default)
     {
@@ -61,7 +62,7 @@ public sealed class GameBananaCoreService(
     }
 
     /// <summary>
-    ///  Tries to get a locally cached mod archive by its MD5 hash
+    /// 尝试按 MD5 哈希获取本地已缓存的模组归档。
     /// </summary>
     public async Task<ModArchiveHandle?> GetLocalModArchiveByMd5HashAsync(string md5Hash,
         CancellationToken ct = default) =>
@@ -69,12 +70,12 @@ public sealed class GameBananaCoreService(
             .ConfigureAwait(false);
 
     /// <summary>
-    /// Gets the files info of a mod from GameBanana. Uses caching to reduce the number of API calls. Is more lightweight than <see cref="GetModProfileAsync"/>>
+    /// 获取模组的文件信息，并使用缓存减少 API 调用。相比 <see cref="GetModProfileAsync"/> 更轻量。
     /// </summary>
-    /// <param name="modId"></param>
-    /// <param name="ignoreCache"></param>
-    /// <param name="ct"></param>
-    /// <returns></returns>
+    /// <param name="modId">模组 Id。</param>
+    /// <param name="ignoreCache">是否忽略缓存强制请求。</param>
+    /// <param name="ct">取消令牌。</param>
+    /// <returns>模组文件信息列表；模组不存在时返回 <c>null</c>。</returns>
     public async Task<IReadOnlyList<ModFileInfo>?> GetModFilesInfoAsync(GbModId modId, bool ignoreCache = false,
         CancellationToken ct = default)
     {
@@ -90,8 +91,11 @@ public sealed class GameBananaCoreService(
     }
 
     /// <summary>
-    /// Makes requests in parallel
+    /// 并行检查多个模组文件是否存在，并缓存结果。
     /// </summary>
+    /// <param name="modFileIdentifier">待检查的文件 Id 集合。</param>
+    /// <param name="ct">取消令牌。</param>
+    /// <returns>文件 Id 到是否存在的结果映射。</returns>
     public async Task<Dictionary<GbModFileId, bool>> ModFilesExists(
         IEnumerable<GbModFileId> modFileIdentifier, CancellationToken ct = default)
     {
@@ -120,21 +124,23 @@ public sealed class GameBananaCoreService(
         return new Dictionary<GbModFileId, bool>(results);
     }
 
+    // 用于缓存“文件是否存在”查询结果。
     private class ExistsResult
     {
         public required bool Exists { get; init; }
     }
 
+    // 保护下载句柄字典，避免并发发起同一 URL 的重复下载。
     private readonly AsyncLock _downloadLock = new();
 
     /// <summary>
-    /// Downloads a mod from GameBanana. Uses caching to reduce the number of API calls and checks archive cache before downloading. Also checks for duplicate downloads.
+    /// 从 GameBanana 下载模组。使用缓存减少 API 调用，下载前先检查本地归档缓存，并避免重复下载同一文件。
     /// </summary>
-    /// <param name="modFileIdentifier"></param>
-    /// <param name="progress">An IProgress that can be used to monitor progress. Goes from 0 to 100</param>
-    /// <param name="ct"></param>
-    /// <returns>The Absolute path to the downloaded archive</returns>
-    /// <exception cref="InvalidOperationException"></exception>
+    /// <param name="modFileIdentifier">模组文件标识。</param>
+    /// <param name="progress">可选的进度回调，范围 0 到 100。</param>
+    /// <param name="ct">取消令牌。</param>
+    /// <returns>下载后归档文件的绝对路径。</returns>
+    /// <exception cref="InvalidOperationException">模组或模组文件不存在。</exception>
     public async Task<string> DownloadModAsync(GbModFileIdentifier modFileIdentifier, IProgress<int>? progress = null,
         CancellationToken ct = default)
     {
@@ -157,7 +163,7 @@ public sealed class GameBananaCoreService(
         if (modFileInfo is null)
         {
             if (cachedDataUsed)
-                // Mod file not found in cache, try to get it directly from the API
+                // 缓存中未找到该文件，忽略缓存直接从 API 再查一次
                 modFileInfo = (await GetModFilesInfoAsync(apiGameBananaClient, modFileIdentifier.ModId, true, ct)
                         .ConfigureAwait(false))
                     ?.Files.FirstOrDefault(x => x.FileId.ToString() == modFileIdentifier.ModFileId);
@@ -171,7 +177,7 @@ public sealed class GameBananaCoreService(
             await GetLocalModArchiveByMd5HashAsync(modFileInfo.Md5Checksum, ct).ConfigureAwait(false);
 
         if (modArchiveHandle != null)
-            // Mod archive already exists locally
+            // 本地已存在相同内容的归档，直接复用
             return modArchiveHandle.FullName;
 
         var downloadUri = Uri.TryCreate(modFileInfo.DownloadUrl, UriKind.Absolute, out var parsedDownloadUrl)
@@ -179,11 +185,12 @@ public sealed class GameBananaCoreService(
             : null;
         Task<ModArchiveHandle> downloadTask;
 
-        // Prevent duplicate downloads from the same url
+        // 防止同一 URL 被重复下载
         using (var _ = await _downloadLock.LockAsync(cancellationToken: ct).ConfigureAwait(false))
         {
             if (downloadUri is not null && _downloadHandles.TryGetValue(downloadUri, out var downloadHandle))
             {
+                // 已有同一 URL 的下载任务在跑，直接复用其结果
                 modArchiveHandle = await downloadHandle.DownloadTask.ConfigureAwait(false);
                 return modArchiveHandle.FullName;
             }
@@ -215,7 +222,7 @@ public sealed class GameBananaCoreService(
         finally
         {
             if (downloadUri is not null)
-                // In case the task was cancelled or faulted
+                // 无论成功、取消还是失败，都移除下载句柄，避免残留
                 _downloadHandles.TryRemove(downloadUri, out _);
         }
 
@@ -224,6 +231,7 @@ public sealed class GameBananaCoreService(
     }
 
 
+    // 获取文件信息的内部实现：按需读取缓存，并在请求后写回缓存。
     private async Task<ApiModFilesInfo?> GetModFilesInfoAsync(
         IApiGameBananaClient apiClient, GbModId modId,
         bool ignoreCache = false, CancellationToken ct = default)
@@ -247,8 +255,14 @@ public sealed class GameBananaCoreService(
     }
 }
 
+/// <summary>
+/// 表示一次进行中的下载任务，用于去重与复用。
+/// </summary>
 public sealed class DownloadHandle()
 {
+    /// <summary>下载地址。</summary>
     public required Uri DownloadUri { get; init; }
+
+    /// <summary>返回下载归档的任务。</summary>
     public required Task<ModArchiveHandle> DownloadTask { get; init; }
 }

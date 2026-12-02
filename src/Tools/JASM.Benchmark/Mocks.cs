@@ -4,6 +4,9 @@ using Microsoft.Extensions.Logging;
 
 namespace JASM.Benchmark;
 
+/// <summary>
+/// 不做任何实际日志输出的 <see cref="ILoggerFactory"/>，用于基准测试以排除日志开销。
+/// </summary>
 public class MockLoggerFactory : ILoggerFactory
 {
     public void AddProvider(ILoggerProvider provider)
@@ -17,6 +20,9 @@ public class MockLoggerFactory : ILoggerFactory
     }
 }
 
+/// <summary>
+/// 空实现的日志器：始终禁用日志，所有写入被忽略。
+/// </summary>
 public class MockLogger : ILogger
 {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -29,10 +35,17 @@ public class MockLogger : ILogger
     }
 }
 
+/// <summary>
+/// 带分类类型的空日志器。
+/// </summary>
 public class MockLogger<T> : MockLogger, ILogger<T>;
 
+/// <summary>
+/// 空实现的本地化器：固定使用 en-us，并把 UID 原样作为本地化字符串返回。
+/// </summary>
 public class MockLocalizer : ILanguageLocalizer
 {
+    // 语言变更事件为空实现，因为基准测试不会切换语言。
     public event EventHandler? LanguageChanged
     {
         add { }

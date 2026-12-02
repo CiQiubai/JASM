@@ -6,26 +6,36 @@ using System.Globalization;
 
 namespace GIMI_ModManager.Core.Services.ModPresetService.Models;
 
+/// <summary>
+/// 预设中的单个模组条目，记录模组标识、路径及附加偏好设置。
+/// </summary>
 public class ModPresetEntry
 {
+    /// <summary>模组 ID。</summary>
     public Guid ModId { get; internal set; }
 
+    /// <summary>模组目录的完整路径。</summary>
     public required string FullPath { get; init; }
 
     /// <summary>
-    /// If the mod is missing from the disk and/or could not be resolved by ModId or FullPath.
+    /// 模组是否已从磁盘缺失，和/或无法通过 ModId 或 FullPath 解析到实际模组。
     /// </summary>
     public bool IsMissing { get; set; }
 
+    /// <summary>用户自定义显示名，为 <c>null</c> 时使用目录名。</summary>
     public string? CustomName { get; init; }
 
+    /// <summary>模组来源链接。</summary>
     public Uri? SourceUrl { get; init; }
 
+    /// <summary>显示名称：取目录名并去掉禁用前缀。</summary>
     public string Name => ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(new DirectoryInfo(FullPath).Name);
 
 
+    /// <summary>模组偏好设置键值对，未设置时为 <c>null</c>。</summary>
     public IReadOnlyDictionary<string, string>? Preferences { get; private set; }
 
+    /// <summary>条目加入预设的时间。</summary>
     public DateTime? AddedAt { get; internal set; }
 
 
@@ -34,6 +44,7 @@ public class ModPresetEntry
     }
 
 
+    // 复制一份条目，用于在修改预设前保留原始数据。
     internal ModPresetEntry Duplicate()
     {
         return new ModPresetEntry
@@ -47,6 +58,7 @@ public class ModPresetEntry
         };
     }
 
+    // 由实际模组及其设置创建条目；无偏好设置时存 null 以免写入空对象。
     internal static ModPresetEntry FromSkinMod(ISkinMod skinMod, ModSettings settings)
     {
         return new ModPresetEntry
@@ -65,6 +77,7 @@ public class ModPresetEntry
         Preferences = preferences?.ToDictionary();
     }
 
+    // 从 JSON 模型还原条目；无法解析的链接或时间会退化为 null / 当前时间。
     internal static ModPresetEntry FromJson(JsonModPresetEntry json)
     {
         return new ModPresetEntry
@@ -79,6 +92,7 @@ public class ModPresetEntry
         };
     }
 
+    // 序列化为 JSON 模型；时间以当前区域性格式写入，缺失时使用当前时间。
     internal JsonModPresetEntry ToJson()
     {
         return new JsonModPresetEntry

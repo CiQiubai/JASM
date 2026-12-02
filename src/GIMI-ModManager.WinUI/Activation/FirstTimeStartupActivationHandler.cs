@@ -14,7 +14,8 @@ using Microsoft.UI.Xaml;
 namespace GIMI_ModManager.WinUI.Activation;
 
 /// <summary>
-/// FirstTimeStartupActivationHandler is completely wrong name for this class. This is the default startup handler.
+/// 类名 <c>FirstTimeStartupActivationHandler</c> 与实际职责不符：它实际上是常规（默认）启动处理器，
+/// 负责初始化游戏、皮肤、预设、存档与命令等服务，然后进入角色列表页。
 /// </summary>
 public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivatedEventArgs>
 {
@@ -28,8 +29,22 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
     private readonly ModArchiveRepository _modArchiveRepository;
     private readonly CommandService _commandService;
     private readonly IAppPathProvider _pathProvider;
+    /// <inheritdoc />
     public override string ActivationName { get; } = "RegularStartup";
 
+    /// <summary>
+    /// 创建常规启动处理器。
+    /// </summary>
+    /// <param name="navigationService">导航服务。</param>
+    /// <param name="localSettingsService">本地设置服务，用于读取 Mod 管理器选项。</param>
+    /// <param name="skinManagerService">皮肤管理服务。</param>
+    /// <param name="gameService">游戏数据服务。</param>
+    /// <param name="selectedGameService">当前所选游戏服务。</param>
+    /// <param name="modPresetService">Mod 预设服务。</param>
+    /// <param name="userPreferencesService">用户偏好服务。</param>
+    /// <param name="modArchiveRepository">Mod 压缩包缓存仓库。</param>
+    /// <param name="commandService">外部命令服务。</param>
+    /// <param name="pathProvider">应用路径提供程序。</param>
     public FirstTimeStartupActivationHandler(INavigationService navigationService,
         ILocalSettingsService localSettingsService,
         ISkinManagerService skinManagerService, IGameService gameService, SelectedGameService selectedGameService,
@@ -48,8 +63,14 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
         _pathProvider = pathProvider;
     }
 
+    /// <summary>
+    /// 仅当本地设置中已配置 Mods 文件夹与 Gimi 根目录，且两者在磁盘上真实存在时才处理。
+    /// </summary>
+    /// <param name="args">启动激活参数。</param>
+    /// <returns>两个路径均存在时返回 <see langword="true"/>。</returns>
     protected override bool CanHandleInternal(LaunchActivatedEventArgs args)
     {
+        // CanHandle 是同步 API，这里同步等待异步读取设置的结果
         var options = Task
             .Run(async () => await _localSettingsService.ReadSettingAsync<ModManagerOptions>(ModManagerOptions.Section))
             .GetAwaiter().GetResult();
@@ -57,6 +78,10 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
         return Directory.Exists(options?.ModsFolderPath) && Directory.Exists(options?.GimiRootFolderPath);
     }
 
+    /// <summary>
+    /// 初始化游戏、皮肤、用户偏好、预设、压缩包缓存与命令服务，随后导航到角色列表页。
+    /// </summary>
+    /// <param name="args">启动激活参数。</param>
     protected override async Task HandleInternalAsync(LaunchActivatedEventArgs args)
     {
         var modManagerOptions =
@@ -70,6 +95,7 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
             CharacterSkinsAsCharacters = modManagerOptions?.CharacterSkinsAsCharacters ?? false
         };
 
+        // 初始化涉及磁盘扫描与 IO，放到线程池执行以避免阻塞 UI 线程
         await Task.Run(async () =>
         {
             var modArchiveSettings =
@@ -80,6 +106,7 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
             await _skinManagerService.InitializeAsync(modManagerOptions!.ModsFolderPath!, null,
                 modManagerOptions.GimiRootFolderPath).ConfigureAwait(false);
 
+            // 以下服务相互独立，可并行初始化
             var tasks = new List<Task>
             {
                 _userPreferencesService.InitializeAsync(),
@@ -93,6 +120,7 @@ public class FirstTimeStartupActivationHandler : ActivationHandler<LaunchActivat
         });
 
 
+        // 默认进入内部名为 Character 的分类；true 表示清空导航栈
         _navigationService.NavigateTo(typeof(CharactersViewModel).FullName!,
             _gameService.GetCategories().First(c => c.InternalNameEquals("Character")), true);
     }

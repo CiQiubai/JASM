@@ -9,19 +9,39 @@ using System.Text.Json.Serialization;
 
 namespace GIMI_ModManager.Core.GamesService;
 
+/// <summary>
+/// 管理 GameService.json 用户设置文件，包括角色覆盖、自定义角色与自定义图片目录。
+/// </summary>
 internal class GameSettingsManager
 {
     private readonly ILogger<GameSettingsManager> _logger;
 
+    /// <summary>
+    /// 设置文件的完整路径。
+    /// </summary>
     internal string SettingsFilePath { get; }
+
     private readonly DirectoryInfo _settingsDirectory;
     private readonly DirectoryInfo _customImageFolder;
+
+    /// <summary>
+    /// 自定义角色图片目录。
+    /// </summary>
     internal readonly DirectoryInfo _customCharacterImageFolder;
+
+    /// <summary>
+    /// 角色覆盖图片目录。
+    /// </summary>
     internal readonly DirectoryInfo _characterOverrideImageFolder;
 
     private const string GameServiceFileName = "GameService";
     private GameServiceRoot? _settings;
 
+    /// <summary>
+    /// 创建设置管理器，并在设置目录下初始化自定义图片子目录。
+    /// </summary>
+    /// <param name="settingsDirectory">本地设置目录。</param>
+    /// <param name="logger">日志记录器。</param>
     internal GameSettingsManager(DirectoryInfo settingsDirectory, ILogger<GameSettingsManager> logger)
     {
         _settingsDirectory = settingsDirectory;
@@ -37,12 +57,16 @@ internal class GameSettingsManager
         _characterOverrideImageFolder.Create();
     }
 
+    /// <summary>
+    /// 删除自定义图片目录中未被设置文件引用的图片文件。
+    /// </summary>
     internal async Task CleanupUnusedImagesAsync()
     {
         await ReadSettingsAsync(useCache: false).ConfigureAwait(false);
 
         var parsedImageUris = new List<Uri>();
 
+        // 收集所有仍被角色覆盖引用的图片
         var overrideImagesPath = _settings.CharacterOverrides.Where(i => i.Value.Image != null).ToList();
 
         foreach (var (internalName, @override) in overrideImagesPath)
@@ -77,6 +101,7 @@ internal class GameSettingsManager
         }
 
 
+        // 目录中存在但未被引用的图片即为可删除的冗余文件
         var foundImageFiles = _customCharacterImageFolder.GetFiles().Concat(_characterOverrideImageFolder.GetFiles()).Select(p => new Uri(p.FullName));
 
         var unusedImages = foundImageFiles.Except(parsedImageUris).ToList();
@@ -104,13 +129,18 @@ internal class GameSettingsManager
         }
     }
 
+    /// <summary>
+    /// 读取设置文件。文件不存在时创建默认设置；内容无法解析时重命名为 .json.invalid 并回退为默认设置。
+    /// </summary>
+    /// <param name="useCache">为 <c>true</c> 时优先返回已缓存的设置。</param>
+    /// <returns>已解析的设置根对象。</returns>
     [MemberNotNull(nameof(_settings))]
     internal async Task<GameServiceRoot> ReadSettingsAsync(bool useCache = true)
     {
         if (useCache && _settings != null)
             return _settings;
 
-        // Assign before the first await so the [MemberNotNull] postcondition holds on every exit path
+        // 在第一个 await 之前赋值，以确保 [MemberNotNull] 后置条件在所有退出路径上都成立
         _settings ??= new GameServiceRoot();
 
         if (!File.Exists(SettingsFilePath))
@@ -132,6 +162,7 @@ internal class GameSettingsManager
             var customCharacters = await ParseUntypedJsonAsync<JsonCustomCharacter>(rootSettings.CustomModObjects[characterCategory.InternalName])
                 .ConfigureAwait(false);
 
+            // 内部名为空或包含非法文件名字符的条目无法安全地映射到文件路径，需要剔除
             var illegalCharacterNames = new List<KeyValuePair<string, JsonCustomCharacter>>();
 
             foreach (var customCharacterKeyValue in customCharacters)
@@ -168,6 +199,7 @@ internal class GameSettingsManager
         }
         catch (Exception e)
         {
+            // 设置文件损坏时保留原文件为 .invalid 以便排查，并回退到默认设置
             var invalidFilePath = SettingsFilePath;
             var newInvalidFilePath = Path.Combine(_settingsDirectory.FullName, GameServiceFileName + ".json.invalid");
             _logger.LogError(e, "Failed to read settings file, renaming invalid file {InvalidFilePath} to {NewInvalidFilePath}", invalidFilePath,
@@ -195,6 +227,7 @@ internal class GameSettingsManager
 
         Task<Dictionary<string, T>> ParseUntypedJsonAsync<T>(Dictionary<string, object>? unTypedDictionary)
         {
+            // 字典使用不区分大小写的比较器，与内部名的匹配规则保持一致
             if (unTypedDictionary == null)
                 return Task.FromResult(new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase));
 
@@ -232,6 +265,9 @@ internal class GameSettingsManager
         }
     }
 
+    /// <summary>
+    /// 将当前内存中的设置序列化写回设置文件。
+    /// </summary>
     private async Task SaveSettingsAsync()
     {
         if (_settings is null)
@@ -240,6 +276,11 @@ internal class GameSettingsManager
         await File.WriteAllTextAsync(SettingsFilePath, JsonSerializer.Serialize(_settings.ToJson(), Json.Options)).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 对指定角色的覆盖设置应用修改并保存。
+    /// </summary>
+    /// <param name="id">角色内部名。</param>
+    /// <param name="setterAction">对覆盖对象的修改操作。</param>
     internal async Task SetCharacterOverrideAsync(InternalName id, Action<JsonCharacterOverride> setterAction)
     {
         var settings = await ReadSettingsAsync().ConfigureAwait(false);
@@ -252,6 +293,11 @@ internal class GameSettingsManager
     }
 
 
+    /// <summary>
+    /// 获取角色覆盖图片的路径。
+    /// </summary>
+    /// <param name="id">角色内部名。</param>
+    /// <returns>图片 URI；未设置或文件路径无效时返回 <c>null</c>。</returns>
     internal async Task<Uri?> GetCharacterImageOverrideAsync(InternalName id)
     {
         await ReadSettingsAsync().ConfigureAwait(false);
@@ -259,7 +305,13 @@ internal class GameSettingsManager
         return GetCharacterOverrideImagePath(id);
     }
 
-    // TODO: Not happy with this, should consider reworking custom characters and overrides
+    // TODO: 对当前实现不满意，应考虑重做自定义角色与覆盖机制
+    /// <summary>
+    /// 设置或清除角色覆盖图片。图片会被复制到角色覆盖图片目录。
+    /// </summary>
+    /// <param name="id">角色内部名。</param>
+    /// <param name="image">源图片路径；为 <c>null</c> 时清除已有图片。</param>
+    /// <returns>复制后的图片 URI；已清除时返回 <c>null</c>。</returns>
     internal async Task<Uri?> SetCharacterImageOverrideAsync(InternalName id, Uri? image)
     {
         var settings = await ReadSettingsAsync().ConfigureAwait(false);
@@ -295,6 +347,11 @@ internal class GameSettingsManager
         return destinationPath;
     }
 
+    /// <summary>
+    /// 设置角色的禁用状态，仅在覆盖记录不存在时新建。
+    /// </summary>
+    /// <param name="id">角色内部名。</param>
+    /// <param name="isDisabled">是否禁用。</param>
     internal async Task SetIsDisabledOverride(InternalName id, bool isDisabled)
     {
         var settings = await ReadSettingsAsync().ConfigureAwait(false);
@@ -307,6 +364,10 @@ internal class GameSettingsManager
         await SaveSettingsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 移除角色的覆盖设置并删除其覆盖图片，但保留禁用状态。
+    /// </summary>
+    /// <param name="id">角色内部名。</param>
     internal async Task RemoveOverride(InternalName id)
     {
         var settings = await ReadSettingsAsync().ConfigureAwait(false);
@@ -320,6 +381,7 @@ internal class GameSettingsManager
 
         settings.CharacterOverrides.Remove(id.Id);
 
+        // 禁用状态不属于可重置的覆盖项，需要保留
         if (characterOverride?.IsDisabled is not null)
             settings.CharacterOverrides.Add(id.Id,
                 new JsonCharacterOverride() { IsDisabled = characterOverride.IsDisabled });
@@ -327,6 +389,11 @@ internal class GameSettingsManager
         await SaveSettingsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 获取自定义角色图片的路径。
+    /// </summary>
+    /// <param name="internalName">角色内部名。</param>
+    /// <returns>图片 URI；未设置或路径无效时返回 <c>null</c>。</returns>
     internal Uri? GetCustomCharacterImagePath(InternalName internalName)
     {
         if (_settings is null)
@@ -339,12 +406,27 @@ internal class GameSettingsManager
     }
 
 
+    /// <summary>
+    /// 为自定义角色构造图片存放路径（文件不一定存在）。
+    /// </summary>
+    /// <param name="internalName">角色内部名。</param>
+    /// <param name="fileExtension">图片扩展名（包含点号）。</param>
     internal Uri CreateCustomCharacterImagePath(InternalName internalName, string fileExtension)
         => new(Path.Combine(_customCharacterImageFolder.FullName, $"{internalName.Id}{fileExtension}"));
 
+    /// <summary>
+    /// 为角色覆盖图片构造存放路径（文件不一定存在）。
+    /// </summary>
+    /// <param name="internalName">角色内部名。</param>
+    /// <param name="fileExtension">图片扩展名（包含点号）。</param>
     internal Uri CreateCharacterOverrideImagePath(InternalName internalName, string fileExtension)
         => new(Path.Combine(_characterOverrideImageFolder.FullName, $"{internalName.Id}{fileExtension}"));
 
+    /// <summary>
+    /// 获取角色覆盖图片的路径（同步版本，要求设置已加载）。
+    /// </summary>
+    /// <param name="internalName">角色内部名。</param>
+    /// <returns>图片 URI；未设置或路径无效时返回 <c>null</c>。</returns>
     internal Uri? GetCharacterOverrideImagePath(InternalName internalName)
     {
         if (_settings is null)
@@ -356,6 +438,9 @@ internal class GameSettingsManager
         return ParseImagePath(@override.Image);
     }
 
+    /// <summary>
+    /// 将字符串解析为本地文件 URI，非文件路径时返回 <c>null</c>。
+    /// </summary>
     private Uri? ParseImagePath(string? path)
     {
         if (path.IsNullOrEmpty())
@@ -364,6 +449,10 @@ internal class GameSettingsManager
         return Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.IsFile ? uri : null;
     }
 
+    /// <summary>
+    /// 将自定义角色写入设置文件（已存在时覆盖）。
+    /// </summary>
+    /// <param name="customCharacter">要保存的自定义角色。</param>
     internal async Task AddCustomCharacterAsync(ICharacter customCharacter)
     {
         await ReadSettingsAsync().ConfigureAwait(false);
@@ -375,6 +464,11 @@ internal class GameSettingsManager
         await SaveSettingsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 替换已存在的自定义角色设置。
+    /// </summary>
+    /// <param name="customCharacter">修改后的角色。</param>
+    /// <exception cref="InvalidOperationException">设置文件中不存在该角色时抛出。</exception>
     internal async Task ReplaceCustomCharacterAsync(ICharacter customCharacter)
     {
         await ReadSettingsAsync().ConfigureAwait(false);
@@ -390,7 +484,12 @@ internal class GameSettingsManager
         await SaveSettingsAsync().ConfigureAwait(false);
     }
 
-    // TODO: Not happy with this, should consider reworking custom characters and overrides
+    // TODO: 对当前实现不满意，应考虑重做自定义角色与覆盖机制
+    /// <summary>
+    /// 设置或清除自定义角色的图片，图片会被复制到自定义角色图片目录。
+    /// </summary>
+    /// <param name="customCharacter">目标自定义角色。</param>
+    /// <param name="newImage">新图片路径；为 <c>null</c> 时仅删除旧图片。</param>
     internal async Task SetCustomCharacterImageAsync(ICharacter customCharacter, Uri? newImage)
     {
         await ReadSettingsAsync().ConfigureAwait(false);
@@ -402,7 +501,8 @@ internal class GameSettingsManager
         if (customCharacter.ImageUri is null && newImage is null)
             return;
 
-        // Remove existing image first
+        // 先删除旧图片，避免扩展名变化后残留冗余文件
+        // 先移除已存在的图片
         {
             var existingImagePath = GetCustomCharacterImagePath(customCharacter.InternalName);
 
@@ -412,7 +512,7 @@ internal class GameSettingsManager
             jsonCustomCharacter.Image = null;
         }
 
-        // Only delete existing image
+        // 仅删除已存在的图片
         if (newImage == null)
         {
             customCharacter.ImageUri = null;
@@ -420,7 +520,7 @@ internal class GameSettingsManager
             return;
         }
 
-        // Add new image
+        // 添加新图片
         var newImageFile = new FileInfo(newImage.LocalPath);
         if (!newImageFile.Exists)
             throw new InvalidOperationException("Image file does not exist");
@@ -437,6 +537,11 @@ internal class GameSettingsManager
         customCharacter.ImageUri = copiedImagePath;
     }
 
+    /// <summary>
+    /// 从设置文件中删除自定义角色，并删除其图片文件。
+    /// </summary>
+    /// <param name="internalName">要删除的角色内部名。</param>
+    /// <exception cref="InvalidOperationException">设置文件中不存在该角色时抛出。</exception>
     internal async Task DeleteCustomCharacterAsync(InternalName internalName)
     {
         await ReadSettingsAsync(useCache: false).ConfigureAwait(false);
@@ -459,11 +564,24 @@ internal class GameSettingsManager
     }
 }
 
+/// <summary>
+/// 设置文件的反序列化目标，包含角色覆盖与自定义角色。
+/// </summary>
 internal class GameServiceRoot
 {
+    /// <summary>
+    /// 按内部名索引的角色覆盖设置。
+    /// </summary>
     public Dictionary<string, JsonCharacterOverride> CharacterOverrides { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 按内部名索引的自定义角色设置。
+    /// </summary>
     public Dictionary<string, JsonCustomCharacter> CustomCharacters { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// 转换为可直接序列化为 JSON 的无类型结构（自定义角色按分类分组存放）。
+    /// </summary>
     internal GameServiceRootUntyped ToJson()
     {
         var characterOverrides = CharacterOverrides.ToDictionary(kv => kv.Key, kv => (object)kv.Value, comparer: StringComparer.OrdinalIgnoreCase);
@@ -485,69 +603,129 @@ internal class GameServiceRoot
     }
 }
 
+/// <summary>
+/// 设置文件的中间序列化结构，自定义角色按“分类内部名 -> 对象”的嵌套字典存放。
+/// </summary>
 internal class GameServiceRootUntyped
 {
+    /// <summary>
+    /// 角色覆盖设置（值为待反序列化的原始 JSON 对象）。
+    /// </summary>
     public Dictionary<string, object> CharacterOverrides { get; set; } = new();
+
+    /// <summary>
+    /// 按分类分组的自定义可修改对象。
+    /// </summary>
     public Dictionary<string, Dictionary<string, object>> CustomModObjects { get; set; } = new();
 }
 
+/// <summary>
+/// 单个预定义角色的用户覆盖设置，值为 <c>null</c> 的属性不会写入文件。
+/// </summary>
 internal class JsonCharacterOverride
 {
+    /// <summary>
+    /// 覆盖后的显示名。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DisplayName { get; set; }
 
+    /// <summary>
+    /// 是否禁用该角色。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsDisabled { get; set; }
 
+    /// <summary>
+    /// 覆盖后的搜索关键字。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Keys { get; set; }
 
     /// <summary>
-    /// Full image path
+    /// 图片的完整路径。
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Image { get; set; }
 
+    /// <summary>
+    /// 是否覆盖为多模组合集。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsMultiMod { get; set; }
 }
 
+/// <summary>
+/// 自定义角色的持久化设置，值为 <c>null</c> 的属性不会写入文件。
+/// </summary>
 internal class JsonCustomCharacter
 {
+    /// <summary>
+    /// 用户可见的显示名。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DisplayName { get; set; }
 
+    /// <summary>
+    /// 用于搜索匹配的额外关键字。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Keys { get; set; }
 
+    /// <summary>
+    /// 上线日期（ISO 8601 字符串）。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ReleaseDate { get; set; }
 
     /// <summary>
-    /// Full image path
+    /// 图片的完整路径。
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Image { get; set; }
 
+    /// <summary>
+    /// 稀有度。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Rarity { get; set; }
 
+    /// <summary>
+    /// 属性元素的内部名。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Element { get; set; }
 
+    /// <summary>
+    /// 游戏职业的内部名。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Class { get; set; }
 
+    /// <summary>
+    /// 所属地区内部名集合。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Region { get; set; }
 
+    /// <summary>
+    /// 用于匹配模组文件夹的名称。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ModFilesName { get; set; }
 
+    /// <summary>
+    /// 是否为多模组合集。
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsMultiMod { get; set; }
 
 
+    /// <summary>
+    /// 从角色实例生成持久化设置，默认值（空集合、None 职业等）会被转换为 <c>null</c> 以精简文件。
+    /// </summary>
+    /// <param name="customCharacter">源角色。</param>
+    /// <returns>对应的持久化设置。</returns>
     public static JsonCustomCharacter FromCharacter(ICharacter customCharacter)
     {
         var jsonCustomCharacter = new JsonCustomCharacter

@@ -7,6 +7,9 @@ using Microsoft.Extensions.Logging;
 
 namespace JASM.Benchmark;
 
+/// <summary>
+/// 基准测试：每次迭代重建服务后，测量 <see cref="SkinManagerService"/> 启动（初始化）的耗时。
+/// </summary>
 [SimpleJob(RunStrategy.ColdStart, iterationCount: 100)]
 [GcServer(false)]
 public class SkinManagerService_Benchmarks
@@ -16,6 +19,9 @@ public class SkinManagerService_Benchmarks
     private string _assetDir = Helpers.GetGamesFolder("Genshin").FullName;
 
 
+    /// <summary>
+    /// 创建本次基准测试使用的临时目录，并输出相关路径。
+    /// </summary>
     [GlobalSetup]
     public void SetupFolders()
     {
@@ -28,6 +34,9 @@ public class SkinManagerService_Benchmarks
         Console.WriteLine("TmpFolder: " + _tmpFolder.FullName);
     }
 
+    /// <summary>
+    /// 每次迭代前构建全新的游戏服务、爬虫服务与 SkinManagerService，避免复用状态。
+    /// </summary>
     [IterationSetup]
     public void Setup()
     {
@@ -52,12 +61,18 @@ public class SkinManagerService_Benchmarks
     //    await _skinManagerService.InitializeAsync(Values.ActiveModsFolderPath, null, Values.ThreeMigotoRootfolder, true).ConfigureAwait(false);
     //}
 
+    /// <summary>
+    /// 基准方法：以冷启动方式初始化 SkinManagerService。
+    /// </summary>
     [Benchmark]
     public async Task InitializeAsync()
     {
         await _skinManagerService.InitializeAsync(Values.ActiveModsFolderPath, null, Values.ThreeMigotoRootfolder).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 每次迭代结束后删除临时目录。
+    /// </summary>
     [IterationCleanup]
     public void Cleanup()
     {
@@ -65,6 +80,9 @@ public class SkinManagerService_Benchmarks
     }
 }
 
+/// <summary>
+/// 基准测试的另一种实现：把服务的创建也纳入测量范围，以反映完整的启动开销。
+/// </summary>
 [SimpleJob(RunStrategy.ColdStart, iterationCount: 10, invocationCount: 10)]
 [GcServer(false)]
 public class SkinManagerService_Benchmarks_Alternative
@@ -78,6 +96,9 @@ public class SkinManagerService_Benchmarks_Alternative
     private readonly MockLoggerFactory _loggerFactory = new();
 
 
+    /// <summary>
+    /// 创建本次基准测试使用的临时目录，并输出相关路径。
+    /// </summary>
     [GlobalSetup]
     public void SetupFolders()
     {
@@ -90,6 +111,9 @@ public class SkinManagerService_Benchmarks_Alternative
         Console.WriteLine("TmpFolder: " + _tmpFolder.FullName);
     }
 
+    /// <summary>
+    /// 每次迭代前初始化游戏服务与爬虫服务；服务实例在基准方法中创建。
+    /// </summary>
     [IterationSetup]
     public void Setup()
     {
@@ -113,6 +137,9 @@ public class SkinManagerService_Benchmarks_Alternative
     //    _skinManagerService.Dispose();
     //}
 
+    /// <summary>
+    /// 基准方法：创建 SkinManagerService、初始化并在测量后释放。
+    /// </summary>
     [Benchmark]
     public async Task InitializeAsync()
     {
@@ -121,6 +148,9 @@ public class SkinManagerService_Benchmarks_Alternative
         _skinManagerService.Dispose();
     }
 
+    /// <summary>
+    /// 每次迭代结束后删除临时目录。
+    /// </summary>
     [IterationCleanup]
     public void Cleanup()
     {

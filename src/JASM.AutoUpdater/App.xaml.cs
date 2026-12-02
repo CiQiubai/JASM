@@ -10,19 +10,17 @@ using Windows.Win32.UI.WindowsAndMessaging;
 using WinUIEx;
 using UnhandledExceptionEventArgs = Microsoft.UI.Xaml.UnhandledExceptionEventArgs;
 
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+// 如需了解更多关于 WinUI、WinUI 项目结构以及我们的项目模板的信息，请参见：http://aka.ms/winui-project-info.
 
 namespace JASM.AutoUpdater;
 
 /// <summary>
-/// Provides application-specific behavior to supplement the default Application class.
+/// 提供应用程序特定的行为，以补充默认的 Application 类。
 /// </summary>
 public partial class App : Application
 {
     /// <summary>
-    /// Initializes the singleton application object.  This is the first line of authored code
-    /// executed, and as such is the logical equivalent of main() or WinMain().
+    /// 初始化单例应用程序对象。这是最先执行的自定义代码，逻辑上相当于 main() 或 WinMain()。
     /// </summary>
     public App()
     {
@@ -35,6 +33,9 @@ public partial class App : Application
         LoggerFactory = new Serilog.Extensions.Logging.SerilogLoggerFactory(logger, dispose: false);
     }
 
+    /// <summary>
+    /// 供其他类型创建分类日志器的全局日志工厂。
+    /// </summary>
     internal static Microsoft.Extensions.Logging.ILoggerFactory LoggerFactory { get; private set; } = null!;
 
     private static ILogger CreateLogger() => new LoggerConfiguration()
@@ -44,13 +45,14 @@ public partial class App : Application
         .WriteTo.Console()
         .CreateLogger();
 
+    // 日志写入可执行文件所在目录下的 logs 子目录。
     private static readonly string _logFilePath =
         $@"{Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)}\logs\auto-updater-log.txt";
 
     /// <summary>
-    /// Invoked when the application is launched.
+    /// 应用程序启动时调用。
     /// </summary>
-    /// <param name="args">Details about the launch request and process.</param>
+    /// <param name="args">有关启动请求和进程的详细信息。</param>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Log.Information("AutoUpdater OnLaunched");
@@ -58,6 +60,7 @@ public partial class App : Application
         _mainWindow = new MainWindow();
         _mainWindow.Activate();
         _mainWindow.SetWindowSize(900, 600);
+        // 更新器窗口固定尺寸：禁止最大化、最小化和调整大小。
         _mainWindow.IsMaximizable = false;
         _mainWindow.IsMinimizable = false;
         _mainWindow.IsResizable = false;
@@ -65,6 +68,7 @@ public partial class App : Application
 
         var arguments = Environment.GetCommandLineArgs();
 
+        // 第一个命令行参数（若存在）视为当前已安装的 JASM 版本号。
         _mainWindow.Content = new MainPage(arguments.Skip(1).FirstOrDefault() ?? string.Empty);
         _mainWindow.BringToFront();
 
@@ -75,10 +79,12 @@ public partial class App : Application
     {
         Log.Error(e.Exception, "Unhandled exception");
         Log.Information("------");
+        // 先关闭并刷新日志，避免弹窗期间日志文件被占用。
         Log.CloseAndFlush();
 
         e.Handled = true;
 
+        // 使用原生 Win32 MessageBox 询问用户是退出程序还是忽略错误继续。
         var result = PInvoke.MessageBox(
             new HWND(WinRT.Interop.WindowNative.GetWindowHandle(_mainWindow)),
             $"Check the logs file for more info: {_logFilePath}\n\n" +
@@ -93,6 +99,7 @@ public partial class App : Application
             return;
         }
 
+        // 用户选择忽略错误：重建日志器，并在 UI 线程上停止更新流程。
         Log.Logger = CreateLogger();
         LoggerFactory = new Serilog.Extensions.Logging.SerilogLoggerFactory(Log.Logger, dispose: false);
 

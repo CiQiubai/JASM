@@ -5,21 +5,31 @@ using GIMI_ModManager.Core.Entities.Mods.FileModels;
 
 namespace GIMI_ModManager.Core.Entities.Mods.SkinMod;
 
+/// <summary>
+/// 负责读取与写回模组合并 ini 中的按键切换（KeySwap）配置。
+/// </summary>
 public class SkinModKeySwapManager
 {
     private readonly ISkinMod _skinMod;
     private List<KeySwapSection>? _keySwaps;
 
+    /// <summary>
+    /// 为指定模组创建按键切换管理器。
+    /// </summary>
     public SkinModKeySwapManager(ISkinMod skinMod)
     {
         _skinMod = skinMod;
     }
 
+    /// <summary>
+    /// 清空已缓存的按键切换配置。
+    /// </summary>
     public void ClearKeySwaps()
     {
         _keySwaps = null;
     }
 
+    // 获取模组 ini 路径；没有可用 ini 时抛出异常。
     private async Task<string> GetIniPathAsync()
     {
         var iniPath = await _skinMod.GetModIniPathAsync().ConfigureAwait(false);
@@ -29,6 +39,10 @@ public class SkinModKeySwapManager
         return iniPath;
     }
 
+    /// <summary>
+    /// 从模组 ini 中解析所有按键切换节，并缓存结果。
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌。</param>
     public async Task<IReadOnlyList<KeySwapSection>> ReadKeySwapConfiguration(
         CancellationToken cancellationToken = default)
     {
@@ -41,9 +55,11 @@ public class SkinModKeySwapManager
                            .ConfigureAwait(false))
         {
             currentLine++;
+            // 跳过注释与空行。
             if (line.Trim().StartsWith(";") || string.IsNullOrWhiteSpace(line))
                 continue;
 
+            // 遇到新的节，或当前节行数异常偏多（> 9）时，结束并解析当前节。
             if (IniConfigHelpers.IsSection(line) && keySwapBlockStarted ||
                 keySwapBlockStarted && keySwapLines.Count > 9)
             {
@@ -75,6 +91,7 @@ public class SkinModKeySwapManager
                 continue;
             }
 
+            // 防御性处理：节内行数超过 10 仍未结束，直接丢弃该节，避免无限累积。
             if (keySwapLines.Count > 10 && !IniConfigHelpers.IsSection(line) &&
                 keySwapBlockStarted)
             {
@@ -99,6 +116,12 @@ public class SkinModKeySwapManager
     }
 
 
+    /// <summary>
+    /// 将更新后的按键切换配置写回模组 ini，并重新读取以刷新缓存。
+    /// 必须与已加载的按键切换数量一致，否则抛出异常。
+    /// </summary>
+    /// <param name="updatedKeySwaps">更新后的按键切换列表。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public async Task SaveKeySwapConfiguration(ICollection<KeySwapSection> updatedKeySwaps,
         CancellationToken cancellationToken = default)
     {
@@ -120,6 +143,7 @@ public class SkinModKeySwapManager
                 fileLines.Add(line);
         }
 
+        // 定位每个待更新节的起始行，用于后续按位置替换内容。
         var sectionStartIndexes = new List<int>();
         for (var i = 0; i < fileLines.Count; i++)
         {
@@ -134,8 +158,7 @@ public class SkinModKeySwapManager
         if (sectionStartIndexes.Count == 0)
             throw new InvalidOperationException("No key swaps found.");
 
-        // Line numbers where the key swap sections starts
-        // We loop from the beginning to the end so we can remove or add lines without messing up the indexes
+        // 从后向前处理各节：插入/删除行不会影响尚未处理节的行号。
         for (var i = sectionStartIndexes.Count - 1; i >= 0; i--)
         {
             var keySwap = updatedKeySwaps.ElementAt(i);
@@ -147,8 +170,7 @@ public class SkinModKeySwapManager
             var oldForwardKeyIndex = -1;
             var oldBackwardKeyIndex = -1;
 
-            // When iterating a section go downwards instead of upwards
-            // 8 as the limit is just an arbitrary number so it doesn't loop forever
+            // 在节内向下扫描；限制最多 8 行，仅作为防止无限循环的启发式上限。
             for (var lineIndex = sectionStartIndex; lineIndex < sectionStartIndex + 8; lineIndex++)
             {
                 var line = fileLines[lineIndex];
@@ -160,7 +182,7 @@ public class SkinModKeySwapManager
                         continue;
                     fileLines[lineIndex] = value;
 
-                    // If forwardkey is defined also set the backward key
+                    // 写入前进热键后，若同时定义了后退热键则紧跟其后插入。
                     if (keySwap.BackwardKey is null)
                         continue;
 
@@ -172,7 +194,7 @@ public class SkinModKeySwapManager
                     fileLines.Insert(newBackwardKeyWrittenIndex, backwardValue);
                 }
 
-                // Remove old forward key
+                // 已写入新的前进键后，再遇到的旧前进键将被删除。
                 else if (newForwardKeyWrittenIndex != -1 && newForwardKeyWrittenIndex != lineIndex &&
                          IniConfigHelpers.IsIniKey(line, IniKeySwapSection.ForwardIniKey))
                 {
@@ -187,7 +209,7 @@ public class SkinModKeySwapManager
                         continue;
                     fileLines[lineIndex] = value;
 
-                    // If backwardkey is defined also set the forward key
+                    // 写入后退热键后，若同时定义了前进热键则紧跟其后插入。
                     if (keySwap.ForwardKey is null)
                         continue;
                     var forwardValue =
@@ -198,7 +220,7 @@ public class SkinModKeySwapManager
                     fileLines.Insert(newForwardKeyWrittenIndex, forwardValue);
                 }
 
-                // Remove old backward key
+                // 已写入新的后退键后，再遇到的旧后退键将被删除。
                 else if (newBackwardKeyWrittenIndex != -1 && newBackwardKeyWrittenIndex != lineIndex &&
                          IniConfigHelpers.IsIniKey(line, IniKeySwapSection.BackwardIniKey))
                 {
@@ -237,6 +259,9 @@ public class SkinModKeySwapManager
         await ReadKeySwapConfiguration(CancellationToken.None).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 获取已缓存的按键切换配置；尚未加载时返回未找到错误。
+    /// </summary>
     public KeySwapsResult GetKeySwaps()
     {
         if (_keySwaps is null)

@@ -9,21 +9,29 @@ using System.Collections.ObjectModel;
 
 namespace GIMI_ModManager.WinUI.Services.Notifications;
 
+/// <summary>
+/// 通知管理器：使用后台消费者队列依次展示通知，并支持“立即显示”优先通知。
+/// </summary>
 public partial class NotificationManager : ObservableObject
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<NotificationManager> Logger { get; set; }
 
     private CancellationTokenSource _cts = new();
 
+    /// <summary>已展示过的通知（按时间正序）。</summary>
     public ReadOnlyObservableCollection<Notification> Notifications => new(_notifications);
 
+    /// <summary>已展示过的通知（按时间倒序）。</summary>
     public ReadOnlyObservableCollection<Notification> NotificationsReverse =>
         new(new ObservableCollection<Notification>(_notifications.Reverse()));
 
+    /// <summary>当前正在展示的通知。</summary>
     [ObservableProperty]
     public partial Notification? ActiveNotification { get; set; } = null;
 
+    /// <summary>当前是否有通知正在展示。</summary>
     [ObservableProperty]
     public partial bool IsNotificationActive { get; set; }
     private readonly ObservableCollection<Notification> _notifications = new();
@@ -35,6 +43,7 @@ public partial class NotificationManager : ObservableObject
 
     private bool _isInitialized;
 
+    /// <summary>启动后台通知消费循环；重复初始化会抛出异常。</summary>
     public void Initialize()
     {
         if (_isInitialized)
@@ -64,7 +73,7 @@ public partial class NotificationManager : ObservableObject
         notifications.Add(_newNotifications.Take(_cts.Token));
 
 
-        // take all notifications from the queue
+        // 从队列中取出所有通知
         while (_newNotifications.TryTake(out var notification))
         {
             notifications.Add(notification);
@@ -72,6 +81,7 @@ public partial class NotificationManager : ObservableObject
 
         _showNowFlag = false;
 
+        // 优先展示 ShowNow 的通知，其余按入队时间排序
         var priorityNotifications = notifications.Where((n) => n.ShowNow).OrderBy(n => n.QueueTime).ToArray();
         var normalNotifications = notifications.Where((n) => !n.ShowNow).OrderBy(n => n.QueueTime).ToArray();
 
@@ -98,7 +108,7 @@ public partial class NotificationManager : ObservableObject
         var notifications = new List<Notification>();
         while (!_cts.IsCancellationRequested)
         {
-            // take all notifications from the queue
+            // 从队列中取出所有通知
             GetAndSortNotifications(notifications);
 
             while (notifications.Any())
@@ -117,6 +127,7 @@ public partial class NotificationManager : ObservableObject
                 RemoveNotification(notifications, notification);
 
 
+                // 以 100ms 为间隔轮询，以便及时响应“立即显示”或通知被关闭
                 while (!delayTask.IsCompleted)
                 {
                     await Task.Delay(100, _cts.Token).ConfigureAwait(false);
@@ -128,7 +139,7 @@ public partial class NotificationManager : ObservableObject
                 }
 
                 await SetCurrentShownNotification(null).ConfigureAwait(false);
-                await Task.Delay(700, _cts.Token).ConfigureAwait(false);
+                await Task.Delay(700, _cts.Token).ConfigureAwait(false); // 通知切换间隙
             }
         }
     }
@@ -142,7 +153,7 @@ public partial class NotificationManager : ObservableObject
             //if (ActiveNotification is not null)
             //    ActiveNotification.OnClosing();
 
-            // Remove the current notification
+            // 移除当前通知
             IsNotificationActive = false;
             ActiveNotification = null;
             if (notification is null)
@@ -158,6 +169,10 @@ public partial class NotificationManager : ObservableObject
     }
 
 
+    /// <summary>展示一条通知。</summary>
+    /// <param name="title">通知标题。</param>
+    /// <param name="message">通知内容。</param>
+    /// <param name="duration">展示时长；为空时使用默认时长。</param>
     public void ShowNotification(string title, string message, TimeSpan? duration)
     {
         ArgumentNullException.ThrowIfNull(title);
@@ -165,6 +180,8 @@ public partial class NotificationManager : ObservableObject
         QueueNotification(title, message, duration: duration);
     }
 
+    /// <summary>展示一条简单通知。</summary>
+    /// <param name="notification">通知数据。</param>
     public void ShowNotification(SimpleNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification.Title);
@@ -173,6 +190,15 @@ public partial class NotificationManager : ObservableObject
     }
 
 
+    /// <summary>将通知加入展示队列。</summary>
+    /// <param name="title">通知标题。</param>
+    /// <param name="subtitle">副标题或正文。</param>
+    /// <param name="content">自定义 UI 内容。</param>
+    /// <param name="duration">展示时长；为空时默认为 4 秒。</param>
+    /// <param name="icon">图标。</param>
+    /// <param name="showNow">是否优先立即展示。</param>
+    /// <param name="onClosing">关闭时的回调。</param>
+    /// <param name="logMessage">写入日志的文本。</param>
     public void QueueNotification(string title, string? subtitle = null, UIElement? content = null,
         TimeSpan? duration = null, FontIcon? icon = null, bool showNow = false,
         Action? onClosing = null, string? logMessage = null)
@@ -192,6 +218,7 @@ public partial class NotificationManager : ObservableObject
     }
 
 
+    /// <summary>取消并停止通知消费循环。</summary>
     public void CancelAndStop()
     {
         if (_cts is null || _cts.IsCancellationRequested)
@@ -204,9 +231,12 @@ public partial class NotificationManager : ObservableObject
     }
 }
 
+/// <summary>通知类型。</summary>
 public enum NotificationType
 {
+    /// <summary>普通信息。</summary>
     Information,
+    /// <summary>错误信息。</summary>
     Error
 }
 
@@ -219,8 +249,13 @@ public enum NotificationType
     public void ShowNotification(string title, string message, TimeSpan? duration);
 }*/
 
+/// <summary>简化的通知数据。</summary>
 public record SimpleNotification
 {
+    /// <summary>创建简单通知。</summary>
+    /// <param name="title">通知标题。</param>
+    /// <param name="message">通知内容。</param>
+    /// <param name="duration">展示时长；为空时默认为 3 秒。</param>
     public SimpleNotification(string title, string message = "", TimeSpan? duration = null)
     {
         Title = title;
@@ -228,7 +263,10 @@ public record SimpleNotification
         Duration = duration ?? TimeSpan.FromSeconds(3);
     }
 
+    /// <summary>通知标题。</summary>
     public string Title { get; set; }
+    /// <summary>通知内容。</summary>
     public string Message { get; set; }
+    /// <summary>展示时长。</summary>
     public TimeSpan Duration { get; set; }
 }

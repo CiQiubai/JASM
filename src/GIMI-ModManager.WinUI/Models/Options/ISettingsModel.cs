@@ -1,11 +1,14 @@
 namespace GIMI_ModManager.WinUI.Models.Options;
 
 /// <summary>
-/// Marker for the persisted settings models that carry their own settings-store key.
-/// Deliberately not named <c>IOptions</c>: that name collides with
-/// <c>Microsoft.Extensions.Options.IOptions&lt;T&gt;</c> used by the host.
+/// 带自身设置存储键的持久化设置模型的标记接口。
+/// 特意不命名为 <c>IOptions</c>：该名称会与宿主使用的
+/// <c>Microsoft.Extensions.Options.IOptions&lt;T&gt;</c> 冲突。
 /// </summary>
 public interface ISettingsModel
 {
+    /// <summary>
+    /// 该设置在设置存储中使用的键。
+    /// </summary>
     public string Key { get; }
 }

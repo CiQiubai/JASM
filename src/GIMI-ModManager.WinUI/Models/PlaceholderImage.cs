@@ -3,12 +3,14 @@ using GIMI_ModManager.Core.Services;
 namespace GIMI_ModManager.WinUI.Models;
 
 /// <summary>
-/// The "no image" placeholder shared by models, view models and <see cref="Services.ImageHandlerService"/>.
-/// It lives in <c>Models</c> so that <c>Models</c> does not have to reference <c>Services</c> just to
-/// render a fallback image.
+/// 由模型、视图模型与 <see cref="Services.ImageHandlerService"/> 共用的"无图片"占位图。
+/// 它位于 <c>Models</c> 中，使得 <c>Models</c> 无需仅为渲染回退图片而引用 <c>Services</c>。
 /// </summary>
 public static class PlaceholderImage
 {
+    /// <summary>
+    /// 占位图的绝对地址（位于应用资源目录下的 ModPanePlaceholder.webp）。
+    /// </summary>
     public static Uri Uri { get; } =
         new(Path.Combine(AppPathProvider.Default.AssetsDirectory, "ModPanePlaceholder.webp"));
 }

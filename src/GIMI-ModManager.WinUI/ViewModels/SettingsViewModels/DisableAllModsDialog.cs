@@ -9,19 +9,44 @@ using System.Text;
 
 namespace GIMI_ModManager.WinUI.ViewModels.SettingsViewModels;
 
+/// <summary>
+/// “按分类禁用所有模组”对话框，按用户选择的分类批量禁用已启用的模组。
+/// </summary>
 public partial class DisableAllModsDialog
 {
+    /// <summary>
+    /// 获取或设置皮肤管理服务（依赖注入）。
+    /// </summary>
     [Inject]
     public partial ISkinManagerService SkinManagerService { get; set; }
+
+    /// <summary>
+    /// 获取或设置游戏服务（依赖注入）。
+    /// </summary>
     [Inject]
     public partial IGameService GameService { get; set; }
+
+    /// <summary>
+    /// 获取或设置通知管理器（依赖注入）。
+    /// </summary>
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
+
+    /// <summary>
+    /// 获取或设置窗口管理服务（依赖注入）。
+    /// </summary>
     [Inject]
     public partial IWindowManagerService WindowManagerService { get; set; }
+
+    /// <summary>
+    /// 获取或设置日志记录器（依赖注入）。
+    /// </summary>
     [Inject]
     public partial ILogger<DisableAllModsDialog> Logger { get; set; }
 
+    /// <summary>
+    /// 显示分类选择对话框，并对选中分类下所有已启用的模组执行禁用操作。
+    /// </summary>
     public async Task ShowDialogAsync()
     {
         var dialog = new ContentDialog
@@ -96,6 +121,7 @@ public partial class DisableAllModsDialog
         var modListDisableTask = new List<Task<List<string>>>();
 
 
+        // 每个角色的模组列表并行禁用，单个模组失败不影响其它模组，错误会被收集
         foreach (var modList in modLists)
         {
             var task = Task.Run(() =>

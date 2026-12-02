@@ -7,23 +7,43 @@ namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 
 public partial class CharacterDetailsViewModel
 {
+    // 静态字段用于在多次删除操作之间记住用户的选项
     private static bool _removeFromPresetCheckBox = false;
     private static bool _moveToRecycleBinCheckBox = true;
 
+    /// <summary>
+    /// 待删除模组的描述信息，可附带删除过程中产生的异常与关联预设名称。
+    /// </summary>
     private record ModToDelete(Guid Id, string DisplayName, string FolderPath, string FolderName)
     {
+        /// <summary>
+        /// 基于已有描述创建带异常信息的删除记录。
+        /// </summary>
+        /// <param name="m">原删除记录。</param>
+        /// <param name="e">删除过程中产生的异常。</param>
+        /// <param name="presetName">关联的预设名称。</param>
         public ModToDelete(ModToDelete m, Exception e, string? presetName = null) : this(m.Id, m.DisplayName, m.FolderPath, m.FolderName)
         {
             Exception = e;
             PresetName = presetName;
         }
 
+        /// <summary>
+        /// 获取删除过程中产生的异常；无异常时为 <c>null</c>。
+        /// </summary>
         public Exception? Exception { get; }
+
+        /// <summary>
+        /// 获取关联的预设名称；不涉及预设时为 <c>null</c>。
+        /// </summary>
         public string? PresetName { get; }
     }
 
     private bool CanDeleteMods() => IsNavigationFinished && !IsHardBusy && !IsSoftBusy && ModGridVM.SelectedMods.Count > 0;
 
+    /// <summary>
+    /// 删除当前选中的模组，可按需移入回收站并从预设中移除，结束后汇报结果或错误。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanDeleteMods))]
     private async Task DeleteModsAsync()
     {
@@ -100,6 +120,7 @@ public partial class CharacterDetailsViewModel
 
         var recycleMods = moveToRecycleBinCheckBox.IsChecked == true;
         var removeFromPresets = removeFromPresetsCheckBox.IsChecked == true;
+        // 记住本次选择，下次打开对话框时作为默认值
         _moveToRecycleBinCheckBox = recycleMods;
         _removeFromPresetCheckBox = removeFromPresets;
 

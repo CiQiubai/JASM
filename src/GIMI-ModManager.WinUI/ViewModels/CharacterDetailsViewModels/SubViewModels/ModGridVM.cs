@@ -24,6 +24,9 @@ using DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 
+/// <summary>
+/// 详情页模组网格的视图模型，负责加载、排序、筛选、刷新模组列表并处理选择与切换操作。
+/// </summary>
 public partial class ModGridVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
@@ -50,44 +53,103 @@ public partial class ModGridVM
     private CancellationToken _navigationCt = default;
     private ICharacterModList _modList = null!;
     private ModDetailsPageContext _context = null!;
+    // 串行化刷新操作，避免并发重载模组列表
     private readonly AsyncLock _modRefreshLock = new();
+
+    /// <summary>
+    /// 获取或设置忙碌状态协调器，用于标记正在执行的刷新操作。
+    /// </summary>
     public BusySetter BusySetter { get; set; } = null!;
+
+    /// <summary>
+    /// 获取当前是否为降序排序。
+    /// </summary>
     public bool IsDescendingSort { get; private set; } = true;
+
+    /// <summary>
+    /// 获取当前的模组排序方式。
+    /// </summary>
     public ModGridSortingMethod CurrentSortingMethod { get; private set; } = new(ModRowSorter.IsEnabledSorter);
 
 
+    /// <summary>
+    /// 获取或设置网格是否正在加载数据。
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
     public partial bool IsBusy { get; set; } = true;
 
+    /// <summary>
+    /// 获取网格是否已加载完成。
+    /// </summary>
     public bool IsNotBusy => !IsBusy;
 
+    /// <summary>
+    /// 获取或设置网格的选择模式（单选或多选）。
+    /// </summary>
     [ObservableProperty]
     public partial DataGridSelectionMode GridSelectionMode { get; set; } = DataGridSelectionMode.Extended;
     private bool SingleSelect => GridSelectionMode == DataGridSelectionMode.Single;
 
+    /// <summary>
+    /// 获取或设置模组文件夹名称列是否可见。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsModFolderNameColumnVisible { get; set; }
 
+    /// <summary>
+    /// 获取或设置是否显示“同时启用多个模组”的警告。
+    /// </summary>
     [ObservableProperty]
     public partial bool ShowMultipleModsActiveWarning { get; set; }
 
+    /// <summary>
+    /// 获取网格是否已完成初始化。
+    /// </summary>
     public bool IsInitialized { get; private set; }
 
     private List<CharacterSkinEntry> _modsBackend = [];
+
+    /// <summary>
+    /// 获取后端模组列表的副本。
+    /// </summary>
+    /// <returns>模组条目副本集合。</returns>
     public List<CharacterSkinEntry> GetModsBackend() => [.. _modsBackend];
     private Dictionary<Guid, ModPreset[]> _modToPresetMapping = [];
     private readonly List<ModRowVM> _gridModsBackend = [];
+
+    /// <summary>
+    /// 获取网格模组列表的副本。
+    /// </summary>
+    /// <returns>模组行视图模型副本集合。</returns>
     public List<ModRowVM> GetGridModsBackend() => [.. _gridModsBackend];
+
+    /// <summary>
+    /// 获取当前显示在网格中的模组集合。
+    /// </summary>
     public ObservableCollection<ModRowVM> GridMods { get; } = [];
+
+    /// <summary>
+    /// 获取当前选中的模组集合。
+    /// </summary>
     public ObservableCollection<ModRowVM> SelectedMods { get; } = [];
 
+    /// <summary>
+    /// 获取是否仅选中了一个模组。
+    /// </summary>
     public bool IsSingleModSelected => SelectedMods.Count == 1;
 
+    /// <summary>
+    /// 获取当前对象下是否存在模组。
+    /// </summary>
     public bool ModdableObjectHasAnyMods => _modsBackend.Count != 0;
 
+    /// <summary>
+    /// 获取当前对象的模组总数。
+    /// </summary>
     public int TrackedMods => _modsBackend.Count;
 
+    // 容量为 1 的通道：刷新请求密集时丢弃最旧的请求，保证 UI 线程上的刷新串行执行
     private readonly Channel<QueueRefresh> _modRefreshChannel = Channel.CreateBounded<QueueRefresh>(new BoundedChannelOptions(1)
     {
         AllowSynchronousContinuations = false,
@@ -96,14 +158,21 @@ public partial class ModGridVM
         SingleWriter = false
     });
 
+    /// <summary>
+    /// 排队中的刷新请求，可指定最短等待时间以让加载状态可见。
+    /// </summary>
+    /// <param name="minWaitTime">最短等待时间。</param>
     public readonly struct QueueRefresh(TimeSpan? minWaitTime = null)
     {
+        /// <summary>
+        /// 获取最短等待时间。
+        /// </summary>
         public TimeSpan? MinWaitTime { get; } = minWaitTime;
     };
 
     private async Task ModRefreshLoopAsync()
     {
-        // Runs on the UI thread
+        // 在 UI 线程上运行
         await foreach (var loadModMessage in _modRefreshChannel.Reader.ReadAllAsync(CancellationToken.None))
         {
             if (_navigationCt.IsCancellationRequested)
@@ -122,6 +191,11 @@ public partial class ModGridVM
         }
     }
 
+    /// <summary>
+    /// 使用页面上下文初始化网格：读取设置、加载模组、订阅事件并启动刷新循环。
+    /// </summary>
+    /// <param name="context">详情页共享上下文。</param>
+    /// <param name="navigationCt">导航取消令牌。</param>
     public async Task InitializeAsync(ModDetailsPageContext context, CancellationToken navigationCt = default)
     {
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
@@ -143,6 +217,9 @@ public partial class ModGridVM
 
     private void _modNotificationManager_OnModNotification(object? sender, ModNotificationManager.ModNotificationEvent e) => QueueModRefresh();
 
+    /// <summary>
+    /// 页面离开时停止刷新循环、取消事件订阅并释放刷新锁。
+    /// </summary>
     public void OnNavigateFrom()
     {
         _modRefreshChannel.Writer.TryComplete();
@@ -173,6 +250,7 @@ public partial class ModGridVM
 
             await LoadModsAsync().ConfigureAwait(false);
 
+            // 检测到重复模组时，刷新过程会自动重命名，此处汇总并提示用户
             if (refreshResult.ModsDuplicate.Any())
             {
                 var message = $"Duplicate mods were detected in {_context.ModObjectDisplayName}'s mod folder.\n";
@@ -193,8 +271,17 @@ public partial class ModGridVM
         SetModSorting(CurrentSortingMethod.SortingMethodType, IsDescendingSort);
     }
 
+    /// <summary>
+    /// 请求异步刷新模组列表；通道已满时丢弃最旧的请求。
+    /// </summary>
+    /// <param name="minWaitTime">刷新过程的最短持续时间。</param>
+    /// <returns>请求是否成功写入队列。</returns>
     public bool QueueModRefresh(TimeSpan? minWaitTime = null) => _modRefreshChannel.Writer.TryWrite(new QueueRefresh(minWaitTime));
 
+    /// <summary>
+    /// 重新加载全部模组，并在刷新后尽量恢复原先选中的模组。
+    /// </summary>
+    /// <param name="minimumWaitTime">刷新过程的最短持续时间。</param>
     public async Task ReloadAllModsAsync(TimeSpan? minimumWaitTime = null)
     {
         using var __ = await ModRefreshLockAsync();
@@ -203,10 +290,10 @@ public partial class ModGridVM
 
         Guid? selectedModId = SelectedMods.Count == 1 ? SelectedMods.First().Id : null;
 
-        // For now just reuse the grid init
+        // 暂时直接复用网格初始化逻辑
         await InitModsAsync();
 
-        // Make it take at least the minimum time to show the user that something is happening
+        // 至少持续最短时间，让用户能看到正在刷新的状态
         await waitTime;
 
         if (selectedModId.HasValue && GridMods.Any(m => m.Id == selectedModId))
@@ -215,6 +302,10 @@ public partial class ModGridVM
         }
     }
 
+    /// <summary>
+    /// 切换皮肤后重新加载该皮肤对应的模组列表。
+    /// </summary>
+    /// <param name="context">更新后的详情页上下文。</param>
     public async Task OnChangeSkinAsync(ModDetailsPageContext context)
     {
         using var __ = await ModRefreshLockAsync();
@@ -234,6 +325,7 @@ public partial class ModGridVM
 
     private async Task LoadModsAsync()
     {
+        // 多皮肤角色只加载当前皮肤关联的模组，其余情况加载该对象的全部模组
         if (_context.IsCharacter && _context.Skins.Count > 1)
         {
             _modsBackend = await CharacterSkinService
@@ -303,6 +395,11 @@ public partial class ModGridVM
         existingMod.UpdateModel(characterSkinEntry, skinModSettings, presetNames, modNotifications);
     }
 
+    /// <summary>
+    /// 按搜索文本筛选可见模组，并返回筛选结果。
+    /// </summary>
+    /// <param name="searchText">搜索文本。</param>
+    /// <returns>当前网格中显示的模组数组。</returns>
     public ModRowVM[] SearchFilterMods(string searchText)
     {
         var modsToShow = _gridModsBackend
@@ -325,6 +422,9 @@ public partial class ModGridVM
         return GridMods.ToArray();
     }
 
+    /// <summary>
+    /// 清除搜索筛选，恢复显示全部模组并尽量保持原有选中项。
+    /// </summary>
     public void ResetModView()
     {
         var selectedMod = SelectedMods.FirstOrDefault();
@@ -335,6 +435,10 @@ public partial class ModGridVM
             SetSelectedMod(selectedMod.Id);
     }
 
+    /// <summary>
+    /// 处理模组变更消息，刷新对应行的显示数据（忽略自身发出的消息）。
+    /// </summary>
+    /// <param name="message">模组变更消息。</param>
     public void Receive(ModChangedMessage message)
     {
         if (message.sender == this)
@@ -346,6 +450,11 @@ public partial class ModGridVM
         _ = UpdateModVmAsync(message.SkinEntry, cancellationToken: CancellationToken.None);
     }
 
+    /// <summary>
+    /// 通过触发选择事件让视图选中指定的模组。
+    /// </summary>
+    /// <param name="modId">要选中的模组 ID。</param>
+    /// <param name="ignoreFilters">保留参数，当前不支持忽略筛选。</param>
     public void SetSelectedMod(Guid modId, bool ignoreFilters = false)
     {
         if (ignoreFilters)
@@ -371,6 +480,7 @@ public partial class ModGridVM
         if (modEntryToToggle is null)
             return;
 
+        // 单选模式下启用一个模组前需先禁用其他已启用的模组
         var otherMods = SingleSelect ? _modsBackend.Where(mod => modVmToToggle.Id != mod.Id && mod.IsEnabled).ToArray() : [];
 
         try
@@ -447,10 +557,23 @@ public partial class ModGridVM
         Messenger.Send(new ModChangedMessage(this, mod, null));
     }
 
+    /// <summary>
+    /// 更新模组设置的请求参数。
+    /// </summary>
+    /// <param name="ModVm">要更新设置的模组行。</param>
+    /// <param name="UpdateSettingsRequest">设置更新请求。</param>
+    /// <param name="MessageBody">保存成功后显示的提示内容。</param>
     public record UpdateModSettingsArgument(ModRowVM ModVm, UpdateSettingsRequest UpdateSettingsRequest, string MessageBody = "");
 
+    /// <summary>
+    /// 通过触发选择事件清除网格中的选中项（索引 -1 表示无选中）。
+    /// </summary>
     public void ClearSelection() => SelectModEvent?.Invoke(this, new SelectModRowEventArgs(-1));
 
+    /// <summary>
+    /// 打开“有新模组文件可用”的窗口；窗口已存在时直接将其置于前台。
+    /// </summary>
+    /// <param name="modNotification">模组更新通知。</param>
     [RelayCommand]
     private async Task OpenNewModsWindowAsync(object? modNotification)
     {
@@ -491,6 +614,7 @@ public partial class ModGridVM
         modWindow.BringToFront();
     }
 
+    // 模组文件夹被外部修改时提示并排队刷新（初始化完成前忽略）
     private void ModListOnModsChanged(object? sender, ModFolderChangedArgs e)
     {
         if (!IsInitialized)
@@ -506,9 +630,14 @@ public partial class ModGridVM
     }
 
 
-    // Only to be used by code behind
-    // Contrary to my attempt at MVVM, this is the only way to get the selected mods from the view
-    // DataGrid is quite limited in this regard, so it is in charge of the selection and the view model just listens
+    // 仅供代码隐藏（code behind）使用
+    // 与我尝试的 MVVM 相悖，但这是从视图获取选中模组的唯一办法
+    // DataGrid 在这方面限制很多，因此由它负责选中，视图模型只负责监听
+    /// <summary>
+    /// 同步网格的选中项变化并通知订阅者。
+    /// </summary>
+    /// <param name="selectedMods">新增选中的模组。</param>
+    /// <param name="removedMods">取消选中的模组。</param>
     public void SelectionChanged_EventHandler(ICollection<ModRowVM> selectedMods, ICollection<ModRowVM> removedMods)
     {
         var anyChanges = false;
@@ -543,7 +672,7 @@ public partial class ModGridVM
         }
     }
 
-    // Only to be used by code behind
+    // 仅供代码隐藏（code behind）使用
     public async Task OnKeyDown_EventHandlerAsync(VirtualKey key)
     {
         if (BusySetter.IsHardBusy)
@@ -556,7 +685,7 @@ public partial class ModGridVM
         if (SingleSelect && selectedMods.Length > 1)
         {
             selectedMods = selectedMods.Take(1).ToArray();
-            Debugger.Break(); // TODO Handle
+            Debugger.Break(); // TODO 处理
         }
 
         if (key == VirtualKey.Delete)
@@ -568,6 +697,7 @@ public partial class ModGridVM
         if (key == VirtualKey.Space)
         {
             using var _ = BusySetter.StartSoftBusy();
+            // 只要有任一模组当前不可切换，就整体放弃本次操作
             if (selectedMods.Any(m => !m.ToggleEnabledCommand.CanExecute(null)))
                 return;
 
@@ -580,32 +710,71 @@ public partial class ModGridVM
 
     #region Events
 
+    /// <summary>
+    /// 在选中项发生变化时触发。
+    /// </summary>
     public event EventHandler<ModRowSelectedEventArgs>? OnModsSelected;
 
-    // Set single selected from code
+    // 由代码设置单选选中项
+    /// <summary>
+    /// 请求视图选中指定索引的行。
+    /// </summary>
     public event EventHandler<SelectModRowEventArgs>? SelectModEvent;
+
+    /// <summary>
+    /// 在网格中按下删除键时触发。
+    /// </summary>
     public event EventHandler? DeleteModKeyTriggered;
 
+    /// <summary>
+    /// 在排序方式变化时触发。
+    /// </summary>
     public event EventHandler<SortEvent>? SortEvent;
 
+    /// <summary>
+    /// 在模组列表重新加载完成后触发。
+    /// </summary>
     public event EventHandler? OnModsReloaded;
 
+    /// <summary>
+    /// 在网格初始化完成后触发。
+    /// </summary>
     public event EventHandler? OnInitialized;
 
+    /// <summary>
+    /// 选中项变化事件的参数。
+    /// </summary>
+    /// <param name="mods">当前选中的模组集合。</param>
     public class ModRowSelectedEventArgs(IEnumerable<ModRowVM> mods) : EventArgs
     {
+        /// <summary>
+        /// 获取当前选中的模组集合。
+        /// </summary>
         public ICollection<ModRowVM> Mods { get; } = mods.ToArray();
     }
 
+    /// <summary>
+    /// 请求选中指定行的参数；索引为 -1 表示清除选中。
+    /// </summary>
+    /// <param name="index">行索引。</param>
     public class SelectModRowEventArgs(int index) : EventArgs
     {
+        /// <summary>
+        /// 获取行索引。
+        /// </summary>
         public int Index { get; } = index;
     }
 
     #endregion
 
-    // Used by parent view model
+    // 供父视图模型使用
 
+    /// <summary>
+    /// 设置排序方式并重新排序；非界面触发时会通知外部保存排序设置。
+    /// </summary>
+    /// <param name="sortColumn">排序列标识。</param>
+    /// <param name="isDescending">是否降序。</param>
+    /// <param name="isUiTriggered">是否由界面交互触发。</param>
     public void SetModSorting(string sortColumn, bool isDescending, bool isUiTriggered = false)
     {
         if (sortColumn.IsNullOrEmpty())
@@ -646,8 +815,20 @@ public partial class ModGridVM
     private Task<LockReleaser> ModRefreshLockAsync() => _modRefreshLock.LockAsync(null, _navigationCt);
 }
 
+/// <summary>
+/// 排序变化事件的参数。
+/// </summary>
+/// <param name="sortColumn">排序列标识。</param>
+/// <param name="isDescending">是否降序。</param>
 public class SortEvent(string sortColumn, bool isDescending) : EventArgs
 {
+    /// <summary>
+    /// 获取排序列标识。
+    /// </summary>
     public string SortColumn { get; } = sortColumn;
+
+    /// <summary>
+    /// 获取是否为降序排序。
+    /// </summary>
     public bool IsDescending { get; } = isDescending;
 }

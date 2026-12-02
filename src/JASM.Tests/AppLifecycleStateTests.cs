@@ -3,9 +3,8 @@ using GIMI_ModManager.Core.Services.AppLifecycle;
 namespace JASM.Tests;
 
 /// <summary>
-/// Covers the shutdown state machine that replaced App.OverrideShutdown / IsShuttingDown / ShutdownComplete.
-/// The phases are one-way (cleanup cannot be undone) and the critical-section gate is what lets the
-/// auto-updater finish replacing its files before shutdown proceeds.
+/// 覆盖替代 App.OverrideShutdown / IsShuttingDown / ShutdownComplete 的关闭状态机。
+/// 各阶段是单向的（清理不可撤销），而临界区门闩用于让自动更新器在关闭流程继续前完成文件替换。
 /// </summary>
 public class AppLifecycleStateTests
 {
@@ -27,6 +26,7 @@ public class AppLifecycleStateTests
     {
         var state = Create();
 
+        // 64 个并发调用中只允许一个成功进入关闭流程。
         var results = await Task.WhenAll(
             Enumerable.Range(0, 64).Select(_ => Task.Run(state.TryEnterShutdown)));
 
@@ -106,6 +106,7 @@ public class AppLifecycleStateTests
         var state = Create();
         var section = state.EnterCriticalSection();
 
+        // 重复 Dispose 应幂等，计数不能被减成负数。
         section.Dispose();
         section.Dispose();
 

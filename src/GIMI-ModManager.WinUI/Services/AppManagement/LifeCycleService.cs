@@ -17,6 +17,9 @@ using System.Reflection;
 
 namespace GIMI_ModManager.WinUI.Services.AppManagement;
 
+/// <summary>
+/// 应用生命周期服务：统一处理重启、关闭清理、单实例检测与强制退出。
+/// </summary>
 public partial class LifeCycleService(
     NotificationManager notificationManager,
     ILocalSettingsService localSettingsService,
@@ -29,6 +32,7 @@ public partial class LifeCycleService(
     TimeProvider timeProvider,
     IAppPathProvider pathProvider)
 {
+    /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<LifeCycleService> Logger { get; set; }
 
@@ -52,16 +56,16 @@ public partial class LifeCycleService(
     private static readonly TimeSpan _shutdownGracePeriod = TimeSpan.FromSeconds(30);
     private const int ForcedShutdownExitCode = 1;
 
+    /// <summary>应用生命周期状态。</summary>
     public AppLifecycleState State { get; } = lifecycleState;
 
     /// <summary>
-    /// This method will try to restart the app using the suggested method from Microsoft.
+    /// 使用微软推荐的方式重启应用；失败时可回退到旧版重启方式。
     /// </summary>
-    /// <param name="args">Args to pass to the app when starting up again</param>
-    /// <param name="useLegacyRestartOnError">Fallback to manually starting the app right before closing</param>
-    /// <param name="notifyOnError"></param>
-    /// <param name="postShutdownLogic">Shutdown logic to run after the main application shutdown logic right before restarting. Some services may have been stopped at this point</param>
-    /// <returns></returns>
+    /// <param name="args">重启后传给应用的参数</param>
+    /// <param name="useLegacyRestartOnError">失败时是否回退到关闭前手动启动新进程</param>
+    /// <param name="notifyOnError">失败时是否弹出通知</param>
+    /// <param name="postShutdownLogic">在应用关闭逻辑之后、重启之前执行的后置逻辑；此时部分服务可能已停止</param>
     public async Task RestartAsync(string args = "", bool useLegacyRestartOnError = true, bool notifyOnError = false,
         Func<Task>? postShutdownLogic = null)
     {
@@ -111,16 +115,15 @@ public partial class LifeCycleService(
     }
 
     /// <summary>
-    /// This method is used as a fallback if the new restart method fails.
-    /// It will try to restart the app by starting a new process of itself and then exit the current process.
+    /// 新版重启方式失败时的回退方案：启动一个新的自身进程，然后退出当前进程。
     /// </summary>
-    /// <param name="args"></param>
-    /// <returns></returns>
+    /// <param name="args">新进程启动时传入的参数。</param>
     public async Task LegacyRestartAsync(string args = "")
     {
         var exePath = Assembly.GetEntryAssembly()!.Location;
         exePath = Path.ChangeExtension(exePath, ".exe");
 
+        // 程序集位置可能指向 dll，无法定位时回退到当前进程的可执行文件路径
         if (exePath.IsNullOrEmpty() || !File.Exists(exePath))
         {
             exePath = Environment.ProcessPath;
@@ -158,6 +161,8 @@ public partial class LifeCycleService(
         await ShutdownAsync().ConfigureAwait(false);
     }
 
+    /// <summary>检查是否已有另一个应用实例在运行，并返回其主窗口句柄。</summary>
+    /// <returns>已运行实例的主窗口句柄；没有其他实例时返回 <see langword="null"/>。</returns>
     public Task<nint?> CheckIfAlreadyRunningAsync()
     {
         var otherProcess = GetOtherInstanceProcess();
@@ -167,6 +172,8 @@ public partial class LifeCycleService(
             : Task.FromResult<IntPtr?>(otherProcess.MainWindowHandle);
     }
 
+    /// <summary>查找同名的其他应用进程（排除当前进程）。</summary>
+    /// <returns>其他实例的进程；未找到时返回 <see langword="null"/>。</returns>
     public Process? GetOtherInstanceProcess()
     {
         try
@@ -255,6 +262,7 @@ public partial class LifeCycleService(
         App.MainWindow.DispatcherQueue.TryEnqueue(() => Application.Current.Exit());
     }
 
+    // 在 UI 线程上退出应用；使用 Interlocked 保证只执行一次
     private void RequestExit()
     {
         if (Interlocked.Exchange(ref _exitRequested, 1) == 1)
@@ -269,6 +277,7 @@ public partial class LifeCycleService(
         });
     }
 
+    // 关闭看门狗：超过宽限期仍未完成关闭时强制退出进程
     private CancellationTokenSource StartShutdownWatchdog()
     {
         var cancellationTokenSource = new CancellationTokenSource();
@@ -328,6 +337,7 @@ public partial class LifeCycleService(
         }
 
 
+        // 删除临时目录前先重置文件属性，避免只读属性导致删除失败
         var tmpDirCleanupTask = Task.Run(() =>
         {
             var tmpDir = new DirectoryInfo(_pathProvider.TempDirectory);
@@ -386,6 +396,7 @@ public partial class LifeCycleService(
         var yPosition = windowSettings.YPosition;
 
 
+        // 最大化或最小化时保留原记录的尺寸/位置，避免下次启动时还原成异常尺寸
         if (!isFullScreen && App.MainWindow.WindowState != WindowState.Minimized)
         {
             width = (int)App.MainWindow.Width;

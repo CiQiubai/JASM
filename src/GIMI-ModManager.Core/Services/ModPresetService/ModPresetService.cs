@@ -12,6 +12,13 @@ using System.Text.Json;
 
 namespace GIMI_ModManager.Core.Services.ModPresetService;
 
+/// <summary>
+/// 模组预设服务：负责预设的创建、重命名、删除、排序、应用，以及预设的 JSON 持久化。
+/// 所有公开操作串行执行，避免并发读写预设文件。
+/// </summary>
+/// <param name="skinManagerService">用于查询实际模组及其设置的服务。</param>
+/// <param name="logger">日志记录器。</param>
+/// <param name="timeProvider">时间提供者，未提供时使用系统时间。</param>
 public sealed class ModPresetService(
     ISkinManagerService skinManagerService,
     ILogger<ModPresetService> logger,
@@ -38,14 +45,21 @@ public sealed class ModPresetService(
 
     private bool _isInitialized;
 
+    /// <summary>获取当前内存中的全部预设。</summary>
     public IEnumerable<ModPreset> GetPresets() => _presets;
 
+    /// <summary>按名称（忽略大小写）查找预设，不存在时返回 <c>null</c>。</summary>
     public ModPreset? GetPresetOrDefault(string name) =>
         _presets.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>按名称获取预设，不存在时抛出 <see cref="ArgumentException"/>。</summary>
     public ModPreset GetPreset(string name) =>
         GetFirstModPreset(name);
 
+    /// <summary>
+    /// 从应用数据目录加载全部预设 JSON 文件；重复调用不会重复加载。
+    /// </summary>
+    /// <param name="appDataFolder">预设文件所在的应用数据根目录。</param>
     public async Task InitializeAsync(string appDataFolder)
     {
         if (_isInitialized)
@@ -58,6 +72,7 @@ public sealed class ModPresetService(
         _presetDirectory.Create();
 
 
+        // 单个预设文件损坏时只记录错误，不影响其余预设加载。
         foreach (var jsonPreset in _presetDirectory.EnumerateFiles("*.json"))
         {
             try
@@ -80,6 +95,11 @@ public sealed class ModPresetService(
     }
 
 
+    /// <summary>
+    /// 创建新预设。
+    /// </summary>
+    /// <param name="name">预设名称，必须非空、不含非法文件名字符且不与现有预设重名。</param>
+    /// <param name="createEmptyPreset">为 <c>true</c> 时创建空预设，否则用当前已启用的模组填充。</param>
     public async Task CreatePresetAsync(string name, bool createEmptyPreset = true)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -116,6 +136,9 @@ public sealed class ModPresetService(
     //    await WritePresetsAsync().ConfigureAwait(false);
     //}
 
+    /// <summary>
+    /// 从预设中移除指定模组条目（条目不存在时静默忽略）。
+    /// </summary>
     public async Task DeleteModEntryAsync(string presetName, Guid modId, CancellationToken cancellationToken = default)
     {
         using var _ = await LockAsync(cancellationToken).ConfigureAwait(false);
@@ -132,6 +155,11 @@ public sealed class ModPresetService(
         await WritePresetsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 将指定模组添加到预设中。
+    /// </summary>
+    /// <returns>新加入的预设条目。</returns>
+    /// <exception cref="InvalidOperationException">模组不存在或已在预设中时抛出。</exception>
     public async Task<ModPresetEntry> AddModEntryAsync(string presetName, Guid modId,
         CancellationToken cancellationToken = default)
     {
@@ -156,6 +184,10 @@ public sealed class ModPresetService(
         return modEntry;
     }
 
+    /// <summary>
+    /// 重新读取模组当前设置并刷新预设中的条目（保留原有加入时间）。
+    /// </summary>
+    /// <returns>刷新后的预设条目。</returns>
     public async Task<ModPresetEntry> UpdateModEntry(string presetName, Guid modId)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -185,6 +217,11 @@ public sealed class ModPresetService(
         return updatedModEntry;
     }
 
+    /// <summary>
+    /// 用另一个模组替换预设中的条目，并保留原条目的偏好设置。
+    /// </summary>
+    /// <param name="oldModPreferences">旧条目的偏好设置，提供时覆盖新模组的偏好。</param>
+    /// <returns>替换后的预设条目。</returns>
     public async Task<ModPresetEntry> ReplaceModEntryAsync(string presetName, Guid newModId, Guid oldModId,
         IEnumerable<KeyValuePair<string, string>>? oldModPreferences = null)
     {
@@ -220,6 +257,9 @@ public sealed class ModPresetService(
         return updatedModEntry;
     }
 
+    /// <summary>
+    /// 切换预设的只读状态；只读预设不允许增删改条目。
+    /// </summary>
     public async Task ToggleReadOnlyAsync(string presetName)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -230,6 +270,9 @@ public sealed class ModPresetService(
         await WritePresetsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 删除预设及其对应的 JSON 文件；只读预设不允许删除。
+    /// </summary>
     public async Task DeletePresetAsync(string presetName)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -244,6 +287,9 @@ public sealed class ModPresetService(
             File.Delete(presetPath);
     }
 
+    /// <summary>
+    /// 重命名预设；新名称必须合法且不与现有预设重名，旧文件会在写盘时被清理。
+    /// </summary>
     public async Task RenamePresetAsync(string oldName, string newName)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -265,6 +311,10 @@ public sealed class ModPresetService(
         await WritePresetsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 应用预设：启用预设内的模组并写入其偏好设置，同时禁用不在预设中的模组。
+    /// 无法解析的条目会被标记为缺失但不会中断流程。
+    /// </summary>
     public async Task ApplyPresetAsync(string presetName, CancellationToken cancellationToken = default)
     {
         using var _ = await LockAsync(cancellationToken).ConfigureAwait(false);
@@ -298,6 +348,7 @@ public sealed class ModPresetService(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        // 遍历全部模组：在预设中的启用并写入偏好设置，不在预设中的禁用。
         foreach (var characterSkinEntry in allMods)
         {
             var modList = characterSkinEntry.ModList;
@@ -310,7 +361,7 @@ public sealed class ModPresetService(
                     modList.EnableMod(characterSkinEntry.Id);
                 }
 
-                // Set Preset preferences for mod
+                // 将预设中保存的偏好设置写回模组
 
                 var modEntry = modEntryToMod.First(ske => ske.Value.Id == characterSkinEntry.Id).Key;
 
@@ -353,6 +404,9 @@ public sealed class ModPresetService(
     }
 
 
+    /// <summary>
+    /// 复制预设，新预设名称为原名称加 " (Copy)" 后缀。
+    /// </summary>
     public async Task DuplicatePresetAsync(string presetName)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -371,6 +425,9 @@ public sealed class ModPresetService(
         await WritePresetsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 按给定顺序保存预设排序索引；顺序数量必须与现有预设数量一致。
+    /// </summary>
     public async Task SavePresetOrderAsync(IEnumerable<string> presetNamesOrder)
     {
         using var _ = await LockAsync().ConfigureAwait(false);
@@ -391,6 +448,10 @@ public sealed class ModPresetService(
         await WritePresetsAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 查找每个指定模组所属的预设集合。
+    /// </summary>
+    /// <returns>模组 ID 到包含该模组的预设数组的映射。</returns>
     public async Task<Dictionary<Guid, ModPreset[]>> FindPresetsForModsAsync(IEnumerable<Guid> modIds, CancellationToken cancellationToken = default)
     {
         using var _ = await LockAsync(cancellationToken).ConfigureAwait(false);
@@ -414,6 +475,7 @@ public sealed class ModPresetService(
     }
 
 
+    // 全量写回所有预设，并删除已不存在于内存列表中的残留 JSON 文件（如重命名后的旧文件）。
     private async Task WritePresetsAsync()
     {
         foreach (var preset in _presets)
@@ -437,6 +499,7 @@ public sealed class ModPresetService(
 
     private int GetNextPresetIndex() => _presets.Count == 0 ? 0 : _presets.Max(p => p.Index) + 1;
 
+    // 并行读取每个模组的设置并生成预设条目；结果使用并发集合收集，顺序不保证。
     private async Task<List<ModPresetEntry>> GetModsAsModEntriesAsync(bool includeDisabled = false,
         CancellationToken cancellationToken = default)
     {
@@ -465,12 +528,13 @@ public sealed class ModPresetService(
     private string GetPresetPath(string name) => Path.Combine(_presetDirectory.FullName, $"{name}.json");
 
     /// <summary>
-    /// Throws ArgumentException if the preset does not exist
+    /// 按名称获取预设；预设不存在时抛出 <see cref="ArgumentException"/>。
     /// </summary>
     private ModPreset GetFirstModPreset(string presetName) =>
         GetPresetOrDefault(presetName) ??
         throw new ArgumentException($"Preset with name {presetName} not found", nameof(presetName));
 
+    // 预设名称需非空、不含非法文件名字符，且不与现有预设重名（忽略大小写）。
     private bool IsValidPresetName([NotNullWhen(true)] string? name) =>
         !name.IsNullOrEmpty() && name.IndexOfAny(Path.GetInvalidFileNameChars()) == -1 &&
         !_presets.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -490,14 +554,19 @@ public sealed class ModPresetService(
             throw new InvalidOperationException($"Preset '{presetName}' is set to read-only");
     }
 
-    // To avoid race conditions, we lock all the preset methods
-    // There is no big need for parallelism here, so we just lock the whole service
+    // 为避免竞态条件，所有预设相关操作统一加锁；
+    // 此处对并行度要求不高，因此直接锁住整个服务（等待上限 2 秒）。
     private Task<LockReleaser> LockAsync(CancellationToken cancellationToken = default) =>
         _asyncLock.LockAsync(TimeSpan.FromSeconds(2), cancellationToken);
 
+    /// <summary>释放内部异步锁。</summary>
     public void Dispose() => _asyncLock.Dispose();
 
 
+    /// <summary>
+    /// 重新解析所有预设条目与实际模组的对应关系：
+    /// 更新失效的模组 ID、标记缺失条目，并在有变化时写回磁盘。
+    /// </summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         using var _ = await LockAsync(cancellationToken).ConfigureAwait(false);
@@ -545,6 +614,7 @@ public sealed class ModPresetService(
         }
     }
 
+    // 依次尝试：按模组 ID 匹配 -> 按绝对路径比较 -> 按模组文件夹比较，全部失败返回 null。
     private CharacterSkinEntry? ResolveModFromPresetEntry(ICollection<CharacterSkinEntry> mods,
         ModPresetEntry modPresetEntry)
     {
@@ -563,7 +633,7 @@ public sealed class ModPresetService(
         return mod;
 
 
-        // TODO: Try to parse category, character and mod name from the path to be completely sure
+        // TODO: 尝试从路径中解析分类、角色与模组名，以确保完全准确
         //var modByName = mods
         //    .Where(ske => ModFolderHelpers.FolderNameEquals(ske.Mod.Name, modPresetEntry.Name)).ToArray();
 

@@ -4,6 +4,9 @@ using Microsoft.Extensions.Logging;
 
 namespace JASM.Tests;
 
+/// <summary>
+/// 针对每个游戏资源目录，验证 <see cref="GameService"/> 初始化后的数据完整性（唯一 ID、唯一显示名、无警告日志）。
+/// </summary>
 public class GameServiceInitializationTests : IDisposable
 {
     private const string GameAssetsPath = @"..\..\..\..\GIMI-ModManager.WinUI\Assets\Games";
@@ -52,7 +55,7 @@ public class GameServiceInitializationTests : IDisposable
     }
 
     /// <summary>
-    /// Ensure that all internal names are unique
+    /// 确保所有内部名称唯一。
     /// </summary>
     [Theory]
     [MemberData(nameof(GetGameFolderNames))]
@@ -67,7 +70,7 @@ public class GameServiceInitializationTests : IDisposable
     }
 
     /// <summary>
-    /// Also ensure that internal names are unique if the setting is set to use character skins as characters
+    /// 当设置将角色皮肤也视为角色时，同样确保内部名称唯一。
     /// </summary>
     [Theory]
     [MemberData(nameof(GetGameFolderNames))]
@@ -83,7 +86,7 @@ public class GameServiceInitializationTests : IDisposable
 
 
     /// <summary>
-    /// Display name should be unique within a category
+    /// 显示名称在同一分类内应唯一。
     /// </summary>
     [Theory]
     [MemberData(nameof(GetGameFolderNames))]
@@ -106,6 +109,9 @@ public class GameServiceInitializationTests : IDisposable
     }
 
 
+    /// <summary>
+    /// 子皮肤内部名称需在所有角色间唯一。
+    /// </summary>
     [Theory]
     [MemberData(nameof(GetGameFolderNames))]
     public async Task CheckFor_DuplicateSubSkinNames(string gameName)
@@ -127,7 +133,7 @@ public class GameServiceInitializationTests : IDisposable
     }
 
     /// <summary>
-    /// Ensure that there are no errors or warnings in the logs. Should be fixed before merging.
+    /// 确保日志中没有错误或警告，存在时应在合并前修复。
     /// </summary>
     [Theory]
     [MemberData(nameof(GetGameFolderNames))]
@@ -150,11 +156,17 @@ public class GameServiceInitializationTests : IDisposable
     }
 }
 
+/// <summary>
+/// 记录所有日志条目的 <see cref="ILoggerFactory"/>，供测试断言日志级别与内容。
+/// </summary>
 public class MockLoggerFactory : ILoggerFactory
 {
     private readonly Lock _lock = new();
     private readonly List<MockLogEntry> _logEntries = new();
 
+    /// <summary>
+    /// 已记录的日志条目快照（线程安全）。
+    /// </summary>
     public IReadOnlyList<MockLogEntry> LogEntries
     {
         get
@@ -176,13 +188,20 @@ public class MockLoggerFactory : ILoggerFactory
 
     internal void Add(MockLogEntry entry)
     {
+        // 多个测试可能并行写日志，需加锁保护列表。
         lock (_lock)
             _logEntries.Add(entry);
     }
 }
 
+/// <summary>
+/// 一条被捕获的日志记录。
+/// </summary>
 public sealed record MockLogEntry(string CategoryName, LogLevel Level, string Message);
 
+/// <summary>
+/// 将日志写入所属工厂的日志器。
+/// </summary>
 public class MockLogger(string categoryName, MockLoggerFactory loggerFactory) : ILogger
 {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -196,9 +215,15 @@ public class MockLogger(string categoryName, MockLoggerFactory loggerFactory) : 
     }
 }
 
+/// <summary>
+/// 以类型全名作为分类名的日志器。
+/// </summary>
 public class MockLogger<T>(MockLoggerFactory loggerFactory)
     : MockLogger(typeof(T).FullName ?? typeof(T).Name, loggerFactory), ILogger<T>;
 
+/// <summary>
+/// 空实现的本地化器：固定 en-us，并把 UID 原样作为本地化字符串返回。
+/// </summary>
 public class MockLocalizer : ILanguageLocalizer
 {
     public event EventHandler? LanguageChanged

@@ -1,2 +1,2 @@
-// See GIMI-ModManager.Core/GlobalUsings.cs
+// 参见 GIMI-ModManager.Core/GlobalUsings.cs
 global using GIMI_ModManager.Core.Contracts.Entities;

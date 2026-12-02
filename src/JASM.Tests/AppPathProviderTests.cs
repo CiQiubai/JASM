@@ -3,8 +3,8 @@ using GIMI_ModManager.Core.Services;
 namespace JASM.Tests;
 
 /// <summary>
-/// Guards the single source of truth for runtime paths: everything the app reads or writes must be
-/// derivable from the root directory handed to <see cref="AppPathProvider"/>.
+/// 守护运行时路径的单一事实来源：应用读写的所有路径都必须能由传给 <see cref="AppPathProvider"/>
+/// 的根目录推导得出。
 /// </summary>
 public class AppPathProviderTests : IDisposable
 {
@@ -16,6 +16,7 @@ public class AppPathProviderTests : IDisposable
 
     public void Dispose()
     {
+        // 清理本次测试创建的临时目录树。
         var parent = Directory.GetParent(_rootDirectory)?.FullName;
         if (parent is not null && Directory.Exists(parent))
             Directory.Delete(parent, true);
@@ -107,7 +108,7 @@ public class AppPathProviderTests : IDisposable
         {
             var exception = Record.Exception(scope.Dispose);
 
-            // The shutdown cleanup retries later, so a locked file must not surface as an error.
+            // 关闭时的清理会稍后重试，因此被锁定的文件不应以异常形式暴露。
             Assert.Null(exception);
             Assert.True(File.Exists(lockedFile));
         }

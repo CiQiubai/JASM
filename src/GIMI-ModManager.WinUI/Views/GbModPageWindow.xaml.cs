@@ -1,5 +1,5 @@
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+// 要详细了解 WinUI、WinUI 项目结构以及我们的项目模板，
+// 请参见：http://aka.ms/winui-project-info.
 
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.WinUI.Contracts.Services;
@@ -9,18 +9,36 @@ using Microsoft.Web.WebView2.Core;
 
 namespace GIMI_ModManager.WinUI.Views;
 
+/// <summary>
+/// GameBanana 模组页面窗口，内嵌 WebView2 展示模组详情并支持打开下载面板。
+/// </summary>
 public sealed partial class GbModPageWindow : WindowEx
 {
+    /// <summary>
+    /// 模组页面视图模型。
+    /// </summary>
     public ModPageVM ViewModel { get; }
 
+    /// <summary>
+    /// 由依赖注入容器提供的主题选择服务。
+    /// </summary>
     [Inject]
     public partial IThemeSelectorService ThemeSelectorService { get; }
 
+    /// <summary>
+    /// 当前系统是否具备可用的 WebView2 运行时。
+    /// </summary>
     public bool WebViewIsAvailable { get; set; } = false;
 
 
+    // 窗口关闭时用于取消正在进行的异步操作
     private CancellationTokenSource? _cts;
 
+    /// <summary>
+    /// 初始化窗口，创建视图模型、应用当前主题并尝试初始化 WebView。
+    /// </summary>
+    /// <param name="gameBananaUri">要展示的 GameBanana 页面地址。</param>
+    /// <param name="moddableObject">与该页面关联的可修改对象。</param>
     public GbModPageWindow(Uri gameBananaUri, IModdableObject moddableObject)
     {
         _cts = new CancellationTokenSource();
@@ -33,6 +51,7 @@ public sealed partial class GbModPageWindow : WindowEx
             rootElement.RequestedTheme = ThemeSelectorService.Theme;
         }
 
+        // 关闭窗口时取消并释放取消令牌，避免后台任务继续运行
         Closed += (_, _) =>
         {
             if (_cts is null)
@@ -46,8 +65,12 @@ public sealed partial class GbModPageWindow : WindowEx
         InitWebView();
     }
 
+    /// <summary>
+    /// 检测 WebView2 运行时并在可用时初始化浏览器控件、同步主题。
+    /// </summary>
     private void InitWebView()
     {
+        // 缺少 WebView2 运行时会抛出异常，此时直接返回并保持控件隐藏
         try
         {
             CoreWebView2Environment.GetAvailableBrowserVersionString();
@@ -68,9 +91,8 @@ public sealed partial class GbModPageWindow : WindowEx
                 ModPageLoadingRing.IsActive = false;
                 ViewModel.IsOpenDownloadButtonEnabled = true;
 
-                // This automatically opens the author side pane
-                // However, it covered the update date and was annoying so I disabled it
-                // TODO: Change CSS to make it not cover the update date
+                // 以下脚本会自动展开作者信息侧栏，但它会遮挡更新日期，故已禁用。
+                // TODO: 调整 CSS，使其不再遮挡更新日期后再启用。
                 //if (!_isFirstTimeNavigation) return;
 
                 //_isFirstTimeNavigation = false;
@@ -79,6 +101,7 @@ public sealed partial class GbModPageWindow : WindowEx
                 //await ModPageBrowser.CoreWebView2.ExecuteScriptAsync(script);
             };
             ModPageBrowser.CoreWebView2.NavigationStarting += (_, _) => ModPageLoadingRing.IsActive = true;
+            // 将应用主题同步到网页配色方案
             var theme = ThemeSelectorService.Theme;
             var webTheme = CoreWebView2PreferredColorScheme.Auto;
             switch (theme)
@@ -97,6 +120,9 @@ public sealed partial class GbModPageWindow : WindowEx
         };
     }
 
+    /// <summary>
+    /// 切换 WebView2 内置下载面板的打开/关闭状态。
+    /// </summary>
     private async void ButtonBase_OnClick(object sender, RoutedEventArgs e)
     {
         if (!WebViewIsAvailable)

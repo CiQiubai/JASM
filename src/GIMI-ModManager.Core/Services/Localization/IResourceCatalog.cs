@@ -1,28 +1,25 @@
 namespace GIMI_ModManager.Core.Services.Localization;
 
 /// <summary>
-/// Read-only view over the loose resource files under <c>Strings/</c>. The XAML localizer uses it to
-/// apply every item that belongs to a Uid, while <see cref="ReswStringLocalizerFactory"/> uses the
-/// same snapshot to serve <c>IStringLocalizer</c> lookups.
+/// 对 <c>Strings/</c> 目录下松散资源文件的只读视图。XAML 本地化器用它应用属于某个 Uid 的所有条目，
+/// 而 <see cref="ReswStringLocalizerFactory"/> 使用同一快照响应 <c>IStringLocalizer</c> 查询。
 /// </summary>
 public interface IResourceCatalog
 {
-    /// <summary>Language used when the current UI culture has no resources.</summary>
+    /// <summary>当当前 UI 区域性没有资源时使用的默认语言。</summary>
     string DefaultLanguage { get; }
 
     /// <summary>
-    /// Language codes discovered on disk, lower-case and always containing
-    /// <see cref="DefaultLanguage"/>.
+    /// 从磁盘发现的语言代码（小写），且始终包含 <see cref="DefaultLanguage"/>。
     /// </summary>
     IReadOnlyList<string> AvailableLanguages { get; }
 
     /// <summary>
-    /// Items registered for <paramref name="uid"/> in the current UI culture. Unlike
-    /// <c>IStringLocalizer</c> this does not fall back to <see cref="DefaultLanguage"/>: a missing key
-    /// leaves the XAML literal in place.
+    /// 获取当前 UI 区域性下为 <paramref name="uid"/> 注册的条目。与 <c>IStringLocalizer</c> 不同，
+    /// 这里不会回退到 <see cref="DefaultLanguage"/>：缺失的键会保留 XAML 中的字面值。
     /// </summary>
     IReadOnlyList<LocalizedResourceItem> GetItems(string uid);
 
-    /// <summary>Re-reads every resource file and atomically replaces the cached snapshot.</summary>
+    /// <summary>重新读取所有资源文件并原子地替换缓存快照。</summary>
     void Reload();
 }

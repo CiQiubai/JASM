@@ -24,6 +24,9 @@ using Windows.Storage.Pickers;
 
 namespace GIMI_ModManager.WinUI.ViewModels.CharacterDetailsViewModels.SubViewModels;
 
+/// <summary>
+/// 详情页右侧模组详情面板的视图模型，负责加载并编辑模组的名称、图片、URL 与按键切换配置。
+/// </summary>
 public sealed partial class ModPaneVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
@@ -38,35 +41,66 @@ public sealed partial class ModPaneVM
     [Inject]
     public partial ILogger<ModPaneVM> Logger { get; set; }
 
+    // 串行化模组加载与命令执行，避免并发读写同一模组设置
     private readonly AsyncLock _loadModLock = new();
     private CancellationToken _cancellationToken = new();
     private DispatcherQueue _dispatcherQueue = null!;
+
+    /// <summary>
+    /// 获取面板是否已完成初始化。
+    /// </summary>
     public bool IsInitialized { get; private set; }
+
+    /// <summary>
+    /// 获取或设置忙碌状态协调器。
+    /// </summary>
     public BusySetter BusySetter { get; set; } = null!;
 
 
+    /// <summary>
+    /// 获取或设置面板是否处于只读状态（未加载模组时只读）。
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotReadOnly))]
     public partial bool IsReadOnly { get; set; } = true;
 
+    /// <summary>
+    /// 获取或设置当前是否正在编辑模组名称。
+    /// </summary>
     [ObservableProperty]
     public partial bool IsEditingModName { get; set; }
 
+    /// <summary>
+    /// 获取面板是否可编辑。
+    /// </summary>
     public bool IsNotReadOnly => !IsReadOnly;
 
     private Guid? _loadedModId;
     private CharacterSkinEntry? _loadedMod;
 
+    /// <summary>
+    /// 获取是否已成功加载模组。
+    /// </summary>
     [MemberNotNullWhen(true, nameof(_loadedModId), nameof(_loadedMod))]
     public bool IsModLoaded => _loadedModId != null && ModModel.IsLoaded && _loadedMod != null;
 
+    /// <summary>
+    /// 获取或设置当前展示的模组字段模型。
+    /// </summary>
     [ObservableProperty]
     public partial ModPaneFieldsVm ModModel { get; set; } = new();
 
 
+    /// <summary>
+    /// 请求异步加载指定模组；<c>null</c> 表示卸载当前模组。
+    /// </summary>
+    /// <param name="modId">要加载的模组 ID。</param>
+    /// <param name="force">是否强制重新加载（即使已是当前模组）。</param>
+    /// <returns>请求是否成功写入队列。</returns>
     public bool QueueLoadMod(Guid? modId, bool force = false) => _channel.Writer.TryWrite(new LoadModMessage { ModId = modId, Force = force });
 
 
+    // 容量为 1 的通道：加载请求密集时丢弃最旧的请求
     private readonly Channel<LoadModMessage> _channel = Channel.CreateBounded<LoadModMessage>(
         new BoundedChannelOptions(1)
         {
@@ -78,12 +112,13 @@ public sealed partial class ModPaneVM
 
     private async Task ModLoaderLoopAsync()
     {
-        // Runs on the UI thread
+        // 在 UI 线程上运行
         await foreach (var loadModMessage in _channel.Reader.ReadAllAsync(CancellationToken.None))
         {
             if (_cancellationToken.IsCancellationRequested)
                 break;
             using var _ = await LockAsync().ConfigureAwait(false);
+            // 加载期间先切回只读，避免用户在数据未就绪时编辑
             IsReadOnly = true;
             IsEditingModName = false;
             try
@@ -112,9 +147,11 @@ public sealed partial class ModPaneVM
 
     private async Task LoadModAsync(Guid modId, bool force)
     {
+        // 已加载同一模组且未要求强制刷新时直接跳过
         if (modId == _loadedModId && force == false)
             return;
 
+        // 文件读取放到后台线程，避免阻塞 UI
         var modPaneData = await Task.Run(async () =>
         {
             var modEntry = SkinManagerService.GetModEntryById(modId);
@@ -129,6 +166,7 @@ public sealed partial class ModPaneVM
             if (modSettings is null)
                 return null;
 
+            // 按键切换配置读取失败不应阻断整个面板加载，仅提示用户
             ICollection<KeySwapSection>? keySwaps = null;
             try
             {
@@ -172,12 +210,17 @@ public sealed partial class ModPaneVM
     }
 
 
+    // 加载模组的队列消息
     private readonly record struct LoadModMessage
     {
         public Guid? ModId { get; init; }
         public bool Force { get; init; }
     }
 
+    /// <summary>
+    /// 处理模组变更消息：若变更的是当前已加载的模组且消息来自其他组件，则强制重新加载。
+    /// </summary>
+    /// <param name="message">模组变更消息。</param>
     public void Receive(ModChangedMessage message)
     {
         if (!IsModLoaded)
@@ -192,6 +235,12 @@ public sealed partial class ModPaneVM
         QueueLoadMod(message.SkinEntry.Id, true);
     }
 
+    /// <summary>
+    /// 初始化面板：启动加载循环、注册消息并订阅忙碌状态变化。
+    /// </summary>
+    /// <param name="dispatcherQueue">UI 线程调度队列。</param>
+    /// <param name="navigationCt">导航取消令牌。</param>
+    /// <returns>表示初始化完成的任务。</returns>
     public Task OnNavigatedToAsync(DispatcherQueue dispatcherQueue, CancellationToken navigationCt)
     {
         _dispatcherQueue = dispatcherQueue;
@@ -203,6 +252,9 @@ public sealed partial class ModPaneVM
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// 页面离开时停止加载循环、注销消息并释放加载锁。
+    /// </summary>
     public void OnNavigatedFrom()
     {
         _channel.Writer.TryComplete();
@@ -223,6 +275,9 @@ public sealed partial class ModPaneVM
 
     private bool CanSetModIniFile() => DefaultCanExecute;
 
+    /// <summary>
+    /// 选择并设置模组的 ini 文件；选择前会先把模组文件夹路径复制到剪贴板方便用户定位。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanSetModIniFile))]
     private async Task SetModIniFileAsync()
     {
@@ -248,6 +303,7 @@ public sealed partial class ModPaneVM
         filePicker.SettingsIdentifier = "IniFilerPicker";
         filePicker.FileTypeFilter.Add(".ini");
         filePicker.CommitButtonText = "Set";
+        // WinUI 文件选择器必须与窗口句柄关联后才能弹出
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
         var file = await filePicker.PickSingleFileAsync();
@@ -272,6 +328,9 @@ public sealed partial class ModPaneVM
 
     private bool CanClearSetModIniFile() => DefaultCanExecute;
 
+    /// <summary>
+    /// 清除模组当前设置的 ini 文件，必要时回退到自动检测合并 ini。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanClearSetModIniFile))]
     private async Task ClearSetModIniFileAsync()
     {
@@ -297,6 +356,9 @@ public sealed partial class ModPaneVM
 
     private bool CanPickImageUri() => DefaultCanExecute;
 
+    /// <summary>
+    /// 通过文件选择器为模组选择预览图片。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanPickImageUri))]
     private async Task PickImageUriAsync()
     {
@@ -310,6 +372,7 @@ public sealed partial class ModPaneVM
             filePicker.FileTypeFilter.Add(supportedImageExtension);
 
 
+        // WinUI 文件选择器必须与窗口句柄关联后才能弹出
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(filePicker, hwnd);
 
@@ -323,6 +386,9 @@ public sealed partial class ModPaneVM
 
     private bool CanPasteImage() => DefaultCanExecute;
 
+    /// <summary>
+    /// 从剪贴板读取图片并设为模组预览图。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanPasteImage))]
     private async Task PasteImageFromClipboardAsync()
     {
@@ -353,6 +419,9 @@ public sealed partial class ModPaneVM
 
     private bool CanCopyImageToClipboard() => DefaultCanExecute;
 
+    /// <summary>
+    /// 将当前模组预览图复制到剪贴板；图片文件不存在时不做任何操作。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanCopyImageToClipboard))]
     private async Task CopyImageToClipboardAsync()
     {
@@ -373,6 +442,9 @@ public sealed partial class ModPaneVM
 
     private bool CanClearImage() => DefaultCanExecute && ModModel.ImageUri != ImageHandlerService.StaticPlaceholderImageUri;
 
+    /// <summary>
+    /// 将模组预览图重置为占位图。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanClearImage))]
     private void ClearImage()
     {
@@ -383,6 +455,12 @@ public sealed partial class ModPaneVM
 
     private bool CanSaveModSettings() => DefaultCanExecute && ModModel.AnyChanges;
 
+    /// <summary>
+    /// 保存模组设置：图片、自定义名称、URL 与按键切换配置，并在成功后重新加载面板。
+    /// </summary>
+    /// <summary>
+    /// 保存模组设置：图片、自定义名称、URL 与按键切换配置，并在成功后重新加载面板。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanSaveModSettings))]
     private async Task SaveModSettingsAsync()
     {
@@ -468,6 +546,9 @@ public sealed partial class ModPaneVM
 
     private bool CanOpenModFolder() => DefaultCanExecute;
 
+    /// <summary>
+    /// 使用系统文件管理器打开当前模组所在文件夹。
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanOpenModFolder))]
     private async Task OpenModFolderAsync()
     {
@@ -480,6 +561,9 @@ public sealed partial class ModPaneVM
         }).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 在编辑与只读状态之间切换模组名称编辑模式。
+    /// </summary>
     [RelayCommand]
     private void ToggleEditingModName()
     {
@@ -490,6 +574,11 @@ public sealed partial class ModPaneVM
 
     #region DragAndDropHandlers
 
+    /// <summary>
+    /// 判断拖入的网址是否可作为模组图片：需为 http/https 且扩展名受支持。
+    /// </summary>
+    /// <param name="url">拖入的网址。</param>
+    /// <returns>是否允许设置为图片。</returns>
     public bool CanSetImageFromDragDropWeb(Uri? url)
     {
         if (!DefaultCanExecute)
@@ -504,6 +593,10 @@ public sealed partial class ModPaneVM
         return Constants.SupportedImageExtensions.Contains(Path.GetExtension(url.AbsolutePath));
     }
 
+    /// <summary>
+    /// 下载拖入的网络图片并设为模组预览图。
+    /// </summary>
+    /// <param name="uri">图片地址。</param>
     public async Task SetImageFromDragDropWeb(Uri uri)
     {
         await CommandWrapper(async () =>
@@ -513,6 +606,16 @@ public sealed partial class ModPaneVM
         }, true, useDefaultExceptionHandler: true).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 判断拖入的文件是否可作为模组图片：必须且只能有一个受支持扩展名的文件。
+    /// </summary>
+    /// <param name="storageItems">拖入的存储项集合。</param>
+    /// <returns>是否允许设置为图片。</returns>
+    /// <summary>
+    /// 判断拖入的文件是否可作为模组图片：必须且只能有一个受支持扩展名的文件。
+    /// </summary>
+    /// <param name="storageItems">拖入的存储项集合。</param>
+    /// <returns>是否允许设置为图片。</returns>
     public bool CanSetImageFromDragDropStorageItem(IReadOnlyList<IStorageItem> storageItems)
     {
         if (!DefaultCanExecute)
@@ -544,6 +647,8 @@ public sealed partial class ModPaneVM
 
     #endregion
 
+    // 统一包装命令执行：获取加载锁、设置忙碌状态、忽略取消异常并处理其余异常
+    // 统一包装命令执行：获取加载锁、设置忙碌状态、忽略取消异常并处理其余异常
     private async Task CommandWrapper(Func<Task> command, bool hardBusy = false, Action<Exception>? uncaughtErrorHandler = null,
         bool useDefaultExceptionHandler = false, [CallerMemberName] string commandName = "")
     {
@@ -598,6 +703,7 @@ public sealed partial class ModPaneVM
 
     private IRelayCommand[]? _viewModelCommands;
 
+    // 通过反射缓存所有 IRelayCommand 属性，避免每次通知时重复扫描类型
     private void NotifyAllCommands()
     {
         if (_viewModelCommands is null)
