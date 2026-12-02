@@ -63,6 +63,12 @@ public sealed partial class ShellPage : Page
     public partial LifeCycleService LifeCycleService { get; }
 
     /// <summary>
+    /// 由依赖注入容器提供的 UI 线程调度接缝。
+    /// </summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; }
+
+    /// <summary>
     /// 初始化外壳页面，绑定导航框架、设置自定义标题栏并注册全局事件处理。
     /// </summary>
     /// <param name="viewModel">外壳页面视图模型。</param>
@@ -127,8 +133,8 @@ public sealed partial class ShellPage : Page
     /// </summary>
     private void GameServiceOnInitialized(object? sender, EventArgs e)
     {
-        // 游戏服务可能在后台线程完成初始化，因此通过 DispatcherQueue 回到 UI 线程创建控件
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        // 游戏服务可能在后台线程完成初始化，因此通过调度接缝回到 UI 线程创建控件
+        UiDispatcher.TryEnqueue(() =>
         {
             var categories = GameService.GetCategories();
             var index = 0;
@@ -215,7 +221,7 @@ public sealed partial class ShellPage : Page
             }
         });
 
-        App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+        UiDispatcher.EnqueueAsync(async () =>
         {
             var notSelectedGame = await SelectedGameService.GetNotSelectedGameAsync();
 
@@ -322,7 +328,6 @@ public sealed partial class ShellPage : Page
             : "WindowCaptionForeground";
 
         AppTitleBarText.Foreground = (SolidColorBrush)Application.Current.Resources[resource];
-        App.AppTitlebar = AppTitleBarText as UIElement;
     }
 
     /// <summary>

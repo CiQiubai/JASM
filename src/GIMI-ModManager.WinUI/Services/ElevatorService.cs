@@ -2,6 +2,7 @@
 using CommunityToolkit.WinUI;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Helpers;
+using GIMI_ModManager.WinUI.Contracts.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using System.Diagnostics;
@@ -23,6 +24,10 @@ public partial class ElevatorService : ObservableRecipient
     /// <summary>应用路径提供者，用于定位 Elevator.exe。</summary>
     [Inject]
     public partial IAppPathProvider PathProvider { get; set; }
+
+    /// <summary>UI 线程调度接缝，用于把进程状态变化回到 UI 线程。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     private readonly ISkinManagerService _skinManagerService;
     /// <summary>与 Elevator.exe 通信的命名管道名称。</summary>
@@ -64,7 +69,7 @@ public partial class ElevatorService : ObservableRecipient
         if (Path.Exists(elevatorPath))
         {
             Logger.LogDebug(ElevatorProcessName + " found at: " + elevatorPath);
-            App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = true);
+            UiDispatcher.TryEnqueue(() => CanStartElevator = true);
             _isInitialized = true;
             return;
         }
@@ -72,7 +77,7 @@ public partial class ElevatorService : ObservableRecipient
         Logger.LogWarning("Elevator.exe not found");
         ErrorMessage = "Elevator.exe not found";
         ElevatorStatus = ElevatorStatus.InitializingFailed;
-        App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = false);
+        UiDispatcher.TryEnqueue(() => CanStartElevator = false);
     }
 
     /// <summary>以管理员权限启动 Elevator.exe；已在运行时直接返回 <see langword="false"/>。</summary>
@@ -100,18 +105,18 @@ public partial class ElevatorService : ObservableRecipient
 
         if (_elevatorProcess == null || _elevatorProcess.HasExited)
         {
-            App.MainWindow.DispatcherQueue.TryEnqueue(() => ElevatorStatus = ElevatorStatus.InitializingFailed);
+            UiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.InitializingFailed);
             ErrorMessage = "Failed to start Elevator.exe";
             Logger.LogError("Failed to start Elevator.exe");
             return false;
         }
 
-        App.MainWindow.DispatcherQueue.TryEnqueue(() => ElevatorStatus = ElevatorStatus.Running);
+        UiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.Running);
         ;
 
         _elevatorProcess.Exited += (sender, args) =>
         {
-            App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+            UiDispatcher.TryEnqueue(() =>
             {
                 ElevatorStatus = ElevatorStatus.NotRunning;
                 CanStartElevator = true;
@@ -119,7 +124,7 @@ public partial class ElevatorService : ObservableRecipient
             Logger.LogInformation("Elevator.exe exited with exit code: {ExitCode}", _elevatorProcess.ExitCode);
         };
 
-        App.MainWindow.DispatcherQueue.TryEnqueue(() => CanStartElevator = false);
+        UiDispatcher.TryEnqueue(() => CanStartElevator = false);
 
         if (_exitHandlerRegistered)
             return true;
@@ -239,7 +244,7 @@ public partial class ElevatorService : ObservableRecipient
             await writer.WriteLineAsync("0");
             await writer.FlushAsync();
             Logger.LogDebug("Done");
-            await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+            await UiDispatcher.EnqueueAsync(async () =>
             {
                 await Task.Delay(500);
                 App.MainWindow.SetForegroundWindow();

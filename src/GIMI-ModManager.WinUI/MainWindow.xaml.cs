@@ -1,6 +1,6 @@
 ﻿using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.WinUI.Helpers;
-
+using Microsoft.UI.Xaml;
 using Windows.UI.ViewManagement;
 
 namespace GIMI_ModManager.WinUI;
@@ -37,7 +37,9 @@ public sealed partial class MainWindow : WindowEx
         // 该回调在非 UI 线程触发，因此需要调度回应用线程
         _dispatcherQueue.TryEnqueue(() =>
         {
-            TitleBarHelper.ApplySystemThemeToCaptionButtons();
+            // 窗口内容尚未挂载时退回默认主题，由 UpdateTitleBar 按系统背景色推断
+            var theme = (Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
+            TitleBarHelper.ApplySystemThemeToCaptionButtons(theme);
         });
     }
 }

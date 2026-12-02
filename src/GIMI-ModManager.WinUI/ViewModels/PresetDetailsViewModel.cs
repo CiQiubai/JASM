@@ -54,6 +54,10 @@ public sealed partial class PresetDetailsViewModel
     [Inject]
     public partial UserPreferencesService UserPreferencesService { get; set; }
 
+    /// <summary>UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
+
     // Mod 选择窗口的标识键，用于避免重复创建同一窗口
     private const string SelectModsWindowKey = "SelectModsWindow";
 
@@ -479,7 +483,7 @@ public sealed partial class PresetDetailsViewModel
     // 页面参数无效或数据缺失时，稍后回退到预设列表页并清理回退栈
     private void ErrorNavigateBack()
     {
-        App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+        UiDispatcher.EnqueueAsync(async () =>
         {
             // 延迟以避开页面导航/加载尚未完成时的冲突
             await Task.Delay(500);

@@ -121,24 +121,21 @@ internal class TitleBarHelper
     }
 
     /// <summary>
-    /// 根据标题栏元素当前的实际主题，设置标题文字颜色并刷新标题栏。
+    /// 根据标题栏当前的实际主题，设置标题文字颜色并刷新标题栏。
     /// </summary>
-    public static void ApplySystemThemeToCaptionButtons()
+    /// <param name="actualTheme">标题栏当前实际生效的主题。</param>
+    public static void ApplySystemThemeToCaptionButtons(ElementTheme actualTheme)
     {
         var res = Application.Current.Resources;
-        var frame = App.AppTitlebar as FrameworkElement;
-        if (frame != null)
+        if (actualTheme == ElementTheme.Dark)
         {
-            if (frame.ActualTheme == ElementTheme.Dark)
-            {
-                res["WindowCaptionForeground"] = Colors.White;
-            }
-            else
-            {
-                res["WindowCaptionForeground"] = Colors.Black;
-            }
-
-            UpdateTitleBar(frame.ActualTheme);
+            res["WindowCaptionForeground"] = Colors.White;
         }
+        else
+        {
+            res["WindowCaptionForeground"] = Colors.Black;
+        }
+
+        UpdateTitleBar(actualTheme);
     }
 }

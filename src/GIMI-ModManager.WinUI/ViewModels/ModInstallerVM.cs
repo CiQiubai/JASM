@@ -71,6 +71,9 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     /// <summary>注入的预设服务，用于在安装后更新预设中的 Mod 条目。</summary>
     [Inject]
     public partial ModPresetService ModPresetService { get; set; }
+    /// <summary>注入的 UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     // 未选择预览图片时使用的占位图
     private Uri PlaceholderImageUri => ImageHandlerService.PlaceholderImageUri;
@@ -419,7 +422,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         });
 
         // 在主窗口 UI 线程上添加 Mod 通知（总览页会展示该角标）
-        App.MainWindow.DispatcherQueue.EnqueueAsync(() =>
+        UiDispatcher.EnqueueAsync(() =>
             ModNotificationManager.AddModNotification(new ModNotification()
             {
                 ModId = newMod.Id,
@@ -1223,7 +1226,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     // 操作结束后将主窗口切到前台
     private void Finally()
     {
-        WindowManagerService.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             WindowManagerService.MainWindow.BringToFront();
         });

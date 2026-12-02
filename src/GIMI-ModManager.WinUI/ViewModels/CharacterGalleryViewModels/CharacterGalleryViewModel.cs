@@ -46,6 +46,8 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     public partial IWindowManagerService WindowManagerService { get; set; }
     [Inject]
     public partial NotificationManager NotificationManager { get; set; }
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     private ICategory? _category;
     private IModdableObject? _moddableObject;
@@ -271,7 +273,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
 
         IsNavigating = false;
         IsInitializingMods = "false";
-        App.MainWindow.DispatcherQueue.TryEnqueue(() => Initialized?.Invoke(this, EventArgs.Empty));
+        UiDispatcher.TryEnqueue(() => Initialized?.Invoke(this, EventArgs.Empty));
     }
 
     private async Task ReloadModsAsync(CancellationToken cancellationToken = default)
@@ -497,7 +499,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         Task.Run(async () =>
         {
             await Task.Delay(500);
-            App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+            UiDispatcher.TryEnqueue(() =>
             {
                 if (NavigationService.CanGoBack)
                     NavigationService.GoBack();

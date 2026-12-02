@@ -8,6 +8,7 @@ using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.Core.Services.GameBanana;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
+using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
@@ -44,6 +45,10 @@ public partial class ModUpdateVM : ObservableRecipient
     /// <summary>应用路径提供器，用于创建临时目录。</summary>
     [Inject]
     public partial IAppPathProvider PathProvider { get; set; }
+
+    /// <summary>UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly Guid _notificationId;
@@ -212,7 +217,7 @@ public partial class ModUpdateVM : ObservableRecipient
     private async Task LogErrorAndClose(Exception e, bool removeNotification = true)
     {
         Logger.LogError(e, "Failed to get mod update info");
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             NotificationManager.ShowNotification("Failed to get mod update info",
                 e.Message, TimeSpan.FromSeconds(10));

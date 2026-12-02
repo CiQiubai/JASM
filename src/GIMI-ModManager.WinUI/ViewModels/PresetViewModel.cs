@@ -69,6 +69,10 @@ public partial class PresetViewModel
     [Inject]
     public partial ModRandomizationService ModRandomizationService { get; set; }
 
+    /// <summary>UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
+
 
     /// <summary>是否正在处理中；变化时刷新所有相关命令的可执行状态。</summary>
     [ObservableProperty]
@@ -459,7 +463,7 @@ public partial class PresetViewModel
     // Elevator 状态变化可能来自后台线程，需切回 UI 线程更新绑定属性
     private void ElevatorStatusChangedHandler(object? o, PropertyChangedEventArgs propertyChangedEventArgs)
     {
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
             ElevatorIsRunning = ElevatorService.ElevatorStatus == ElevatorStatus.Running);
     }
 

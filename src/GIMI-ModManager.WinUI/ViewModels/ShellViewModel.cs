@@ -80,6 +80,12 @@ public partial class ShellViewModel : ObservableRecipient
     [Inject]
     public partial ElevatorService ElevatorService { get; set; }
 
+    /// <summary>
+    /// 获取或设置 UI 线程调度接缝（依赖注入）。
+    /// </summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
+
     partial void OnInjected()
     {
         NavigationService.Navigated += OnNavigated;
@@ -88,7 +94,7 @@ public partial class ShellViewModel : ObservableRecipient
         BusyService.BusyChanged += (sender, e) =>
         {
             if (e.Key == global::GIMI_ModManager.WinUI.Services.BusyService.MainWindowKey)
-                App.MainWindow.DispatcherQueue.TryEnqueue(() => IsEnabled = !e.IsBusy);
+                UiDispatcher.TryEnqueue(() => IsEnabled = !e.IsBusy);
         };
     }
 
@@ -108,7 +114,7 @@ public partial class ShellViewModel : ObservableRecipient
 
         // 空版本号表示无可用更新，不显示徽标
         var show = e.Version != new Version();
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             SettingsInfoBadgeOpacity = show ? 1 : 0;
             ShowSettingsInfoBadge?.Invoke(this, show);

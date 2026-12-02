@@ -41,6 +41,10 @@ public sealed partial class CommandsSettingsViewModel
     [Inject]
     public partial CommandHandlerService CommandHandlerService { get; set; }
 
+    /// <summary>UI 线程调度接缝，用于把后台命令状态变化回到 UI 线程。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
+
     /// <summary>已定义命令的列表（逆序展示，通常最新添加的在前）。</summary>
     public ObservableCollection<CommandDefinitionVM> CommandDefinitions { get; } = new();
 
@@ -275,7 +279,7 @@ public sealed partial class CommandsSettingsViewModel
         switch (runningCommandChangedEventArgs.ChangeType)
         {
             case RunningCommandChangedEventArgs.CommandChangeType.Added:
-                App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+                UiDispatcher.TryEnqueue(() =>
                 {
                     RunningCommands.Insert(0, new CommandVM(runningCommandChangedEventArgs.Command)
                     {
@@ -285,7 +289,7 @@ public sealed partial class CommandsSettingsViewModel
 
                 break;
             case RunningCommandChangedEventArgs.CommandChangeType.Removed:
-                App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+                UiDispatcher.TryEnqueue(() =>
                 {
                     var command =
                         RunningCommands.FirstOrDefault(x => x.RunId == runningCommandChangedEventArgs.Command.RunId);

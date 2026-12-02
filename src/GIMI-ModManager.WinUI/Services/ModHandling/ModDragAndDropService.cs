@@ -1,6 +1,7 @@
 ﻿using GIMI_ModManager.Core.Contracts.Entities;
 using GIMI_ModManager.Core.Contracts.Services;
 using GIMI_ModManager.Core.Services;
+using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Services.AppManagement;
 using Microsoft.Extensions.Logging;
 using Windows.Storage;
@@ -18,6 +19,10 @@ public partial class ModDragAndDropService
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<ModDragAndDropService> Logger { get; set; }
+
+    /// <summary>UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     private readonly ModInstallerService _modInstallerService;
     private readonly IWindowManagerService _windowManagerService;
@@ -84,7 +89,7 @@ public partial class ModDragAndDropService
             PInvoke.PlaySound("SystemAsterisk", null,
                 SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_ALIAS | SND_FLAGS.SND_NODEFAULT);
 
-            App.MainWindow.DispatcherQueue.TryEnqueue(() => window.Activate());
+            UiDispatcher.TryEnqueue(() => window.Activate());
             return null;
         }
 
@@ -244,7 +249,7 @@ public partial class ModDragAndDropService
             PInvoke.PlaySound("SystemAsterisk", null,
                 SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_ALIAS | SND_FLAGS.SND_NODEFAULT);
 
-            App.MainWindow.DispatcherQueue.TryEnqueue(() => window.Activate());
+            UiDispatcher.TryEnqueue(() => window.Activate());
             return;
         }
 

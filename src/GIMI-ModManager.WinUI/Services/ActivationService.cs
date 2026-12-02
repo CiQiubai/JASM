@@ -36,6 +36,10 @@ public partial class ActivationService : IActivationService
     [Inject]
     public partial ShellPage Shell { get; }
 
+    /// <summary>UI 线程调度接缝，用于把启动弹窗回到 UI 线程。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; }
+
     private readonly NotificationManager _notificationManager;
     private readonly ISkinManagerService _skinManagerService;
     private readonly INavigationViewService _navigationViewService;
@@ -410,7 +414,7 @@ public partial class ActivationService : IActivationService
     // 在 UI 线程上延迟展示启动提示，避免与主窗口初始化相互阻塞
     private void ShowStartupPopups()
     {
-        App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+        UiDispatcher.EnqueueAsync(async () =>
         {
             await Task.Delay(2000);
             await AdminWarningPopup();

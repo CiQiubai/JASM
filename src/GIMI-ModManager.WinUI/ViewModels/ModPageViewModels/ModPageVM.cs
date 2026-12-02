@@ -7,6 +7,7 @@ using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
 using GIMI_ModManager.Core.Services.GameBanana;
 using GIMI_ModManager.Core.Services.GameBanana.Models;
+using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models;
 using GIMI_ModManager.WinUI.Services.ModHandling;
 using GIMI_ModManager.WinUI.Services.Notifications;
@@ -43,6 +44,10 @@ public partial class ModPageVM : ObservableRecipient
     /// <summary>应用路径提供者，用于创建解压用的临时目录。</summary>
     [Inject]
     public partial IAppPathProvider PathProvider { get; set; }
+
+    /// <summary>UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     // 捕获 UI 线程的调度队列，用于在后台任务完成后回到 UI 线程更新集合/属性
     private readonly DispatcherQueue _dispatcherQueue;
@@ -194,8 +199,8 @@ public partial class ModPageVM : ObservableRecipient
     private Task LogErrorAndClose(Exception e)
     {
         Logger.LogError(e, "Failed to get mod update info");
-        // 通知需要在 UI 线程弹出，因此通过主窗口的调度队列排队执行
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        // 通知需要在 UI 线程弹出，因此通过调度接缝排队执行
+        UiDispatcher.TryEnqueue(() =>
         {
             NotificationManager.ShowNotification("Failed to get mod update info",
                 e.Message, TimeSpan.FromSeconds(10));

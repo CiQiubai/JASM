@@ -50,6 +50,8 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
     public partial IWindowManagerService WindowManagerService { get; set; }
     [Inject]
     public partial ModPresetService PresetService { get; set; }
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     /// <summary>
     /// 获取或设置等待模组网格完成数据源加载的回调。
@@ -420,7 +422,7 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
             else
                 NotificationService.ShowNotification("An error occurred while loading the character details page.", "",
                     null);
-            App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+            UiDispatcher.TryEnqueue(() =>
             {
                 if (NavigationService.CanGoBack)
                     NavigationService.GoBack();

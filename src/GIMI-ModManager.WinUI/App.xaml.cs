@@ -53,10 +53,11 @@ namespace GIMI_ModManager.WinUI;
 /// </summary>
 public partial class App : Application
 {
-    /// <summary>应用主窗口。</summary>
-    public static WindowEx MainWindow { get; } = new MainWindow();
-    /// <summary>自定义标题栏元素，由外壳页面在需要时设置。</summary>
-    public static UIElement? AppTitlebar { get; set; }
+    /// <summary>
+    /// 应用主窗口；在构造函数中创建，供窗口管理与 UI 线程调度复用。
+    /// 仅在程序集内部可见，外部通过 <see cref="IWindowManagerService"/> / <see cref="IUiDispatcher"/> 访问。
+    /// </summary>
+    internal static MainWindow MainWindow { get; private set; } = null!;
 
     private readonly IHost _host;
 
@@ -67,6 +68,10 @@ public partial class App : Application
     public App(string[] args)
     {
         InitializeComponent();
+
+        // 窗口在组合根中显式创建：此时 XAML 框架已初始化，且实例可注册到 DI。
+        // 这避免静态字段初始化早于 App 构造，从而把启动失败变成不可恢复的 TypeInitializationException。
+        MainWindow = new MainWindow();
 
         var hostBuilder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -129,6 +134,8 @@ public partial class App : Application
         services.AddSingleton<IActivationService, ActivationService>();
         services.AddSingleton<INavigationService, NavigationService>();
 
+        services.AddSingleton(MainWindow);
+        services.AddSingleton<IUiDispatcher, UiDispatcher>();
         services.AddSingleton<IWindowManagerService, WindowManagerService>();
         services.AddSingleton<NotificationManager>();
         services.AddSingleton<ModNotificationManager>();
@@ -377,7 +384,6 @@ public partial class App : Application
         Environment.SetEnvironmentVariable("WEBVIEW2_USE_VISUAL_HOSTING_FOR_OWNED_WINDOWS", "1");
         await _host.Services.GetRequiredService<ILanguageLocalizer>().InitializeAsync();
         _host.Services.GetRequiredService<UidLocalizer>(); // 解析该单例即完成订阅 Uids 与 LanguageChanged
-        NotImplemented.NotificationManager = _host.Services.GetRequiredService<NotificationManager>();
         base.OnLaunched(args);
         await _host.Services.GetRequiredService<IActivationService>().ActivateAsync(args).ConfigureAwait(false);
     }

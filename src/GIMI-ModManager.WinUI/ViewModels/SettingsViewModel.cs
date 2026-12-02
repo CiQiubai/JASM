@@ -76,6 +76,9 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     [Inject]
     public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
 
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
+
 
     [ObservableProperty]
     public partial ElementTheme ElementTheme { get; set; }
@@ -222,7 +225,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         NextModCheckTime = ModUpdateAvailableChecker.NextRunAt;
         ModUpdateAvailableChecker.OnUpdateCheckerEvent += (sender, args) =>
         {
-            App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+            UiDispatcher.TryEnqueue(() =>
             {
                 ModCheckerStatus = Localizer.GetLocalizedStringOrDefault(ModUpdateAvailableChecker.Status.ToString(),
                     ModUpdateAvailableChecker.Status.ToString());
@@ -547,7 +550,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     private void UpdateCheckerOnNewVersionAvailable(object? sender, global::GIMI_ModManager.WinUI.Services.AppManagement.Updating.UpdateChecker.NewVersionEventArgs e)
     {
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             if (e.Version == new Version())
             {
@@ -645,7 +648,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     private void HandleProgressEvent(object? sender, ExportProgress args)
     {
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             ExportProgress = args.Progress;
             ExportProgressText = args.Operation;

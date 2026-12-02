@@ -242,11 +242,11 @@ App(string[] args)
 | `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录，返回 `TempDirectoryScope`（`Dispose` 时递归删除） | `App.GetUniqueTmpFolder()` |
 | `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
 
-注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial` 属性（如 `Localizer` 注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）。无法注入的两处——`App.MainWindow` 的静态字段初始化、`Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
+注入方式按类型分两种：有显式构造函数的服务（`LifeCycleService`、`ImageHandlerService`、`AutoUpdaterService`、`ModDragAndDropService`、`FirstTimeStartupActivationHandler` 等）直接加构造参数；由 `[Inject]` 生成惰性属性的类型（ViewModel、`Localizer`、`ElevatorService`、`ModInstallation`）加 `[Inject] partial` 属性（如 `Localizer` 注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）。无法注入的两处——`MainWindow`（在 `App` 构造函数内创建，早于 DI 容器构建）与 `Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
 
 临时目录的生命周期可选：`CreateTempDirectory()` 返回 `Core/Contracts/Services/TempDirectoryScope`（包装 `DirectoryInfo` 并隐式转换，转发 `FullName` / `Name` / `Parent` / `Exists`），调用方按需 `using var scratch = pathProvider.CreateTempDirectory();`，`Dispose` 时递归删除。删除是尽力而为的（文件仍被占用时静默跳过，关闭时由 `LifeCycleService` 整体清理兜底），所以安装流程把目录交给异步安装监视器的地方不要提前释放。该类型放在 `Contracts` 而非 `Services`，以满足 §3.1 的 R1 分层约束。
 
-**`[目标]`（未完成）**：`App.MainWindow` / `App.AppTitlebar` 仍是静态可变状态，计划通过 `IWindowManagerService` 暴露。
+**`[已解决]` 窗口静态状态**：`App.AppTitlebar` 已删除（`TitleBarHelper.ApplySystemThemeToCaptionButtons(ElementTheme)` 改为显式接收主题）；`App.MainWindow` 由静态字段初始化改为在 `App` 构造函数内创建并注册为单例，类型收窄为 `MainWindow`，可见性降为 `internal`，只允许本程序集访问。UI 线程调度不再直接取 `App.MainWindow.DispatcherQueue`，统一通过 `Contracts/Services/IUiDispatcher`（实现 `Services/UiDispatcher.cs`，包装主窗口的 `DispatcherQueue`）注入；`WindowManagerService` 仍以 `IWindowManagerService` 对外提供窗口激活等非调度能力。
 
 关闭协议已经先一步收敛完成：原先的 `OverrideShutdown` / `IsShuttingDown` / `ShutdownComplete` 三个静态 bool 已由 `Core/Services/AppLifecycle/AppLifecycleState` 取代（见 §5.2）。
 

@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
@@ -17,6 +18,10 @@ public partial class NotificationManager : ObservableObject
     /// <summary>日志记录器。</summary>
     [Inject]
     public partial ILogger<NotificationManager> Logger { get; set; }
+
+    /// <summary>UI 线程调度接缝，用于把通知展示回到 UI 线程。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     private CancellationTokenSource _cts = new();
 
@@ -147,8 +152,7 @@ public partial class NotificationManager : ObservableObject
 
     private Task SetCurrentShownNotification(Notification? notification)
     {
-        var dispatcherQueue = App.MainWindow.DispatcherQueue;
-        dispatcherQueue.TryEnqueue(DispatcherQueuePriority.High, () =>
+        UiDispatcher.TryEnqueue(DispatcherQueuePriority.High, () =>
         {
             //if (ActiveNotification is not null)
             //    ActiveNotification.OnClosing();

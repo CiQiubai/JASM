@@ -94,6 +94,9 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     /// <summary>注入的 Elevator（3DMigoto 注入器）服务。</summary>
     [Inject]
     public partial ElevatorService ElevatorService { get; set; }
+    /// <summary>注入的 UI 线程调度接缝。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     /// <summary>页面顶部的停靠面板视图模型（元素筛选等）。</summary>
     public OverviewDockPanelVM DockPanelVM { get; private set; } = null!;
@@ -180,7 +183,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
         // 收到新 Mod 通知时，回到 UI 线程刷新通知角标
         ModNotificationManager.OnModNotification += (_, _) =>
-            App.MainWindow.DispatcherQueue.EnqueueAsync(RefreshNotificationsAsync);
+            UiDispatcher.EnqueueAsync(RefreshNotificationsAsync);
 
         DockPanelVM = new OverviewDockPanelVM();
         StartGameIcon = GameService.GameIcon;
@@ -190,7 +193,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         CanCheckForUpdates = ModUpdateAvailableChecker.IsReady;
         ModUpdateAvailableChecker.OnUpdateCheckerEvent += (_, _) =>
         {
-            App.MainWindow.DispatcherQueue.EnqueueAsync(() =>
+            UiDispatcher.EnqueueAsync(() =>
             {
                 CanCheckForUpdates = ModUpdateAvailableChecker.IsReady;
                 return Task.CompletedTask;
@@ -993,13 +996,6 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
             await StorageFolder.GetFolderFromPathAsync(directoryToOpen.FullName));
     }
 
-    /// <summary>隐藏角色（目前尚未实现）。</summary>
-    [RelayCommand]
-    private void HideCharacter(CharacterGridItemModel character)
-    {
-        NotImplemented.Show("Hiding characters is not implemented yet");
-    }
-
     // 读取当前分类的页面设置（筛选、排序、置顶等）
     private Task<CharacterOverviewSettings> ReadCharacterSettings() =>
         LocalSettingsService
@@ -1232,7 +1228,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     // 响应忙碌状态变化，并切回 UI 线程更新绑定属性
     private void OnBusyChangedHandler(object? sender, BusyChangedEventArgs args)
     {
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             if (args.IsKey(this))
                 IsBusy = args.IsBusy;

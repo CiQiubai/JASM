@@ -36,6 +36,10 @@ public partial class LifeCycleService(
     [Inject]
     public partial ILogger<LifeCycleService> Logger { get; set; }
 
+    /// <summary>UI 线程调度接缝，用于把退出/关闭操作回到 UI 线程。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
+
     private readonly NotificationManager _notificationManager = notificationManager;
     private readonly ILocalSettingsService _localSettingsService = localSettingsService;
     private ModNotificationManager _modNotificationManager = modNotificationManager;
@@ -259,7 +263,7 @@ public partial class LifeCycleService(
             return;
 
         Logger.LogDebug("Exiting without shutdown cleanup...");
-        App.MainWindow.DispatcherQueue.TryEnqueue(() => Application.Current.Exit());
+        UiDispatcher.TryEnqueue(() => Application.Current.Exit());
     }
 
     // 在 UI 线程上退出应用；使用 Interlocked 保证只执行一次
@@ -270,7 +274,7 @@ public partial class LifeCycleService(
 
         Logger.LogDebug("Shutting down application...");
 
-        App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+        UiDispatcher.TryEnqueue(() =>
         {
             Application.Current.Exit();
             App.MainWindow.Close();
@@ -329,7 +333,7 @@ public partial class LifeCycleService(
         }
         else
         {
-            await App.MainWindow.DispatcherQueue.EnqueueAsync(async () =>
+            await UiDispatcher.EnqueueAsync(async () =>
             {
                 await SaveWindowSettingsAsync();
                 await _windowManagerService.CloseWindowsAsync().ConfigureAwait(false);

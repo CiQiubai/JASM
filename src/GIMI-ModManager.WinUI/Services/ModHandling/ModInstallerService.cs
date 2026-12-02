@@ -6,6 +6,7 @@ using GIMI_ModManager.Core.Entities.Mods.SkinMod;
 using GIMI_ModManager.Core.GamesService.Interfaces;
 using GIMI_ModManager.Core.Helpers;
 using GIMI_ModManager.Core.Services;
+using GIMI_ModManager.WinUI.Contracts.Services;
 using GIMI_ModManager.WinUI.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
@@ -16,9 +17,13 @@ namespace GIMI_ModManager.WinUI.Services.ModHandling;
 /// <summary>
 /// 模组安装服务：在 UI 线程上打开安装窗口，并返回用于跟踪安装过程的监视器。
 /// </summary>
-public class ModInstallerService(IModInstallerWindowFactory modInstallerWindowFactory)
+public partial class ModInstallerService(IModInstallerWindowFactory modInstallerWindowFactory)
 {
     private IModInstallerWindowFactory ModInstallerWindowFactory { get; } = modInstallerWindowFactory;
+
+    /// <summary>UI 线程调度接缝；当前线程没有调度队列时回退到主窗口队列。</summary>
+    [Inject]
+    public partial IUiDispatcher UiDispatcher { get; set; }
 
     /// <summary>开始安装指定文件夹中的模组，并打开安装窗口。</summary>
     /// <param name="modFolder">待安装的模组文件夹。</param>
@@ -37,7 +42,7 @@ public class ModInstallerService(IModInstallerWindowFactory modInstallerWindowFa
             throw new ArgumentException("The mod list must be a character mod list if inGameSkin is not null");
 
         // 窗口创建必须在 UI 线程执行；若当前线程没有 DispatcherQueue，则回退到主窗口的队列
-        var dispatcherQueue = DispatcherQueue.GetForCurrentThread() ?? App.MainWindow.DispatcherQueue;
+        var dispatcherQueue = DispatcherQueue.GetForCurrentThread() ?? UiDispatcher.Queue;
 
         var modOptions = new InstallOptions();
         setup?.Invoke(modOptions);
