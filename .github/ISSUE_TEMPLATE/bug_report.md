@@ -1,36 +1,36 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: Bug 报告
+about: 提交一个问题报告，帮助我们改进
 title: ''
 labels: bug
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**问题描述**
+清晰、简洁地说明这个 bug 是什么。
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**复现步骤**
+1. 打开“……”
+2. 点击“……”
+3. 滚动到“……”
+4. 看到错误
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**预期行为**
+清晰、简洁地说明你期望发生什么。
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**截图**
+如果方便，请附上截图以便说明问题。
 
-**Logs**
-Please provide a snipped of the last entries of the log file as this may greatly help me, help you. The logs file can be found in the root of the application folder `JASM\logs\log.txt`. Exceptions == error. There is not filter on it so your windows username may be shown in file paths.
+**日志**
+请附上日志文件最后若干条记录，这对定位问题帮助很大。日志位于应用目录下的 `JASM\logs\log.txt`。异常即错误。
+日志没有做脱敏过滤，文件路径中可能出现你的 Windows 用户名。
 
-**Desktop (please complete the following information):**
- - OS: [e.g. Windows 10]
- - Version [e.g. 22h2]
+**桌面环境（请补充以下信息）：**
+ - 操作系统：[例如 Windows 10]
+ - 版本：[例如 22H2]
 
-[Which version of Windows operating system am I running?](https://support.microsoft.com/en-us/windows/which-version-of-windows-operating-system-am-i-running-628bec99-476a-2c13-5296-9dd081cdd808)
+[如何查看我的 Windows 版本？](https://support.microsoft.com/windows/628bec99-476a-2c13-5296-9dd081cdd808)
 
-**Additional context**
-Add any other context about the problem here.
+**其他信息**
+补充任何有助于定位问题的上下文。

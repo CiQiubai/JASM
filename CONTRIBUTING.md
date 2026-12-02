@@ -1,42 +1,42 @@
-# Contributing Code Changes
+# 贡献代码
 
-Contributions are appreciated. As a mostly single developer of this project there are too many things that I'd like to do. But I don't have time to implement/fix everything and burnout is a thing. There is a lot of code, some good some bad. Newer code is generally of a better quality.
+欢迎提交贡献。本项目基本由单人维护，想做的事情远多于能做的事情，所以难免有照顾不到的地方，代码里也良莠并存（较新的代码质量通常更好）。
 
-### For smaller Issues and Features
+### 小型问题与功能
 
-Generally for smaller stuff it is fine to create a PR with the changes.
+一般来说，小改动直接提 PR 即可。
 
-### For lager Issues and Features
+### 较大的问题与功能
 
-Its preferable to create either an Issue, discussion item or draft PR. This is because it is usually better to discuss these before creating a large PR with many changes. Is is also easier for me as a the code owner to be able to groom larger changes.
+建议先开 Issue、Discussion 或草稿 PR。较大的改动先讨论，比直接提交一个巨大的 PR 更省事，也方便维护者拆分与规划。
 
-### Architecture Rules
+### 架构规则
 
-Before adding or moving code, read [docs/architecture.md](docs/architecture.md). It describes the layering, the allowed dependency directions and the composition root.
+新增或移动代码之前，请先阅读 [docs/architecture.md](docs/architecture.md)。该文档描述了分层、允许的依赖方向以及组合根。
 
-The dependency rules are numbered `R1`–`R7` there. `R1`–`R4` are enforced by `JASM.Tests/CoreLayeringTests` (NetArchTest) and `R6` by `JASM.Tests/WinUiLayeringTests` (source-text scan, because `JASM.Tests` does not reference the WinUI project); `R5` and `R7` are review-only:
+依赖规则在其中编号为 `R1`–`R7`。`R1`–`R4` 由 `JASM.Tests/CoreLayeringTests`（NetArchTest）守护，`R6` 由 `JASM.Tests/WinUiLayeringTests`（源码文本扫描，因为 `JASM.Tests` 不引用 WinUI 项目）守护；`R5` 与 `R7` 只能靠人工评审：
 
-- **R1** – `Core.Contracts` must not reference `Core.Services`, `Core.GamesService` or `Core.Helpers`.
-- **R2** – `Core.Entities` must not reference `Core.GamesService` or `Core.Services`.
-- **R3** – `Core.Helpers` must not reference `Core.Entities`.
-- **R4** – `GIMI-ModManager.Core` must not reference WinUI, the Windows SDK or `Microsoft.Extensions.Hosting`.
-- **R5** – WinUI `ViewModels` must not reference `Views`; navigate through `INavigationService`.
-- **R6** – WinUI `Validators` must not reference `ViewModels` (validate against `IPathValidatable` instead of `PathPicker`), and `Services/ModHandling` must not reference `Views`/`ViewModels`. Windows are created through the factory interfaces (`IModInstallerWindowFactory`, `IGbModPageWindowFactory`) whose implementations live in `Views/`; `Models/CloseRequestedArgs.cs` is the shared result type. `Models` may not reference `Services` either – the only exception is `Services.Notifications`, whose types are the models' own serialized payload. Use `Models/PlaceholderImage.Uri` rather than `ImageHandlerService.StaticPlaceholderImageUri`. The remaining `Services` files that reference `Views`/`ViewModels` are a whitelist in `WinUiLayeringTests.AcceptedExceptions` – do not extend it without a reason in `docs/architecture.md` §1.5.
-- **R7** – No project may reference `Elevator` or `JASM.AutoUpdater`; they are separate processes started with `Process.Start`.
+- **R1** – `Core.Contracts` 不得引用 `Core.Services`、`Core.GamesService` 或 `Core.Helpers`。
+- **R2** – `Core.Entities` 不得引用 `Core.GamesService` 或 `Core.Services`。
+- **R3** – `Core.Helpers` 不得引用 `Core.Entities`。
+- **R4** – `GIMI-ModManager.Core` 不得引用 WinUI、Windows SDK 或 `Microsoft.Extensions.Hosting`。
+- **R5** – WinUI 的 `ViewModels` 不得引用 `Views`；页面跳转通过 `INavigationService` 完成。
+- **R6** – WinUI 的 `Validators` 不得引用 `ViewModels`（应针对 `IPathValidatable` 校验，而不是 `PathPicker`），并且 `Services/ModHandling` 不得引用 `Views`/`ViewModels`。窗口通过工厂接口创建（`IModInstallerWindowFactory`、`IGbModPageWindowFactory`，实现位于 `Views/`），`Models/CloseRequestedArgs.cs` 是共享的结果类型。`Models` 同样不得引用 `Services`，唯一例外是 `Services.Notifications`——其类型本身就是模型序列化后的载荷。请使用 `Models/PlaceholderImage.Uri` 而不是 `ImageHandlerService.StaticPlaceholderImageUri`。仍引用 `Views`/`ViewModels` 的其余 `Services` 文件列在 `WinUiLayeringTests.AcceptedExceptions` 白名单中，若没有 `docs/architecture.md` §1.5 中记录的理由，不要扩充该白名单。
+- **R7** – 任何项目都不得引用 `Elevator` 或 `JASM.AutoUpdater`；它们是独立进程，通过 `Process.Start` 启动。
 
-When a layering test fails, the assertion message names the rule and points at the section of `docs/architecture.md` that explains it. Fix the `using` directive, not the test.
+分层测试失败时，断言消息会指出违反的规则以及 `docs/architecture.md` 中对应的章节。请修改 `using` 指令，而不是修改测试。
 
-Three more conventions from the same document:
+同一文档中还有三条约定：
 
-- Services, ViewModels and `Core` types use constructor injection. `[Inject]` is reserved for `Views/` (and `MainWindow`) because XAML requires a parameterless constructor.
-- There is **no static service locator**. Never read services from a static field, ambient container or `InjectServiceLocator` in business code; take them as constructor parameters instead. `GIMI-ModManager.Core` must stay constructible without an `IHost` – `JASM.Tests/CoreServicesConstructionTests` is the regression guard.
-- `App.xaml.cs` is the only place that builds the service container. Register new `Core` services in its `// Core Services` block.
+- 服务、ViewModel 与 `Core` 类型一律使用构造函数注入。`[Inject]` 只保留给 `Views/`（以及 `MainWindow`），因为 XAML 要求存在无参构造函数。
+- **不存在静态服务定位器**。业务代码中永远不要从静态字段、环境容器或 `InjectServiceLocator` 取服务，改为通过构造函数参数传入。`GIMI-ModManager.Core` 必须能在没有 `IHost` 的情况下构造——`JASM.Tests/CoreServicesConstructionTests` 是这条规则的回归保护。
+- `App.xaml.cs` 是唯一构建服务容器的位置。新增的 `Core` 服务注册到其中的 `// Core Services` 区块。
 
-Shared vocabulary (`InternalName`, `INameable`, `IModdableObject`, `ICategory`) lives in `Core/Contracts/Entities` and is imported globally through a `GlobalUsings.cs` in each consuming project. Add to that file rather than repeating the `using` in every file.
+共享词汇（`InternalName`、`INameable`、`IModdableObject`、`ICategory`）位于 `Core/Contracts/Entities`，并通过各使用项目中的 `GlobalUsings.cs` 全局引入。请往该文件里添加，而不是在每个文件里重复 `using`。
 
-### Deleting Files
+### 删除文件
 
-Delete files for real (git `rm` / your IDE's delete). Never "delete" a file by emptying it in an editor: that leaves a zero-byte file behind which still compiles as an empty translation unit, and a zero-byte `Directory.Packages.props` anywhere under `src/` silently disables central package management for every project below it. The symptom is a wave of `CS0234`/`NU1015` errors in files you never touched. If that happens, run:
+请真正删除文件（git `rm` 或 IDE 的删除功能）。**不要**用编辑器把文件内容清空来"删除"：那会留下一个零字节文件，它仍会被当作空的编译单元，而 `src/` 下任意位置出现零字节的 `Directory.Packages.props` 会静默关闭其下所有项目的集中包管理，症状是你从未改动过的文件里涌现大量 `CS0234`/`NU1015` 错误。若已发生，运行：
 
 ```powershell
 Get-ChildItem -Recurse -File -Include *.cs,*.xaml,*.json,*.props -Path .\src |
@@ -44,50 +44,50 @@ Get-ChildItem -Recurse -File -Include *.cs,*.xaml,*.json,*.props -Path .\src |
   Select-Object -ExpandProperty FullName
 ```
 
-An emptied file can come back: if the buffer is still open in an editor, reloading the workspace flushes the empty content to disk again. Close the tab, delete the file with `git rm`, and re-run the scan to confirm it stays gone.
+被清空的文件可能会"复活"：如果编辑器里还开着该缓冲区，重新加载工作区会把空内容再次刷回磁盘。请关闭标签页、用 `git rm` 删除，然后重跑上面的扫描确认它没有回来。
 
-### Settings and Configuration
+### 设置与配置
 
-- Runtime configuration comes from `appsettings.json` through `Microsoft.Extensions.Options`. Bind it with `services.AddOptions<T>().Bind(configuration.GetSection(...)).ValidateDataAnnotations().ValidateOnStart()`, then consume `IOptions<T>`. `JasmHttpOptions` is the reference implementation.
-- Do not read `IConfiguration` directly and do not hard-code tunables that belong in `appsettings.json`.
-- The user settings store (`ILocalSettingsService`) lives in `Core/Contracts/Services` with its implementation in `Core/Services`. Anything that touches the file system goes through `IFileService`; a `Core` service must never call `File.*` or `Directory.*` directly, because that makes it untestable from `JASM.Tests`.
-- Build-specific behaviour (for example the `_Debug` settings-folder suffix) belongs in the composition root as an option value, not as `#if DEBUG` inside a service.
-- The interface in `WinUI/Models/Options/ISettingsModel.cs` is JASM's own settings marker. Do not name it `IOptions` – it collides with `Microsoft.Extensions.Options.IOptions<T>`.
+- 运行期配置来自 `appsettings.json`，通过 `Microsoft.Extensions.Options` 读取。使用 `services.AddOptions<T>().Bind(configuration.GetSection(...)).ValidateDataAnnotations().ValidateOnStart()` 绑定，然后消费 `IOptions<T>`。`JasmHttpOptions` 是参考实现。
+- 不要直接读 `IConfiguration`，也不要把本应放在 `appsettings.json` 的可调项硬编码在代码里。
+- 用户设置存储（`ILocalSettingsService`）的接口在 `Core/Contracts/Services`，实现在 `Core/Services`。任何触碰文件系统的操作都要经过 `IFileService`；`Core` 服务绝不能直接调用 `File.*` 或 `Directory.*`，否则在 `JASM.Tests` 中无法测试。
+- 构建相关的行为（例如调试版的设置目录后缀）应作为选项值放在组合根中，而不是写成服务内部的 `#if DEBUG`。
+- `WinUI/Models/Options/ISettingsModel.cs` 是 JASM 自己的设置标记接口。不要把它命名为 `IOptions`，那会与 `Microsoft.Extensions.Options.IOptions<T>` 冲突。
 
-### Time
+### 时间
 
-`TimeProvider` is registered as a singleton. Services under `Core/Services` and `Core/Entities` must take it as a constructor parameter instead of calling `DateTime.Now`, `DateTime.UtcNow` or `Task.Delay(milliseconds)`; use `timeProvider.GetLocalNow()`, `timeProvider.GetUtcNow()` and `Task.Delay(delay, timeProvider, ct)`. DTOs under `*/Models` and `*/JsonModels` may keep `DateTime.Now` as a property initial value, because the owning service always overwrites it.
+`TimeProvider` 以单例注册。`Core/Services` 与 `Core/Entities` 下的服务必须通过构造函数参数接收它，而不是调用 `DateTime.Now`、`DateTime.UtcNow` 或 `Task.Delay(milliseconds)`；请改用 `timeProvider.GetLocalNow()`、`timeProvider.GetUtcNow()` 与 `Task.Delay(delay, timeProvider, ct)`。`*/Models`、`*/JsonModels` 下的 DTO 可以把 `DateTime.Now` 保留为属性初始值，因为其所属服务总会覆盖它。
 
-This is what makes time-dependent behaviour testable without sleeping – see `JASM.Tests/CacheExpirationTests.cs` for the fake-clock pattern.
+这样时间相关行为无需真实等待即可测试——参见 `JASM.Tests/CacheExpirationTests.cs` 中的假时钟写法。
 
-### Caching
+### 缓存
 
-JASM already has three caches; reuse them instead of adding a fourth (see `docs/architecture.md` section 6.6):
+JASM 已有三处缓存，请复用而不是再加第四处（见 `docs/architecture.md` 第 6.6 节）：
 
-| What | Where | How it is invalidated |
+| 缓存内容 | 位置 | 失效方式 |
 | --- | --- | --- |
-| GameBanana API responses | `ApiGameBananaCache` | TTL, clock from `TimeProvider` |
-| The mod index (folder → mod entry) | `CharacterModList._mods` | Per-character `FileSystemWatcher` plus `RefreshModsAsync()` |
-| One mod's `mod.json` | `SkinModSettingsManager._settings` | `SkinMod.ClearCache()`, called by `RefreshModsAsync()` |
+| GameBanana API 响应 | `ApiGameBananaCache` | TTL，时钟来自 `TimeProvider` |
+| mod 索引（目录 → mod 条目） | `CharacterModList._mods` | 每个角色的 `FileSystemWatcher` 加 `RefreshModsAsync()` |
+| 单个 mod 的 `mod.json` | `SkinModSettingsManager._settings` | `SkinMod.ClearCache()`，由 `RefreshModsAsync()` 调用 |
 
-If you need to pick up external changes, call `ISkinManagerService.RefreshModsAsync()` – it already discards the in-memory index and rebuilds it from disk, so an extra `InvalidateAll()`-style abstraction would only be a synonym. Changing the mods root folder or switching games restarts the process, so there is nothing to invalidate there.
+如果需要感知外部改动，调用 `ISkinManagerService.RefreshModsAsync()`——它已经会丢弃内存中的索引并从磁盘重建，再加一层 `InvalidateAll()` 之类的抽象只是换个名字。修改 mod 根目录或切换游戏会重启进程，因此那里没有需要失效的内容。
 
-### Package Versions
+### 包版本
 
-Package versions are centralised in [Directory.Packages.props](Directory.Packages.props) at the repository root. To add a package:
+包版本统一在仓库根目录的 [Directory.Packages.props](Directory.Packages.props) 中管理。新增包的步骤：
 
-1. Add `<PackageVersion Include="..." Version="..." />` to `Directory.Packages.props`.
-2. Add a **version-less** `<PackageReference Include="..." />` to the project file.
-3. Run `dotnet list src\GIMI-ModManager.sln package --include-transitive` and confirm each package resolves to a single version.
+1. 在 `Directory.Packages.props` 中添加 `<PackageVersion Include="..." Version="..." />`。
+2. 在项目文件中添加**不带版本**的 `<PackageReference Include="..." />`。
+3. 运行 `dotnet list src\GIMI-ModManager.sln package --include-transitive`，确认每个包只解析出一个版本。
 
-Never add a `Version` attribute to a `PackageReference` – it is an error under central package management. Transitive pins that intentionally lift a lower requirement (for example `Polly.*`) carry an inline comment explaining why they must stay.
+永远不要给 `PackageReference` 添加 `Version` 属性——在集中包管理下这是错误。那些为了抬高较低版本要求而有意添加的传递固定项（例如 `Polly.*`）带有行内注释说明为何必须保留。
 
-### Pull Request Process
+### 拉取请求流程
 
-This repo always squash and merge commits. Therefore, intermediary commits aren't that important. [Release please](https://github.com/googleapis/release-please-action) is used to automate releases and changelog. Also see [Conventional commits](https://www.conventionalcommits.org/en/v1.0.0/)
+本仓库始终使用 squash and merge，因此中间提交并不重要。[Release please](https://github.com/googleapis/release-please-action) 用于自动化发布与变更日志，另请参考 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)。
 
-1. Do test things locally first
-2. Create PR, add relevant description.
-3. Make sure github tests succeed (some may have to be manually run by code owners)
-4. Code owners will do a code review.
-5. Depending on whether the commits use convention commits format, the code owner may modify the commit header and body when merging the PR. Alternatively you can write the changelog entries in the PR description or title.
+1. 先在本地自行验证。
+2. 创建 PR，并补充相关说明。
+3. 确保 GitHub 上的检查通过（部分检查可能需要维护者手动触发）。
+4. 维护者进行代码评审。
+5. 视提交是否符合约定式提交格式，维护者在合并 PR 时可能会修改提交标题与正文；你也可以把变更日志条目写在 PR 描述或标题里。

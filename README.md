@@ -1,122 +1,157 @@
 # JASM - Just Another Skin Manager
 
-JASM is a skin manager for a certain game. Made using WinUI 3 with WinAppSDK. 
-I made this for fun, for myself and to learn WinUI, but it kinda took off over time.
+JASM 是一款用于某款游戏的 mod（皮肤）管理器，界面基于 **WinUI 3 + Windows App SDK**。
 
-Download link and images are also available over at [GameBanana](https://gamebanana.com/tools/14574)
+本仓库是 [Jorixon/JASM](https://github.com/Jorixon/JASM) 的维护分支。上游作者已停止积极开发，
+本分支在其基础上做了现代化改造（见[本分支的改动](#本分支的改动)），注释与文档统一为中文。
 
-**Remeber to Make backups ⚠️** 
+> ⚠️ **修改 mod 之前请务必备份。**
 
-Unhandled exceptions are written to the Logs file within the JASM app directory.
+未处理异常会写入应用目录下的 `logs\log.txt`。
 
-## JASM Status
-I am no longer actively developing or maintaining JASM. This is due to lack of time and interest. I might fix critical bugs or do small updates in the future, but don't expect much.
+## 本分支的改动
 
-## Features
-- Pretty UI 👀
-- Drag And Drop files directly into the app
-- Automatically sort unsorted mods into respective character's folders
-- Move Mods between characters
-- Start a 3Dmigto launcher and/or a certain game straight from the app
-- The app watches character folders and automatically updates if skins are added or removed from folders.
-- Edit merged.ini keys
-- Export (copy) all mods managed by JASM to a user specified folder
-- Refresh mods using F10 or the refresh button in app. (Requires an elevated side process, see description bellow)
+| 方面 | 说明 |
+| --- | --- |
+| 运行时 | 目标框架升级到 **.NET 11**（`net11.0` / `net11.0-windows10.0.22621.0`），Windows App SDK **2.7.0** |
+| 本地化 | 用 `Microsoft.Extensions.Localization` 取代 WinUI3Localizer，资源为 `Strings\<lang>\*.resw` 松散文件（`en-us`、`es-ar`、`ru-ru`、`zh-cn`） |
+| 依赖注入 | 移除静态服务定位器与静态 `App.MainWindow`，统一构造函数注入；窗口与线程切换分别走 `IWindowManagerService`、`IUiDispatcher` |
+| 分层 | 用 `R1`–`R7` 约束依赖方向，由 `JASM.Tests` 中的 NetArchTest 用例守护，详见 [docs/architecture.md](docs/architecture.md) |
+| 测试 | 从 VSTest 迁移到 **xunit.v3 + Microsoft.Testing.Platform**（当前 119 个用例） |
+| 包管理 | 集中包管理（`Directory.Packages.props`）加传递固定版本，全解决方案每个包只解析出一个版本 |
+| 时间与可测性 | 统一注入 `TimeProvider`，业务代码不再直接调用 `DateTime.Now` / `Task.Delay` |
+| HTTP | 类型化客户端 + Polly 8 弹性管道（令牌桶限流 + 线性重试），可调项放在 `appsettings.json` 的 `Jasm:Http` 节 |
+| 打包 | 不再捆绑 7-Zip，解压走 SharpCompress；只有发布脚本需要本机安装 `7z` |
+| 文档 | 全解决方案中文 XML 注释，架构说明见 [docs/architecture.md](docs/architecture.md) |
 
+## 功能
 
-## Hotkeys
-- "SPACE" - In character view, toggles selected mods on/off
-- "F10" - Refresh Mods in the game, if the elevator process and a certain game is running
-- "F5" - In character view, refresh the character's mods from disk
-- "CTRL + F" - In character overview, focus on the search bar
-- "ESCAPE" - In character view, Go back to character overview
-- "F1" - In character view, opens selectable in-game skins
+- 深色主题的现代界面
+- 支持把文件直接拖入窗口
+- 自动把未分类的 mod 归入对应角色目录
+- 在角色之间移动 mod
+- 直接从应用启动 3DMigoto 启动器和/或游戏
+- 监视角色目录，增删 mod 后自动刷新
+- 编辑 mod 的合并 ini 按键切换设置
+- 把 JASM 管理的所有 mod 导出（复制）到指定目录
+- 用 **F10** 或界面按钮刷新游戏内 mod（需要提权辅助进程，见下文）
 
-## Download
-Latest release can be downloaded either from GameBanana or from the [Releases](https://github.com/Jorixon/JASM/releases) page. To start the app run ```JASM - Just Another Skin Manager.exe``` in ```JASM/``` folder, I suggest creating a shortcut to it.
+## 快捷键
 
-Latest development release can be downloaded from [Actions Tab](https://github.com/Jorixon/JASM/actions/workflows/dotnet-desktop.yml?query=branch%3Amain+is%3Asuccess) these are automatically built from the main branch and are '''usually stable''' but not necessarily ⚠️
-1. Link to the latest successful [build](https://github.com/Jorixon/JASM/actions/workflows/dotnet-desktop.yml?query=branch%3Amain+is%3Asuccess)
-2. Select the latest build (top of the list)
-3. Scroll down to the "Artifacts" section and click the "Upload JASM" link to download.
+| 按键 | 作用 |
+| --- | --- |
+| `SPACE` | 在角色视图中切换选中 mod 的启用状态 |
+| `F10` | 刷新游戏内 mod（需 Elevator 进程与游戏同时在运行） |
+| `F5` | 在角色视图中从磁盘重新读取该角色的 mod |
+| `CTRL + F` | 在角色列表中定位到搜索框 |
+| `ESCAPE` | 从角色视图返回角色列表 |
+| `F1` | 在角色视图中打开可选的游戏内皮肤 |
 
-## Requirements
-- Windows 10, version 1809 or higher ([supposedly](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/))
-- [NET Desktop Runtime](https://aka.ms/dotnet-core-applaunch?missing_runtime=true&arch=x64&rid=win10-x64&apphost_version=9.0.0&gui=true)
-- [Windows App SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads)
-- [Webp Image Extension](https://apps.microsoft.com/detail/9pg2dk419drg?hl=en-US&gl=US) (Windows 10 only)
+## 运行要求
 
-If you don't have these downloaded the application will prompt you to download necessary dependencies and provide links.
- 
+- Windows 10 1809 或更高版本（依据 Windows App SDK 的官方要求）
+- [.NET 11 桌面运行时](https://dotnet.microsoft.com/download/dotnet)
+- [Windows App SDK 2.7 运行时](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+- [WebP 图像扩展](https://apps.microsoft.com/detail/9pg2dk419drg)（仅 Windows 10 需要，缺失时封面图无法显示）
 
-### Elevator process
-The elevator process is a small program that can be started as an elevated process from the app. It is completely optional and is kind of a niche feature.
-It is used to send the F10 key to the game to refresh the mods. Enabling and disabling mods in JASM will also automatically refresh the mods. This is done through named pipes. 
-The process does not listen for keybinds it only waits for a simple "1" command from the app. This makes it send the F10 key to the game.
+缺少依赖时应用会给出提示并提供下载链接。
 
-The [H.InputSimulator](https://github.com/HavenDV/H.InputSimulator) library is used to send keyboard input.
+## 下载与运行
 
+可从 [Releases](https://github.com/CiQiubai/JASM/releases) 页面获取构建产物，也可以按下节自行编译。
+解压后运行 `JASM - Just Another Skin Manager.exe`，建议创建快捷方式。
 
-### Limitations and Acknowledgements
-- The Json file that stores the the game characters is a modified and stripped down version of this [genshin-impact-tools ](https://github.com/tokafew420/genshin-impact-tools/blob/3d10e411a411b8ed532356ccb45fcd80b6b2383b/data/characters.json) and some of the images are also from the same repository.
-- The Json file that stores the weapons is a modified and stripped down version of this [genshin-impact-tools ](https://github.com/tokafew420/genshin-impact-tools/blob/94d55e8b88d5580d84e6b0991ce82e2798220d44/data/weapons.json) and the weapon images are also from the same repository.
-- 7-Zip is bundled with the app, 7-Zip is licensed under the GNU Lesser General Public License (LGPL). You can find the full license details and source code at [www.7-zip.org](https://www.7-zip.org/).
-- SharpCompress is used if the bundled 7-zip is not found. SharpCompress is licensed under the MIT license. You can find the full license details and source code at [SharpCompress's GitHub Page](https://github.com/adamhathcock/sharpcompress)
-- Localization is implemented with Microsoft.Extensions.Localization backed by the loose `.resw` files in `Strings/`. Microsoft.Extensions.Localization is licensed under the MIT license. You can find the full license details and source code at [dotnet/runtime](https://github.com/dotnet/runtime)
-- I have tested this app mostly on two machines running Windows 11. I have tested it on Windows 10 in a virtual machine.
-- There are definitely bugs. I have not tested this app enough and there are not tests written for it.
-- Drag and drop is really finicky for some reason. It works but it's not perfect. So the code for it is still quite messy and it involved time consuming trial and error until it worked.
-- Changing the app's theme causes instability and usually it crashes when navigating to another page. This means it needs to restart after changing the theme
-- I made everything in dark mode theme, so light mode does not look good.
-- App settings are stored here ```C:\Users\<username>\AppData\Local\JASM\ApplicationData```
-- Mod specific settings are stored within the mod folder themselves and are prefixed with ```.JASM_```. When exporting mods, these files can be ignored.
+上游的发布页与截图仍在 [GameBanana](https://gamebanana.com/tools/14574)。
 
+## 从源码构建
 
-### Building from source
-- I suggest following the [Install tools for the Windows App SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/set-up-your-development-environment?tabs=cs-vs-community%2Ccpp-vs-community%2Cvs-2022-17-1-a%2Cvs-2022-17-1-b) tutorial.
-- From then on it should be a simple git clone https://github.com/Jorixon/JASM
-- Then inside the cloned folder, click on JASM\src\GIMI-ModManager.sln or open it trough Visual Studio.
-- Then right click GIMI-ModManager.WinUI project in the sidebar and then click publish and click publish again.
-- In the target location the application should have been built.
+环境准备参考 [安装 Windows App SDK 开发工具](https://learn.microsoft.com/windows/apps/windows-app-sdk/set-up-your-development-environment)。
 
-## FAQ
+```powershell
+git clone https://github.com/CiQiubai/JASM
+cd JASM
 
-### JASM does not start anymore
+# 构建：必须显式指定 Platform，否则 WinUI 项目会报错
+dotnet build src\GIMI-ModManager.sln -c Debug -p:Platform=x64
 
-I believe this is due to some oddity with WinAppSdk not installing correctly. I do not know what causes this. A temporary (permanent?) solution is to use the self contained version of JASM that does not require WinAppSdk or .NET. See the releases page [SelfContainted_JASM_vx.x.x.7z](https://github.com/Jorixon/JASM/releases). Ref [#72](https://github.com/Jorixon/JASM/issues/72) and [#171](https://github.com/Jorixon/JASM/issues/171)
+# 测试（xunit.v3 + Microsoft.Testing.Platform）
+dotnet test src\GIMI-ModManager.sln
 
-Another potential fix if JASM used to work, is to delete the JASM user settings folder. This will wipe your settings i.e. presets, folder paths etc. However, your mods will be untouched as well as the mod settings like custom display name and images. JASM settings are stored here: `%localappdata%\JASM` / `C:\Users\<username>\AppData\Local\JASM`. You can start by deleting each game settings folder to see if it helps, alternativly just delete the entire folder. Presets are stored inside the preset folder. Might be a good idea make a backup first.
+# 发布：产出 output\ 与 JASM_v{version}.7z，默认包含 Elevator.exe
+python Build\Release.py                 # 框架依赖
+python Build\Release.py SelfContained   # 自包含（不构建 AutoUpdater）
+```
 
-### XXMI compatbility
-As of right now JASM isn't fully compatible, until then make a blank file named 3dmigoto loader.exe in the folder you have have set for the MI in XXMI
+也可以在 Visual Studio 中打开 `src\GIMI-ModManager.sln`，右键 `GIMI-ModManager.WinUI` 项目选择发布。
 
-Or if you know what your doing, and want to be able to launch the game with XXMI through JASM, make a symlink to a shortcut. (drop menu next to start in XXMI to make the shortcut for a specific game)
+`Build\Release.py` 会先在 `PATH` 中查找 `7z`，找不到再查 `C:\Program Files\7-Zip\7z.exe`；
+两者都不存在时仍会铺好 `output\`，只是跳过压缩步骤。
 
+## 命令行
 
-### Missing Images
-You are most likely using windows 10 and missing the [Webp Image Extension](https://apps.microsoft.com/detail/9pg2dk419drg?hl=en-US&gl=US)
-
-
-### Command line support
-
-JASM has basic command line support. As of now the only supported functionality is to start directly into a selected game. If you would like to see more command line options, feel free to open an issue with your suggested use case.
-
-See --help for more information.
-
-Powershell:
 ```powershell
 .\'JASM - Just Another Skin Manager.exe' --help
-# Example: Close the current instance if it is running and start JASM with the selected game
+# 关闭正在运行的实例，并以指定游戏启动 JASM
 .\'JASM - Just Another Skin Manager.exe' --switch --game genshin
 ```
 
-### Memory usage is high
+`--game` 支持的取值（不区分大小写）：`Genshin`、`Honkai`、`WuWa`、`ZZZ`。
 
-For each page navigated a lot of memory is allocated and not released. This causes the app to quickly use more than 1GB of memory by quickly navigating between pages. This isn't a quick fix. I suggest restarting the app if you notice it getting slow.
+## 数据与配置位置
 
-From my research WinUI seems to maybe have a memory leak when navigating pages. I am not sure if this is the case or if I am doing something wrong. Most of the memory is unmanaged memory which means a memory profiler won't help much. 
+| 内容 | 位置 |
+| --- | --- |
+| 应用设置（预设、目录等） | `%LOCALAPPDATA%\JASM\ApplicationData_<游戏>` |
+| 当前选择的游戏 | `%LOCALAPPDATA%\JASM\game.json` |
+| 运行配置 | 应用目录下的 `appsettings.json`（`Jasm:Http` 节控制重试次数与间隔） |
+| 日志 | 应用目录下的 `logs\log.txt` |
+| 临时文件 | `%TEMP%\JASM_TMP` |
+| 单个 mod 的设置 | mod 文件夹内以 `.JASM_` 开头的文件（如 `.JASM_ModConfig.json`、`.JASM_Cover`），导出时会被剔除 |
 
+## Elevator 提权进程
 
-### Elevator download link
+游戏以管理员权限运行时，普通权限的 JASM 无法向其窗口发送按键。`Elevator.exe` 是一个可选的小型提权代理：
+JASM 通过命名管道向它发送一条 `1` 命令，由它向游戏发送 **F10** 完成刷新。它不监听任何全局热键。
+键盘输入使用 [H.InputSimulator](https://github.com/HavenDV/H.InputSimulator)。
+信任边界与协议细节见 [docs/architecture.md](docs/architecture.md) 第 4 章。
 
-As the Elevator  gets flagged as malware you'll need to download it manually from the [Releases Page](https://github.com/Jorixon/JASM/releases/tag/v2.14.3)
+## 已知限制
+
+- 页面导航会累积内存（以未托管内存为主），长时间使用后建议重启；这是上游遗留问题。
+- 切换主题后界面可能不稳定，切换后建议重启应用。
+- 浅色主题未做适配，观感较差。
+- 拖放在部分环境下不够可靠。
+- `Elevator.exe` 可能被杀毒软件误报，需要时请从 Releases 页面手动下载。
+- 上游作者主要在两台 Windows 11 机器上测试，Windows 10 只在虚拟机中验证过。
+
+## 第三方组件与许可
+
+- 角色与武器数据来自 [genshin-impact-tools](https://github.com/tokafew420/genshin-impact-tools)，部分图片同源。
+- 解压使用 [SharpCompress](https://github.com/adamhathcock/sharpcompress)（MIT）。本项目不再分发 7-Zip。
+- 本地化基于 `Microsoft.Extensions.Localization`（MIT），资源为 `Strings\` 下的松散 `.resw` 文件。
+- 键盘输入使用 `H.InputSimulator`（MIT）。
+
+## 常见问题
+
+### 应用无法启动
+
+多为 Windows App SDK 运行时未正确安装所致。可改用自包含版本（`SelfContained_JASM_vx.x.x.7z`），
+或删除 `%LOCALAPPDATA%\JASM` 后重试。后者会清空设置（预设、目录路径等），但不会改动 mod 及其配置，删除前建议先备份。
+
+### 图片不显示
+
+Windows 10 上通常是因为缺少 [WebP 图像扩展](https://apps.microsoft.com/detail/9pg2dk419drg)。
+
+### 与 XXMI 的兼容性
+
+JASM 目前与 XXMI 不完全兼容：可在 XXMI 中为该游戏设置的目录里放一个空的 `3dmigoto loader.exe`。
+如果希望从 JASM 启动 XXMI，可把快捷方式做成符号链接。
+
+### 内存占用偏高
+
+见「已知限制」。页面导航产生的内存不会及时释放，重启应用即可恢复。
+
+## 参与贡献
+
+请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [docs/architecture.md](docs/architecture.md)。
+分层规则由测试守护，改动代码前务必了解 `R1`–`R7`。
