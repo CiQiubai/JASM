@@ -256,7 +256,10 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
         OnPropertyChanged(nameof(IsUpdatingMod));
 
         RootFolder.Clear();
-        RootFolder.Add(new RootFolder(modToInstall));
+        // 根节点构造会递归枚举整个目录树（最深层级 6），开销与文件数成正比，
+        // 必须在后台线程构建，否则打开安装窗口时 UI 线程会被冻结。
+        var rootFolder = await Task.Run(() => new RootFolder(modToInstall));
+        RootFolder.Add(rootFolder);
 
         var installerSettings = await LocalSettingsService
             .ReadOrCreateSettingAsync<ModInstallerSettings>(ModInstallerSettings.Key);

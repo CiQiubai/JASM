@@ -580,8 +580,10 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     [RelayCommand]
     private async Task ShowCharacterModelAsync()
     {
-        // 按运行时实际类型序列化，否则只会输出 ICharacter 接口上声明的成员
-        var json = JsonSerializer.Serialize(_character, _character.GetType(), Json.Options);
+        // 按运行时实际类型序列化，否则只会输出 ICharacter 接口上声明的成员；
+        // 角色对象图较大，序列化放到后台线程，避免阻塞 UI 线程
+        var character = _character;
+        var json = await Task.Run(() => JsonSerializer.Serialize(character, character.GetType(), Json.Options));
 
 
         var content = new ScrollViewer()

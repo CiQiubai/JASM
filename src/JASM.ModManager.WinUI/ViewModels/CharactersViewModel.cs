@@ -35,6 +35,9 @@ namespace JASM.ModManager.WinUI.ViewModels;
 /// </summary>
 public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 {
+    // 批量读取各角色 Mod 设置时的并发上限，避免同时打开过多文件句柄
+    private const int MaxModSettingsReadConcurrency = 8;
+
     /// <summary>注入的游戏服务，用于查询可 Mod 对象、分类与游戏元数据。</summary>
     [Inject]
     public partial IGameService GameService { get; set; }
@@ -468,20 +471,38 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
         _backendCharacters = backendCharacters;
 
-        // 为每个角色项加载其 Mod 列表（名称、启用状态、添加时间）
-        foreach (var characterGridItemModel in _backendCharacters)
-        {
-            var modList = SkinManagerService.GetCharacterModList(characterGridItemModel.Character);
+        // 为每个角色项加载其 Mod 列表（名称、启用状态、添加时间）。
+        // 每个 Mod 都可能需要一次设置文件读取，串行执行会在首次进入页面时长时间占用 UI 线程，
+        // 因此把整段读取放到后台线程并限制并发度，最后只把结果写回模型。
+        var modLists = _backendCharacters
+            .Select(characterGridItemModel => (Item: characterGridItemModel,
+                ModList: SkinManagerService.GetCharacterModList(characterGridItemModel.Character)))
+            .ToArray();
 
-            var characterModItems = new List<CharacterModItem>();
-            foreach (var skinModEntry in modList.Mods)
+        var characterModItems = new List<CharacterModItem>[modLists.Length];
+
+        await Task.Run(() => Parallel.ForEachAsync(
+            Enumerable.Range(0, modLists.Length),
+            new ParallelOptions { MaxDegreeOfParallelism = MaxModSettingsReadConcurrency },
+            async (index, _) =>
             {
-                var modSettings = await skinModEntry.Mod.Settings.TryReadSettingsAsync(true);
+                var (_, modList) = modLists[index];
+                var items = new List<CharacterModItem>();
 
-                characterModItems.Add(new CharacterModItem(skinModEntry.Mod.GetDisplayName(), skinModEntry.IsEnabled, modSettings?.DateAdded ?? default));
-            }
+                foreach (var skinModEntry in modList.Mods)
+                {
+                    var modSettings = await skinModEntry.Mod.Settings.TryReadSettingsAsync(true).ConfigureAwait(false);
 
-            characterGridItemModel.SetMods(characterModItems);
+                    items.Add(new CharacterModItem(skinModEntry.Mod.GetDisplayName(), skinModEntry.IsEnabled,
+                        modSettings?.DateAdded ?? default));
+                }
+
+                characterModItems[index] = items;
+            }));
+
+        for (var index = 0; index < modLists.Length; index++)
+        {
+            modLists[index].Item.SetMods(characterModItems[index] ?? []);
         }
 
 

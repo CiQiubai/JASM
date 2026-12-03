@@ -165,13 +165,13 @@ public class LifeCycleService(
     /// <summary>检查是否已有另一个应用实例在运行，并返回其主窗口句柄。</summary>
     /// <returns>已运行实例的主窗口句柄；没有其他实例时返回 <see langword="null"/>。</returns>
     public Task<nint?> CheckIfAlreadyRunningAsync()
-    {
-        var otherProcess = GetOtherInstanceProcess();
+        // 枚举系统进程是同步阻塞调用，放到后台线程执行，避免在启动阶段占用 UI 线程
+        => Task.Run(() =>
+        {
+            var otherProcess = GetOtherInstanceProcess();
 
-        return otherProcess == null
-            ? Task.FromResult<IntPtr?>(null)
-            : Task.FromResult<IntPtr?>(otherProcess.MainWindowHandle);
-    }
+            return otherProcess is null ? (nint?)null : otherProcess.MainWindowHandle;
+        });
 
     /// <summary>查找同名的其他应用进程（排除当前进程）。</summary>
     /// <returns>其他实例的进程；未找到时返回 <see langword="null"/>。</returns>

@@ -66,7 +66,8 @@ public class SelectedGameService
         // 旧版本没有游戏选择配置，默认迁移为原神
         if (!File.Exists(_configPath))
         {
-            CopyOldAppFolder(Genshin);
+            // 迁移需要枚举并复制旧设置目录中的文件，放到后台线程避免阻塞 UI 线程
+            await Task.Run(() => CopyOldAppFolder(Genshin));
             await SaveSelectedGameAsync(Genshin);
         }
 

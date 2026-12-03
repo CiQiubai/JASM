@@ -231,6 +231,9 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
         Categories.AddRange(categories);
     }
 
+    // 每个 Mod 都需要读取一次设置文件，限制并发度以避免同时打开过多文件句柄
+    private const int MaxSettingsReadConcurrency = 8;
+
     // 重建整棵树；只保留至少有一个 Mod 的可修改对象
     private async Task Refresh()
     {
@@ -238,47 +241,64 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
 
         var categories = GameService.GetCategories();
 
-        foreach (var category in categories)
+        // 逐 Mod 读取设置属于磁盘 I/O，整棵树的构建都放到后台线程完成，
+        // 只有最后的集合挂载回到 UI 线程，避免长时间占用 UI 线程。
+        var categoryNodes = await Task.Run(async () =>
         {
-            var modObjects = GameService.GetModdableObjects(category);
-            var categoryNode = new CategoryNode(category,
-                SkinManagerService.GetCategoryFolderPath(category.InternalName).FullName);
+            var builtCategoryNodes = new List<CategoryNode>(categories.Count);
 
-            foreach (var moddableObject in modObjects)
+            foreach (var category in categories)
             {
-                var modList = SkinManagerService.GetCharacterModList(moddableObject);
-                var moddableObjectNode =
-                    new ModdableObjectNode(moddableObject, modList.AbsModsFolderPath, categoryNode);
+                var modObjects = GameService.GetModdableObjects(category);
+                var categoryNode = new CategoryNode(category,
+                    SkinManagerService.GetCategoryFolderPath(category.InternalName).FullName);
 
-                var mods = new List<ModModel>();
-                foreach (var skinEntry in modList.Mods)
+                foreach (var moddableObject in modObjects)
                 {
-                    var modModel = ModModel.FromMod(skinEntry);
+                    var modList = SkinManagerService.GetCharacterModList(moddableObject);
+                    var moddableObjectNode =
+                        new ModdableObjectNode(moddableObject, modList.AbsModsFolderPath, categoryNode);
 
-                    var mod = skinEntry.Mod;
+                    var skinEntries = modList.Mods.ToArray();
+                    var mods = new ModModel[skinEntries.Length];
 
-                    // 优先使用已缓存的设置，否则尝试从磁盘读取
-                    var skinSettings = mod.Settings.TryGetSettings(out var settings)
-                        ? settings
-                        : await mod.Settings.TryReadSettingsAsync();
+                    await Parallel.ForEachAsync(
+                        Enumerable.Range(0, skinEntries.Length),
+                        new ParallelOptions { MaxDegreeOfParallelism = MaxSettingsReadConcurrency },
+                        async (index, _) =>
+                        {
+                            var skinEntry = skinEntries[index];
+                            var modModel = ModModel.FromMod(skinEntry);
 
-                    if (skinSettings is not null)
-                        modModel.WithModSettings(skinSettings);
+                            var mod = skinEntry.Mod;
 
-                    mods.Add(modModel);
+                            // 优先使用已缓存的设置，否则尝试从磁盘读取
+                            var skinSettings = mod.Settings.TryGetSettings(out var settings)
+                                ? settings
+                                : await mod.Settings.TryReadSettingsAsync().ConfigureAwait(false);
+
+                            if (skinSettings is not null)
+                                modModel.WithModSettings(skinSettings);
+
+                            mods[index] = modModel;
+                        }).ConfigureAwait(false);
+
+                    // 按添加时间倒序，新安装的 Mod 排在前面
+                    foreach (var modModel in mods.OrderByDescending(mod => mod.DateAdded))
+                        moddableObjectNode.Mods.Add(new ModModelNode(modModel, moddableObjectNode));
+
+
+                    if (moddableObjectNode.Mods.Count > 0)
+                        categoryNode.ModdableObjects.Add(moddableObjectNode);
                 }
 
-                // 按添加时间倒序，新安装的 Mod 排在前面
-                foreach (var modModel in mods.OrderByDescending(mod => mod.DateAdded))
-                    moddableObjectNode.Mods.Add(new ModModelNode(modModel, moddableObjectNode));
-
-
-                if (moddableObjectNode.Mods.Count > 0)
-                    categoryNode.ModdableObjects.Add(moddableObjectNode);
+                builtCategoryNodes.Add(categoryNode);
             }
 
-            Categories.Add(categoryNode);
-        }
+            return builtCategoryNodes;
+        });
+
+        Categories.AddRange(categoryNodes);
     }
 
 

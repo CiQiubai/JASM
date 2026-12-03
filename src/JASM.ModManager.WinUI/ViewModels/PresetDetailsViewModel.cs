@@ -8,6 +8,7 @@ using JASM.ModManager.Core.Services.ModPresetService;
 using JASM.ModManager.Core.Services.ModPresetService.Models;
 using JASM.ModManager.WinUI.Contracts.Services;
 using JASM.ModManager.WinUI.Contracts.ViewModels;
+using JASM.ModManager.WinUI.Helpers;
 using JASM.ModManager.WinUI.Services;
 using JASM.ModManager.WinUI.Services.AppManagement;
 using JASM.ModManager.WinUI.Services.Notifications;
@@ -63,6 +64,9 @@ public sealed partial class PresetDetailsViewModel
 
     // Mod 选择窗口的标识键，用于避免重复创建同一窗口
     private const string SelectModsWindowKey = "SelectModsWindow";
+
+    // 逐条读取 Mod 设置时的并发上限，避免同时打开过多文件句柄
+    private const int MaxSettingsReadConcurrency = 8;
 
     private CancellationTokenSource? _cancellationTokenSource;
 
@@ -140,53 +144,79 @@ public sealed partial class PresetDetailsViewModel
 
             PresetName = preset.Name;
 
-            foreach (var modPresetEntry in SortDefaultOrder(preset.Mods))
+            // 每个条目都需要读取一次 Mod 设置文件，放到后台线程并行完成后
+            // 再一次性挂到 UI 集合，避免在 UI 线程上做 N 次磁盘往返。
+            var entries = await Task.Run(async () =>
             {
-                var characterSkinEntry = SkinManagerService.GetModEntryById(modPresetEntry.ModId);
+                var sortedEntries = SortDefaultOrder(preset.Mods).ToArray();
+                var built = new ModPresetEntryDetailedVm[sortedEntries.Length];
+                var readFailed = 0;
 
-                // Mod 已不存在（丢失）时仍展示条目，以便用户移除或替换
-                if (characterSkinEntry is null)
-                {
-                    var modEntry = new ModPresetEntryDetailedVm(modPresetEntry,
-                        ImageHandlerService.PlaceholderImageUri)
+                // 命令由源生成器惰性创建，先在此单线程取出，避免并行循环中重复构造
+                var navigateToModCommand = NavigateToModCommand;
+                var removeModFromPresetCommand = RemoveModFromPresetCommand;
+                var replaceMissingModCommand = ReplaceMissingModCommand;
+                var readAndSavePreferencesCommand = ReadAndSavePreferencesCommand;
+
+                await Parallel.ForEachAsync(
+                    Enumerable.Range(0, sortedEntries.Length),
+                    new ParallelOptions { MaxDegreeOfParallelism = MaxSettingsReadConcurrency },
+                    async (index, _) =>
                     {
-                        NavigateToModCommand = NavigateToModCommand,
-                        RemoveModFromPresetCommand = RemoveModFromPresetCommand,
-                        ReplaceMissingModCommand = ReplaceMissingModCommand,
-                        ReadAndSavePreferencesCommand = ReadAndSavePreferencesCommand
-                    };
+                        var modPresetEntry = sortedEntries[index];
+                        var characterSkinEntry = SkinManagerService.GetModEntryById(modPresetEntry.ModId);
 
-                    ModEntries.Add(modEntry);
-                    continue;
-                }
+                        // Mod 已不存在（丢失）时仍展示条目，以便用户移除或替换
+                        if (characterSkinEntry is null)
+                        {
+                            built[index] = new ModPresetEntryDetailedVm(modPresetEntry,
+                                ImageHandlerService.PlaceholderImageUri)
+                            {
+                                NavigateToModCommand = navigateToModCommand,
+                                RemoveModFromPresetCommand = removeModFromPresetCommand,
+                                ReplaceMissingModCommand = replaceMissingModCommand,
+                                ReadAndSavePreferencesCommand = readAndSavePreferencesCommand
+                            };
+                            return;
+                        }
 
-                var modSettings = await characterSkinEntry.Mod.Settings.TryReadSettingsAsync(cancellationToken: ct);
+                        var modSettings = await characterSkinEntry.Mod.Settings
+                            .TryReadSettingsAsync(cancellationToken: ct).ConfigureAwait(false);
 
-                if (modSettings is null)
-                {
-                    ErrorNavigateBack(); //TODO:
-                    return;
-                }
+                        if (modSettings is null)
+                        {
+                            Interlocked.Exchange(ref readFailed, 1);
+                            return;
+                        }
 
+                        var presetModEntryVm = new ModPresetEntryDetailedVm(modPresetEntry,
+                                modSettings.ImagePath ?? ImageHandlerService.PlaceholderImageUri)
+                        {
+                            NavigateToModCommand = navigateToModCommand,
+                            RemoveModFromPresetCommand = removeModFromPresetCommand,
+                            ReplaceMissingModCommand = replaceMissingModCommand,
+                            ReadAndSavePreferencesCommand = readAndSavePreferencesCommand
+                        }
+                            .WithModdableObject(characterSkinEntry.ModList.Character);
 
-                var presetModEntryVm = new ModPresetEntryDetailedVm(modPresetEntry,
-                        modSettings.ImagePath ?? ImageHandlerService.PlaceholderImageUri)
-                {
-                    NavigateToModCommand = NavigateToModCommand,
-                    RemoveModFromPresetCommand = RemoveModFromPresetCommand,
-                    ReplaceMissingModCommand = ReplaceMissingModCommand,
-                    ReadAndSavePreferencesCommand = ReadAndSavePreferencesCommand
-                }
-                    .WithModdableObject(characterSkinEntry.ModList.Character);
+                        if (modSettings.ModUrl is not null && presetModEntryVm.SourceUrl is null)
+                        {
+                            presetModEntryVm.SourceUrl = modSettings.ModUrl;
+                        }
 
-                if (modSettings.ModUrl is not null && presetModEntryVm.SourceUrl is null)
-                {
-                    presetModEntryVm.SourceUrl = modSettings.ModUrl;
-                }
+                        built[index] = presetModEntryVm;
+                    }).ConfigureAwait(false);
 
-                ModEntries.Add(presetModEntryVm);
+                return readFailed == 0 ? built : null;
+            }, ct);
+
+            if (entries is null)
+            {
+                ErrorNavigateBack(); //TODO:
+                return;
             }
 
+            ModEntries.AddRange(entries);
             _backendModEntries.AddRange(ModEntries);
             // 加载完成后释放 CTS，避免继续持有
             var cts = _cancellationTokenSource;

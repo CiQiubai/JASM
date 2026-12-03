@@ -21,8 +21,9 @@ public class ContainsFileSystemEntryWithName : AbstractValidator<IPathValidatabl
             .Must(path =>
                 path is not null &&
                 Directory.Exists(path) &&
-                // 比较条目路径末尾，即文件/文件夹名称本身
-                Directory.GetFileSystemEntries(path).Any(entry => entry.ToLower().EndsWith(filename))
+                // 比较条目路径末尾，即文件/文件夹名称本身；
+                // 用 Enumerate 版本可配合 Any 短路，避免一次性枚举全部条目
+                Directory.EnumerateFileSystemEntries(path).Any(entry => entry.ToLower().EndsWith(filename))
             )
             .WithMessage(customMessage)
             .WithSeverity(warning ? Severity.Warning : Severity.Error);
