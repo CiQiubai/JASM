@@ -836,7 +836,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
         IsModUpdateCheckerEnabled = modUpdateCheckerSettings.Enabled;
     }
 
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         ElevatorService.PropertyChanged += ElevatorStatusChangedHandler;
         SelectedGame = await SelectedGameService.GetSelectedGameAsync();

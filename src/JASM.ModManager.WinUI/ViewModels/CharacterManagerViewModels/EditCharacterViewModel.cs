@@ -103,7 +103,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     /// 导航进入本页时调用：解析角色标识、加载模组列表与角色状态，并用当前角色初始化表单。
     /// </summary>
     /// <param name="parameter">角色标识，通常为内部名字符串或 <see cref="InternalName"/>。</param>
-    public void OnNavigatedTo(object parameter)
+    public Task OnNavigatedToAsync(object parameter)
     {
         // 参数类型不符合预期时记录错误，并回退到第一个角色
         if (parameter is not string internalName)
@@ -154,6 +154,7 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
 
         Form.Initialize(character, allModObjects);
         NotifyAllCommands();
+        return Task.CompletedTask;
     }
 
     /// <summary>导航离开本页时调用；当前无需清理任何资源。</summary>
@@ -554,7 +555,8 @@ public partial class EditCharacterViewModel : ObservableRecipient, INavigationAw
     private void ResetState()
     {
         Mods.Clear();
-        OnNavigatedTo(_character.InternalName.Id);
+        // 初始化逻辑本身是同步的，这里只需忽略返回的已完成 Task
+        _ = OnNavigatedToAsync(_character.InternalName.Id);
         NotifyAllCommands();
     }
 

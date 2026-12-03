@@ -48,10 +48,11 @@ public sealed class SkinManagerService : ISkinManagerService
     {
         get
         {
-            // 加锁返回只读包装，避免调用方在枚举时被其他线程修改集合。
+            // 必须复制一份再返回：AsReadOnly() 只是活视图，调用方在锁外枚举时
+            // 仍可能遇到集合被并发修改而抛 InvalidOperationException。
             lock (_modListLock)
             {
-                return _characterModLists.AsReadOnly();
+                return _characterModLists.ToList().AsReadOnly();
             }
         }
     }
@@ -108,7 +109,8 @@ public sealed class SkinManagerService : ISkinManagerService
     /// <summary>
     /// 扫描 Mods 目录下所有可修改对象的文件夹，为每个角色建立模组列表并跟踪找到的模组。
     /// </summary>
-    public async Task ScanForModsAsync()
+    /// <param name="cancellationToken">取消令牌。</param>
+    public async Task ScanForModsAsync(CancellationToken cancellationToken = default)
     {
         _activeModsFolder.Refresh();
 
@@ -118,7 +120,7 @@ public sealed class SkinManagerService : ISkinManagerService
 
 
         // 并行扫描各角色目录，用并发字典记录已使用的模组 ID 以便检测重复。
-        await Parallel.ForEachAsync(characters, async (modObject, _) =>
+        await Parallel.ForEachAsync(characters, cancellationToken, async (modObject, ct) =>
         {
             var modObjectFolder = new DirectoryInfo(GetCharacterModFolderPath(modObject));
 
@@ -143,8 +145,6 @@ public sealed class SkinManagerService : ISkinManagerService
                         // ID 重复时强制生成新 ID 后重新创建模组
                         mod = await SkinMod.CreateModAsync(modFolder.FullName, true, _loggerFactory)
                             .ConfigureAwait(false);
-
-
                         // 若仍然失败则跳过该模组（重新生成 ID 后又重复的概率极低）
                         if (!modsFound.TryAdd(mod.Id, mod))
                         {
@@ -205,7 +205,7 @@ public sealed class SkinManagerService : ISkinManagerService
         var duplicateModsFound = new List<DuplicateMods>();
         var errors = new List<string>();
 
-        foreach (var characterModList in _characterModLists)
+        foreach (var characterModList in CharacterModLists)
         {
             ct.ThrowIfCancellationRequested();
             if (refreshForCharacter is not null &&
@@ -717,9 +717,15 @@ public sealed class SkinManagerService : ISkinManagerService
     /// <summary>按角色内部名获取模组列表，不存在时抛出异常。</summary>
     public ICharacterModList GetCharacterModList(string internalName)
     {
-        var characterModList = _characterModLists.First(x => x.Character.InternalNameEquals(internalName));
+        ICharacterModList? characterModList;
 
-        return characterModList;
+        lock (_modListLock)
+        {
+            characterModList = _characterModLists.FirstOrDefault(x => x.Character.InternalNameEquals(internalName));
+        }
+
+        return characterModList ??
+               throw new InvalidOperationException($"Mod list for character '{internalName}' was not found");
     }
 
     /// <summary>按可修改对象获取模组列表，不存在时抛出异常。</summary>
@@ -727,8 +733,13 @@ public sealed class SkinManagerService : ISkinManagerService
 
 
     /// <summary>按角色内部名获取模组列表，不存在时返回 <c>null</c>。</summary>
-    public ICharacterModList? GetCharacterModListOrDefault(string internalName) =>
-        _characterModLists.FirstOrDefault(x => x.Character.InternalNameEquals(internalName));
+    public ICharacterModList? GetCharacterModListOrDefault(string internalName)
+    {
+        lock (_modListLock)
+        {
+            return _characterModLists.FirstOrDefault(x => x.Character.InternalNameEquals(internalName));
+        }
+    }
 
     /// <summary>
     /// 初始化服务：创建模组目录结构、配置 3DMigoto 根目录，并扫描现有模组。
@@ -737,8 +748,9 @@ public sealed class SkinManagerService : ISkinManagerService
     /// <param name="activeModsFolderPath">生效模组目录。</param>
     /// <param name="unloadedModsFolderPath">已卸载模组目录，提供时启用卸载功能。</param>
     /// <param name="threeMigotoRootfolder">3DMigoto 根目录，必须已存在。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public async Task InitializeAsync(string activeModsFolderPath, string? unloadedModsFolderPath = null,
-        string? threeMigotoRootfolder = null)
+        string? threeMigotoRootfolder = null, CancellationToken cancellationToken = default)
     {
         if (IsInitialized)
         {
@@ -774,14 +786,12 @@ public sealed class SkinManagerService : ISkinManagerService
         _activeModsFolder = new DirectoryInfo(activeModsFolderPath);
         _activeModsFolder.Create();
         InitializeFolderStructure();
-        await ScanForModsAsync().ConfigureAwait(false);
+        await ScanForModsAsync(cancellationToken).ConfigureAwait(false);
         IsInitialized = true;
 
 #if DEBUG
-        // Debug 下启动后台重复 ID 检查器，故意不等待其完成
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-        Task.Run(DebugDuplicateIdChecker).ConfigureAwait(false);
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        // Debug 下启动后台重复 ID 检查器，故意不等待其完成（原代码对一个未 await 的 Task 调用 ConfigureAwait，毫无作用）。
+        _ = Task.Run(DebugDuplicateIdChecker);
 #endif
     }
 
@@ -899,7 +909,8 @@ public sealed class SkinManagerService : ISkinManagerService
 
                     try
                     {
-                        AddMod(await SkinMod.CreateModAsync(modFolder, false, _loggerFactory), existingModList, true);
+                        AddMod(await SkinMod.CreateModAsync(modFolder, false, _loggerFactory).ConfigureAwait(false),
+                            existingModList, true);
                         _logger.LogInformation("Moved mod '{ModName}' to '{CharacterFolder}' mod folder",
                             modFolder.Name, existingModList.Character.InternalName);
                         movedMods++;
@@ -960,12 +971,12 @@ public sealed class SkinManagerService : ISkinManagerService
             ISkinMod? mod = null;
             try
             {
-                mod = await SkinMod.CreateModAsync(folder, false, _loggerFactory);
+                mod = await SkinMod.CreateModAsync(folder, false, _loggerFactory).ConfigureAwait(false);
                 if (GetModById(mod.Id) is not null)
                 {
                     _logger.LogDebug("Mod '{ModName}' has ID that already exists in mod list, generating new ID",
                         mod.Name);
-                    mod = await SkinMod.CreateModAsync(folder, true, _loggerFactory);
+                    mod = await SkinMod.CreateModAsync(folder, true, _loggerFactory).ConfigureAwait(false);
                 }
             }
             catch (Exception e)
@@ -1080,7 +1091,7 @@ public sealed class SkinManagerService : ISkinManagerService
     public ICollection<DirectoryInfo> CleanCharacterFolders()
     {
         var deletedFolders = new List<DirectoryInfo>();
-        foreach (var characterModList in _characterModLists)
+        foreach (var characterModList in CharacterModLists)
         {
             var characterFolder = new DirectoryInfo(characterModList.AbsModsFolderPath);
             if (!characterFolder.Exists)
@@ -1167,12 +1178,11 @@ public sealed class SkinManagerService : ISkinManagerService
         if (_threeMigotoFolder is null || !_threeMigotoFolder.Exists)
             return "3DMigoto folder not set";
 
-        var characterSkinEntry = _characterModLists.SelectMany(x => x.Mods)
+        var characterSkinEntry = CharacterModLists.SelectMany(x => x.Mods)
             .FirstOrDefault(x => x.Id == characterSkinEntryId);
         if (characterSkinEntry is null)
             throw new InvalidOperationException(
                 $"CharacterSkinEntry with id {characterSkinEntryId} was not found in any character mod list");
-
         var mod = characterSkinEntry.Mod;
 
 
@@ -1183,7 +1193,7 @@ public sealed class SkinManagerService : ISkinManagerService
             return "Unknown";
         }
 
-        var lines = await File.ReadAllLinesAsync(d3dxUserIni.FullName);
+        var lines = await File.ReadAllLinesAsync(d3dxUserIni.FullName).ConfigureAwait(false);
 
         // 只在 [Constants] 节内查找，遇到下一个节即停止
         var sectionStarted = false;
@@ -1222,13 +1232,18 @@ public sealed class SkinManagerService : ISkinManagerService
     public void Dispose()
     {
         _userIniWatcher?.Dispose();
+
+        ICharacterModList[] allModLists;
+
         // 先复制一份再遍历，避免在枚举过程中修改集合
-        var allModLists = _characterModLists.ToArray();
-        foreach (var modList in allModLists)
+        lock (_modListLock)
         {
-            _characterModLists.Remove(modList);
-            modList.Dispose();
+            allModLists = _characterModLists.ToArray();
+            _characterModLists.Clear();
         }
+
+        foreach (var modList in allModLists)
+            modList.Dispose();
     }
 
 
@@ -1240,7 +1255,7 @@ public sealed class SkinManagerService : ISkinManagerService
         while (true)
         {
             await Task.Delay(TimeSpan.FromSeconds(1), _timeProvider).ConfigureAwait(false);
-            var mods = _characterModLists.SelectMany(x => x.Mods).Select(x => x.Mod);
+            var mods = CharacterModLists.SelectMany(x => x.Mods).Select(x => x.Mod);
             var duplicateIds = mods.GroupBy(x => x.Id).Where(x => x.Count() > 1).ToArray();
 
             if (duplicateIds.Length != 0)

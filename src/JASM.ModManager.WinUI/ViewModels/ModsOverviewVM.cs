@@ -76,10 +76,10 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
     /// 导航到本页面时加载数据与命令，并根据传入的内部名称展开并定位到对应节点。
     /// </summary>
     /// <param name="parameter">可选的 <see cref="InternalName"/>，用于定位到特定分类/对象/Mod。</param>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         await Refresh();
-        await LoadCommands().ConfigureAwait(false);
+        await LoadCommands();
 
         var goToId = default(InternalName);
 

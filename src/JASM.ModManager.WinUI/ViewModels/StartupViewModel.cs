@@ -232,7 +232,7 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     /// 页面导航到此视图时加载已保存的设置与游戏列表。
     /// </summary>
     /// <param name="parameter">导航参数，此处未使用。</param>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         WindowManagerService.ResizeWindowPercent(WindowManagerService.MainWindow, 50, 60);
         WindowManagerService.MainWindow.CenterOnScreen();

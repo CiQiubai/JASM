@@ -451,7 +451,7 @@ public partial class PresetViewModel
     }
 
     /// <summary>进入页面时加载预设、订阅 Elevator 状态变化并初始化自动同步开关。</summary>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         ReloadPresets();
         ElevatorService.PropertyChanged += ElevatorStatusChangedHandler;

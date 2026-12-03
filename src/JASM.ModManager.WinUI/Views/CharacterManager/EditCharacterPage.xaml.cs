@@ -57,6 +57,6 @@ public sealed partial class EditCharacterPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        ViewModel.OnNavigatedTo(e.Parameter);
+        _ = ViewModel.OnNavigatedToAsync(e.Parameter);
     }
 }

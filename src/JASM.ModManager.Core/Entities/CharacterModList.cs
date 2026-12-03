@@ -214,18 +214,23 @@ public sealed class CharacterModList : ICharacterModList
         // 文件监听回调不应长时间阻塞，将处理放到线程池执行。
         Task.Run(() =>
         {
-            if (_mods.Any(mod => mod.Mod.FullPath == e.FullPath))
+            try
             {
-                var mod = _mods.First(mod => mod.Mod.FullPath == e.FullPath);
+                // Mods 返回加锁后的快照，避免与公开 API 并发修改 _mods 时抛异常。
+                var deletedMod = Mods.FirstOrDefault(mod => mod.Mod.FullPath == e.FullPath)?.Mod;
 
-                UnTrackMod(mod.Mod);
+                if (deletedMod is null)
+                    _logger.LogWarning("Deleted folder {Folder} was not tracked in mod list", e.FullPath);
+                else
+                    UnTrackMod(deletedMod);
+
+                ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Deleted));
             }
-            else
+            catch (Exception exception)
             {
-                _logger.LogWarning("Deleted folder {Folder} was not tracked in mod list", e.FullPath);
+                // 火忘任务中的异常若不在本地捕获，会被线程池静默丢弃，问题将无从排查。
+                _logger.LogError(exception, "Failed to handle deleted mod folder {Folder}", e.FullPath);
             }
-
-            ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Deleted));
         });
     }
 
@@ -236,25 +241,32 @@ public sealed class CharacterModList : ICharacterModList
 
         Task.Run(async () =>
         {
-            ISkinMod newSkinMod = null!;
             try
             {
-                newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), true, _loggerFactory)
-                    .ConfigureAwait(false);
+                ISkinMod newSkinMod;
+                try
+                {
+                    newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), true, _loggerFactory)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogError(exception, "Error initializing mod");
+                    return;
+                }
+
+
+                if (ModAlreadyAdded(newSkinMod))
+                    _logger.LogWarning("Created folder {Folder} was already tracked in {characterFolder} mod list", e.Name,
+                        Character.InternalName);
+                else
+                    TrackMod(newSkinMod);
+                ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Created));
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Error initializing mod");
-                return;
+                _logger.LogError(exception, "Failed to handle created mod folder {Folder}", e.FullPath);
             }
-
-
-            if (ModAlreadyAdded(newSkinMod))
-                _logger.LogWarning("Created folder {Folder} was already tracked in {characterFolder} mod list", e.Name,
-                    Character.InternalName);
-            else
-                TrackMod(newSkinMod);
-            ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Created));
         });
     }
 
@@ -265,31 +277,40 @@ public sealed class CharacterModList : ICharacterModList
 
         Task.Run(async () =>
         {
-            if (_mods.FirstOrDefault(mod => mod.Mod.FullPath == e.OldFullPath) is { } oldModEntry)
+            try
             {
-                ISkinMod newSkinMod = null!;
-                try
+                var oldMod = Mods.FirstOrDefault(mod => mod.Mod.FullPath == e.OldFullPath)?.Mod;
+
+                if (oldMod is null)
                 {
-                    newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), false, _loggerFactory)
-                        .ConfigureAwait(false);
-                    await newSkinMod.Settings.ReadSettingsAsync().ConfigureAwait(false);
+                    _logger.LogWarning("Renamed folder {Folder} was not tracked in mod list", e.OldFullPath);
                 }
-                catch (Exception exception)
+                else
                 {
-                    _logger.LogError(exception, "Error initializing mod");
-                    return;
+                    ISkinMod newSkinMod;
+                    try
+                    {
+                        newSkinMod = await SkinMod.CreateModAsync(new DirectoryInfo(e.FullPath), false, _loggerFactory)
+                            .ConfigureAwait(false);
+                        await newSkinMod.Settings.ReadSettingsAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger.LogError(exception, "Error initializing mod");
+                        return;
+                    }
+
+                    UnTrackMod(oldMod);
+                    TrackMod(newSkinMod);
                 }
 
-                var modEntry = new CharacterSkinEntry(newSkinMod, this, IsModFolderEnabled(newSkinMod.Name));
-                UnTrackMod(oldModEntry.Mod);
-                TrackMod(modEntry.Mod);
+                ModsChanged?.Invoke(this,
+                    new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Renamed, e.OldFullPath));
             }
-            else
+            catch (Exception exception)
             {
-                _logger.LogWarning("Renamed folder {Folder} was not tracked in mod list", e.OldFullPath);
+                _logger.LogError(exception, "Failed to handle renamed mod folder {Folder}", e.FullPath);
             }
-
-            ModsChanged?.Invoke(this, new ModFolderChangedArgs(e.FullPath, ModFolderChangeType.Renamed, e.OldFullPath));
         });
     }
 
@@ -343,32 +364,34 @@ public sealed class CharacterModList : ICharacterModList
     /// </summary>
     public void EnableMod(Guid modId)
     {
-        try
+        // 重命名磁盘文件夹与更新条目状态必须在同一把锁内完成，
+        // 否则并发的 Toggle/Disable 可能看到一半新一半旧的状态。
+        lock (_modsLock)
         {
-            // 重命名期间暂停监听，避免将自己触发的重命名事件当作外部变化处理。
-            _watcher?.EnableRaisingEvents = false;
+            try
+            {
+                // 重命名期间暂停监听，避免将自己触发的重命名事件当作外部变化处理。
+                _watcher?.EnableRaisingEvents = false;
 
-            var mod = _mods.First(m => m.Id == modId).Mod;
+                var mod = _mods.First(m => m.Id == modId).Mod;
 
-            if (!ModAlreadyAdded(mod))
-                throw new InvalidOperationException("Mod not added");
+                if (!ModFolderHelpers.FolderHasDisabledPrefix(mod.Name))
+                    throw new InvalidOperationException("Cannot enable a enabled mod");
 
-            if (!ModFolderHelpers.FolderHasDisabledPrefix(mod.Name))
-                throw new InvalidOperationException("Cannot enable a enabled mod");
+                var newName = ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(mod.Name);
 
-            var newName = ModFolderHelpers.GetFolderNameWithoutDisabledPrefix(mod.Name);
+                if (Directory.Exists(Path.Combine(AbsModsFolderPath, newName)))
+                    throw new InvalidOperationException("Cannot disable a mod with the same name as a disabled mod");
 
-            if (Directory.Exists(Path.Combine(AbsModsFolderPath, newName)))
-                throw new InvalidOperationException("Cannot disable a mod with the same name as a disabled mod");
-
-            mod.Rename(newName);
+                mod.Rename(newName);
 
 
-            _mods.First(m => m.Mod.Equals(mod)).IsEnabled = true;
-        }
-        finally
-        {
-            _watcher?.EnableRaisingEvents = true;
+                _mods.First(m => m.Mod.Equals(mod)).IsEnabled = true;
+            }
+            finally
+            {
+                _watcher?.EnableRaisingEvents = true;
+            }
         }
     }
 
@@ -377,29 +400,29 @@ public sealed class CharacterModList : ICharacterModList
     /// </summary>
     public void DisableMod(Guid modId)
     {
-        try
+        lock (_modsLock)
         {
-            // 重命名期间暂停监听，避免将自己触发的重命名事件当作外部变化处理。
-            _watcher?.EnableRaisingEvents = false;
-            var mod = _mods.First(m => m.Id == modId).Mod;
+            try
+            {
+                // 重命名期间暂停监听，避免将自己触发的重命名事件当作外部变化处理。
+                _watcher?.EnableRaisingEvents = false;
+                var mod = _mods.First(m => m.Id == modId).Mod;
 
-            if (!ModAlreadyAdded(mod))
-                throw new InvalidOperationException("Mod not added");
+                if (ModFolderHelpers.FolderHasDisabledPrefix(mod.Name))
+                    throw new InvalidOperationException("Cannot disable a disabled mod");
 
-            if (ModFolderHelpers.FolderHasDisabledPrefix(mod.Name))
-                throw new InvalidOperationException("Cannot disable a disabled mod");
+                var newName = ModFolderHelpers.GetFolderNameWithDisabledPrefix(mod.Name);
 
-            var newName = ModFolderHelpers.GetFolderNameWithDisabledPrefix(mod.Name);
+                if (Directory.Exists(Path.Combine(AbsModsFolderPath, newName)))
+                    throw new InvalidOperationException("Cannot disable a mod with the same name as a disabled mod");
 
-            if (Directory.Exists(Path.Combine(AbsModsFolderPath, newName)))
-                throw new InvalidOperationException("Cannot disable a mod with the same name as a disabled mod");
-
-            mod.Rename(newName);
-            _mods.First(m => m.Mod.Equals(mod)).IsEnabled = false;
-        }
-        finally
-        {
-            _watcher?.EnableRaisingEvents = true;
+                mod.Rename(newName);
+                _mods.First(m => m.Mod.Equals(mod)).IsEnabled = false;
+            }
+            finally
+            {
+                _watcher?.EnableRaisingEvents = true;
+            }
         }
     }
 
@@ -409,10 +432,20 @@ public sealed class CharacterModList : ICharacterModList
     /// <returns>切换后为启用状态时返回 <c>true</c>，否则返回 <c>false</c>。</returns>
     public bool ToggleMod(Guid modId)
     {
-        var mod = _mods.FirstOrDefault(m => m.Id == modId)?.Mod;
-        if (mod is null)
-            throw new InvalidOperationException("Mod not found");
-        if (IsModEnabled(mod))
+        ISkinMod? mod;
+        bool isEnabled;
+
+        lock (_modsLock)
+        {
+            mod = _mods.FirstOrDefault(m => m.Id == modId)?.Mod;
+
+            if (mod is null)
+                throw new InvalidOperationException("Mod not found");
+
+            isEnabled = _mods.First(m => m.Mod.Equals(mod)).IsEnabled;
+        }
+
+        if (isEnabled)
         {
             DisableMod(modId);
             return false;
@@ -427,10 +460,13 @@ public sealed class CharacterModList : ICharacterModList
     /// </summary>
     public bool IsModEnabled(ISkinMod mod)
     {
-        if (!ModAlreadyAdded(mod))
-            throw new InvalidOperationException("Mod not added");
+        lock (_modsLock)
+        {
+            if (!ModAlreadyAdded(mod))
+                throw new InvalidOperationException("Mod not added");
 
-        return _mods.First(m => m.Mod.Equals(mod)).IsEnabled;
+            return _mods.First(m => m.Mod.Equals(mod)).IsEnabled;
+        }
     }
 
     /// <summary>
@@ -463,7 +499,8 @@ public sealed class CharacterModList : ICharacterModList
 
     private bool ModAlreadyAdded(ISkinMod mod)
     {
-        return _mods.Any(m => m.Mod.Equals(mod));
+        lock (_modsLock)
+            return _mods.Any(m => m.Mod.Equals(mod));
     }
 
     /// <summary>
@@ -537,19 +574,8 @@ public sealed class CharacterModList : ICharacterModList
     /// <param name="perSkin">保留参数，当前实现未使用。</param>
     public bool IsMultipleModsActive(bool perSkin = false)
     {
-        return _mods.Count(mod => mod.IsEnabled) > 1;
-    }
-
-    // 文件夹名不带任一禁用前缀时，视为启用状态。
-    private static bool IsModFolderEnabled(string folderName)
-    {
-        return !IsModFolderDisabled(folderName);
-    }
-
-    private static bool IsModFolderDisabled(string folderName)
-    {
-        return folderName.StartsWith(DISABLED_PREFIX, StringComparison.CurrentCultureIgnoreCase) ||
-               folderName.StartsWith(ALT_DISABLED_PREFIX, StringComparison.CurrentCultureIgnoreCase);
+        lock (_modsLock)
+            return _mods.Count(mod => mod.IsEnabled) > 1;
     }
 }
 

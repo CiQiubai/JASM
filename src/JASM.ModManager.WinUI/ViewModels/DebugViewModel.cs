@@ -17,8 +17,9 @@ public partial class DebugViewModel() : ObservableRecipient, INavigationAware
     /// 导航到本页面时调用。当前无额外处理。
     /// </summary>
     /// <param name="parameter">导航参数。</param>
-    public void OnNavigatedTo(object parameter)
+    public Task OnNavigatedToAsync(object parameter)
     {
+        return Task.CompletedTask;
     }
 
     /// <summary>

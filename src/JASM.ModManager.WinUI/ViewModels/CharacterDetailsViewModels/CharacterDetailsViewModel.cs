@@ -152,11 +152,12 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
     /// 页面导航到此视图时执行异步初始化；出错时提示并返回上一页。
     /// </summary>
     /// <param name="parameter">导航参数，用于解析要展示的角色/对象。</param>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         try
         {
-            await InitAsync(parameter, _busySetter.StartHardBusy()).ConfigureAwait(false);
+            // 不能加 ConfigureAwait(false)：catch 分支会调用 ErrorNavigateBack 等 UI 操作
+            await InitAsync(parameter, _busySetter.StartHardBusy());
         }
         catch (TaskCanceledException)
         {

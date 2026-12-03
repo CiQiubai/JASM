@@ -175,21 +175,44 @@ public partial class ModGridVM
 
     private async Task ModRefreshLoopAsync()
     {
-        // 在 UI 线程上运行
-        await foreach (var loadModMessage in _modRefreshChannel.Reader.ReadAllAsync(CancellationToken.None))
+        // 在 UI 线程上运行；同样不能加 ConfigureAwait(false)，否则 ReloadAllModsAsync 之后的 UI 写入会跨线程
+        try
         {
-            if (_navigationCt.IsCancellationRequested)
-                break;
+            await foreach (var loadModMessage in _modRefreshChannel.Reader.ReadAllAsync(CancellationToken.None))
+            {
+                if (_navigationCt.IsCancellationRequested)
+                    break;
+                try
+                {
+                    await ReloadAllModsAsync(loadModMessage.MinWaitTime);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception e)
+                {
+                    NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRefreshingMods", "Error refreshing mods"), e.Message, null);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        // 循环由 fire-and-forget 方式启动，异常不能就此丢失
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Mod refresh loop terminated unexpectedly");
+        }
+        finally
+        {
+            // 锁必须在循环退出后才释放，否则正在执行的刷新在 Release() 时会撞上已释放的信号量
             try
             {
-                await ReloadAllModsAsync(loadModMessage.MinWaitTime);
-            }
-            catch (OperationCanceledException)
-            {
+                _modRefreshLock.Dispose();
             }
             catch (Exception e)
             {
-                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorRefreshingMods", "Error refreshing mods"), e.Message, null);
+                Logger.LogWarning(e, "Failed to dispose mod refresh lock");
             }
         }
     }
@@ -221,22 +244,15 @@ public partial class ModGridVM
     private void _modNotificationManager_OnModNotification(object? sender, ModNotificationManager.ModNotificationEvent e) => QueueModRefresh();
 
     /// <summary>
-    /// 页面离开时停止刷新循环、取消事件订阅并释放刷新锁。
+    /// 页面离开时停止刷新循环、取消事件订阅；刷新锁由循环自行释放。
     /// </summary>
     public void OnNavigateFrom()
     {
+        // 只负责通知循环退出；锁的释放在 ModRefreshLoopAsync 的 finally 中完成
         _modRefreshChannel.Writer.TryComplete();
         Messenger.UnregisterAll(this);
         _modList.ModsChanged -= ModListOnModsChanged;
         ModNotificationManager.OnModNotification -= _modNotificationManager_OnModNotification;
-        try
-        {
-            _modRefreshLock.Dispose();
-        }
-        catch (Exception e)
-        {
-            Logger.LogWarning(e, "Failed to dispose mod refresh lock");
-        }
     }
 
     private async Task InitModsAsync()

@@ -226,13 +226,14 @@ public class UserPreferencesService(
     /// 清空模组设置文件中的偏好设置（不改动 <c>d3dx_user.ini</c>）。
     /// </summary>
     /// <param name="resetOnlyEnabledMods">为 <c>true</c> 时只重置已启用模组，否则重置全部模组。</param>
-    public async Task ResetPreferencesAsync(bool resetOnlyEnabledMods)
+    /// <param name="cancellationToken">取消令牌。</param>
+    public async Task ResetPreferencesAsync(bool resetOnlyEnabledMods, CancellationToken cancellationToken = default)
     {
         var getOption = resetOnlyEnabledMods ? GetOptions.Enabled : GetOptions.All;
         var activeMods = _skinManagerService.GetAllMods(getOption);
 
 
-        await Parallel.ForEachAsync(activeMods, async (characterSkinEntry, ct) =>
+        await Parallel.ForEachAsync(activeMods, cancellationToken, async (characterSkinEntry, ct) =>
         {
             var modSettings =
                 await characterSkinEntry.Mod.Settings.TryReadSettingsAsync(false, ct).ConfigureAwait(false);
@@ -240,7 +241,8 @@ public class UserPreferencesService(
                 return;
 
             modSettings.SetPreferences(null);
-            await characterSkinEntry.Mod.Settings.SaveSettingsAsync(modSettings).ConfigureAwait(false);
+            await characterSkinEntry.Mod.Settings.SaveSettingsAsync(modSettings, cancellationToken: ct)
+                .ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 

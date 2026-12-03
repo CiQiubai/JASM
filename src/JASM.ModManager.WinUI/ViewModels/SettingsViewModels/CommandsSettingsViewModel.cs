@@ -227,11 +227,11 @@ public sealed partial class CommandsSettingsViewModel
     }
 
     /// <summary>导航进入本页：加载运行中的命令与命令列表，并订阅运行状态变化事件。</summary>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         await RefreshRunningCommandsAsync();
         CommandService.RunningCommandsChanged += RunningCommandsChangedHandler;
-        await RefreshCommandDefinitionsAsync().ConfigureAwait(false);
+        await RefreshCommandDefinitionsAsync();
     }
 
     /// <summary>导航离开本页：取消订阅，避免事件泄漏。</summary>

@@ -371,7 +371,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     private ICategory _category = null!;
 
     /// <summary>导航到本页时调用：加载分类下全部可 Mod 对象、恢复筛选/排序设置并初始化各子模块。</summary>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         if (parameter is not ICategory category)
         {

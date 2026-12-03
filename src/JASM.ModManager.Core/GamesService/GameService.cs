@@ -158,11 +158,13 @@ public class GameService : IGameService
 
         await InitializeGameInfoAsync().ConfigureAwait(false);
 
-        await InitializeRegionsAsync().ConfigureAwait(false);
-
-        await InitializeElementsAsync().ConfigureAwait(false);
-
-        await InitializeClassesAsync().ConfigureAwait(false);
+        // 地区、元素、职业三者互不依赖：各自只写自己的属性，并且只读资源目录，
+        // 串行执行时总耗时约为三次文件读取之和，并行后可显著缩短启动时间。
+        // 注意：角色初始化依赖这三者，NPC / 物件 / 武器会写共享的 _categories，因此必须串行跟在后面。
+        await Task.WhenAll(
+            InitializeRegionsAsync(),
+            InitializeElementsAsync(),
+            InitializeClassesAsync()).ConfigureAwait(false);
 
         await InitializeCharactersAsync().ConfigureAwait(false);
 
@@ -1558,23 +1560,33 @@ public class GameService : IGameService
         if (!_initialized)
             return;
 
-        _logger.LogDebug("Language changed to {Language}", _localizer.CurrentLanguage.LanguageCode);
-
-        _languageOverrideDirectory =
-            new DirectoryInfo(Path.Combine(_assetsDirectory.FullName, "Languages",
-                _localizer.CurrentLanguage.LanguageCode));
-
-        if (_localizer.CurrentLanguage.LanguageCode == "en-us")
+        // async void 事件处理器的异常会直接抛到同步上下文（WinUI 下等于未处理异常，可能导致进程退出），
+        // 因此必须在此处全量捕获。
+        try
         {
-            _languageOverrideDirectory = new DirectoryInfo(Path.Combine(_assetsDirectory.FullName));
+            _logger.LogDebug("Language changed to {Language}", _localizer.CurrentLanguage.LanguageCode);
+
+            _languageOverrideDirectory =
+                new DirectoryInfo(Path.Combine(_assetsDirectory.FullName, "Languages",
+                    _localizer.CurrentLanguage.LanguageCode));
+
+            if (_localizer.CurrentLanguage.LanguageCode == "en-us")
+            {
+                _languageOverrideDirectory = new DirectoryInfo(Path.Combine(_assetsDirectory.FullName));
+            }
+
+            // 五个文件各自对应不同的对象集合，互不干扰，可并行应用显示名覆盖。
+            await Task.WhenAll(
+                MapDisplayNames("characters.json", _characters.ToEnumerable()),
+                MapDisplayNames("npcs.json", _npcs.ToEnumerable()),
+                MapDisplayNames("elements.json", Elements.AllElements),
+                MapDisplayNames("weaponClasses.json", Classes.AllClasses),
+                MapDisplayNames("regions.json", Regions.AllRegions)).ConfigureAwait(false);
         }
-
-
-        await MapDisplayNames("characters.json", _characters.ToEnumerable()).ConfigureAwait(false);
-        await MapDisplayNames("npcs.json", _npcs.ToEnumerable()).ConfigureAwait(false);
-        await MapDisplayNames("elements.json", Elements.AllElements).ConfigureAwait(false);
-        await MapDisplayNames("weaponClasses.json", Classes.AllClasses).ConfigureAwait(false);
-        await MapDisplayNames("regions.json", Regions.AllRegions).ConfigureAwait(false);
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to re-apply display name overrides after language change");
+        }
     }
 
     /// <summary>

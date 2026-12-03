@@ -9,6 +9,7 @@ using JASM.ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics.CodeAnalysis;
 
 namespace JASM.ModManager.WinUI.Services;
@@ -23,6 +24,7 @@ public class NavigationService : INavigationService
     private readonly ILocalSettingsService _localSettingsService;
     private readonly IPageService _pageService;
     private readonly IWindowManagerService _windowManagerService;
+    private readonly ILogger<NavigationService> _logger;
     private object? _lastParameterUsed;
     private Frame? _frame;
     private readonly List<NavigationHistoryItem> _navigationHistory = new();
@@ -65,11 +67,32 @@ public class NavigationService : INavigationService
     /// <param name="localSettingsService">本地设置服务，用于读取导航相关配置。</param>
     /// <param name="windowManagerService">窗口管理服务，首次访问时从中获取主窗口内容里的 <see cref="Frame"/>。</param>
     public NavigationService(IPageService pageService, ILocalSettingsService localSettingsService,
-        IWindowManagerService windowManagerService)
+        IWindowManagerService windowManagerService, ILogger<NavigationService> logger)
     {
         _pageService = pageService;
         _localSettingsService = localSettingsService;
         _windowManagerService = windowManagerService;
+        _logger = logger;
+    }
+
+    // 以 fire-and-forget 方式启动 ViewModel 的异步导航初始化，并保证异常不会丢失。
+    private void StartNavigatedTo(INavigationAware navigationAware, object? parameter) =>
+        _ = AwaitNavigatedToAsync(navigationAware, parameter);
+
+    private async Task AwaitNavigatedToAsync(INavigationAware navigationAware, object? parameter)
+    {
+        try
+        {
+            await navigationAware.OnNavigatedToAsync(parameter!).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to initialize view model {ViewModel} on navigation",
+                navigationAware.GetType().Name);
+        }
     }
 
     private void RegisterFrameEvents()
@@ -217,7 +240,9 @@ public class NavigationService : INavigationService
 
             if (frame.GetPageViewModel() is INavigationAware navigationAware)
             {
-                navigationAware.OnNavigatedTo(e.Parameter);
+                // Frame.Navigated 是同步事件，无法等待异步初始化；
+                // 这里显式丢弃 Task 但把异常收敛到日志，避免 async void 把异常抛到 UI 线程导致进程退出。
+                StartNavigatedTo(navigationAware, e.Parameter);
             }
 
             Navigated?.Invoke(sender, e);

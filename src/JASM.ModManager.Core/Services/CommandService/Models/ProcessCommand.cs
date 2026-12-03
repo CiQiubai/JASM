@@ -142,13 +142,22 @@ public sealed class ProcessCommand
     /// <summary>
     /// 异步等待进程退出；若已退出则立即返回。
     /// </summary>
-    public async Task WaitForExitAsync()
+    /// <param name="cancellationToken">取消令牌；取消时不再等待（不会终止进程）。</param>
+    public async Task WaitForExitAsync(CancellationToken cancellationToken = default)
     {
         if (HasExited)
             return;
 
-        // TODO: Use task completion source to wait for the process to exit
-        await Task.Run(() => _process.WaitForExit()).ConfigureAwait(false);
+        // Process.WaitForExitAsync 基于 Exited 事件注册回调，不会占用线程池线程；
+        // 旧实现用 Task.Run 包装同步 WaitForExit，属于 sync-over-async。
+        try
+        {
+            await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            // 进程已在等待开始前退出（ExitHandler 已释放 Process），视为完成。
+        }
     }
 
 

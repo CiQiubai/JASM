@@ -116,7 +116,7 @@ public sealed partial class PresetDetailsViewModel
     /// 导航到本页面时重新加载预设，并构建条目列表（丢失的 Mod 使用占位图）。
     /// </summary>
     /// <param name="parameter">必须是 <see cref="PresetDetailsNavigationParameter"/>。</param>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         IsBusy = true;
         if (parameter is not PresetDetailsNavigationParameter navigationParameter)

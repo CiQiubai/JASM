@@ -45,7 +45,8 @@ public interface ISkinMod : IMod, IEqualityComparer<ISkinMod>, IEquatable<ISkinM
     /// <summary>
     /// 获取模组使用的合并 ini 文件路径；不存在时返回 <c>null</c>。
     /// </summary>
-    public Task<string?> GetModIniPathAsync();
+    /// <param name="cancellationToken">取消令牌。</param>
+    public Task<string?> GetModIniPathAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 获取去掉禁用前缀后的文件夹名。

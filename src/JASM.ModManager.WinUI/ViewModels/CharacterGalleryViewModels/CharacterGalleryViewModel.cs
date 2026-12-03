@@ -188,7 +188,7 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
     /// 页面导航到此视图时解析目标对象、加载皮肤与模组并初始化侧边导航。
     /// </summary>
     /// <param name="parameter">导航参数，用于确定要展示的角色/对象。</param>
-    public async void OnNavigatedTo(object parameter)
+    public async Task OnNavigatedToAsync(object parameter)
     {
         var internalName = new InternalName("_");
 
@@ -314,28 +314,28 @@ public partial class CharacterGalleryViewModel : ObservableRecipient, INavigatio
         ResetContent();
     }
 
-    public async void OnSortComboBoxSelectionChanged(string sortingMethod)
+    public async Task OnSortComboBoxSelectionChangedAsync(string sortingMethod)
     {
         SelectedSortingMethod = sortingMethod;
         ResetContent();
 
         var settings = await ReadCharacterGallerySettings();
         settings.SortingMethod = sortingMethod;
-        await SaveCharacterGallerySettings(settings).ConfigureAwait(false);
+        await SaveCharacterGallerySettings(settings);
     }
 
     /// <summary>
     /// 处理排序方向切换按钮的变化，刷新内容并持久化设置。
     /// </summary>
     /// <param name="sortByDescending">是否降序。</param>
-    public async void OnSortToggleButtonChanged(bool sortByDescending)
+    public async Task OnSortToggleButtonChangedAsync(bool sortByDescending)
     {
         SortByDescending = sortByDescending;
         ResetContent();
 
         var settings = await ReadCharacterGallerySettings();
         settings.SortByDescending = sortByDescending;
-        await SaveCharacterGallerySettings(settings).ConfigureAwait(false);
+        await SaveCharacterGallerySettings(settings);
     }
 
     /// <summary>

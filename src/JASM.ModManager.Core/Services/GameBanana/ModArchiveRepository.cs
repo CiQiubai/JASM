@@ -55,7 +55,7 @@ public sealed class ModArchiveRepository
         _modArchiveDirectory = new DirectoryInfo(Path.Combine(appDataFolder, ModArchiveDirectoryName));
         _modArchiveDirectory.Create();
 
-        var deleteTasks = new List<Task>();
+        var archivesToDelete = new List<FileInfo>();
 
         foreach (var archive in _modArchiveDirectory.EnumerateFiles().ToArray())
         {
@@ -66,9 +66,7 @@ public sealed class ModArchiveRepository
                 if (_modArchives.ContainsKey(archiveHandle.FullName))
                 {
                     _logger.LogDebug("Duplicate archive found, deleting: {ArchiveName}", archiveHandle.FullName);
-
-
-                    deleteTasks.Add(Task.Run(archive.Delete));
+                    archivesToDelete.Add(archive);
                     continue;
                 }
 
@@ -78,14 +76,43 @@ public sealed class ModArchiveRepository
             {
                 // 无法解析为受管归档（命名非法或文件损坏），直接删除。
                 _logger.LogInformation("Invalid archive, deleting: {ArchiveName}", archive.FullName);
-                deleteTasks.Add(Task.Run(archive.Delete));
+                archivesToDelete.Add(archive);
             }
         }
 
-        await Task.WhenAll(deleteTasks).ConfigureAwait(false);
+        // 删除是同步 IO，且待删文件通常极少：交给线程池一次即可，
+        // 不必为每个文件单独 Task.Run 排队（原实现为每个文件创建一个任务）。
+        if (archivesToDelete.Count != 0)
+        {
+            await Task.Run(() =>
+            {
+                foreach (var archive in archivesToDelete)
+                {
+                    try
+                    {
+                        archive.Delete();
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogWarning(e, "Failed to delete archive: {ArchiveName}", archive.FullName);
+                    }
+                }
+            }).ConfigureAwait(false);
+        }
 
-        // 启动后后台按容量上限清理，避免阻塞初始化。
-        var _ = Task.Run(RemoveUntilUnderMaxSize);
+        // 启动后后台按容量上限清理，避免阻塞初始化；异常必须在此捕获，
+        // 否则火忘任务中的异常会被静默丢弃。
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                RemoveUntilUnderMaxSize();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to trim the mod archive directory");
+            }
+        });
     }
 
     // 读取初始化选项，目前仅支持最大目录容量。
@@ -282,26 +309,34 @@ public sealed class ModArchiveRepository
     // 按最后写入时间从旧到新删除归档，直到总容量低于上限。
     private void RemoveUntilUnderMaxSize()
     {
-        // 删除归档直到目录大小低于上限
         var currentSize = GetTotalCacheSizeInGB();
 
-        if (currentSize > _maxDirectorySizeGb)
+        if (currentSize <= _maxDirectorySizeGb)
+            return;
+
+        _logger.LogInformation(
+            "Mod archive directory is over the size limit, removing archives. Limit {MaxLimit} | CurrentSize: {CurrentSize}",
+            _maxDirectorySizeGb, currentSize);
+
+        // 一次排序后顺序删除，避免原实现每轮都用 MinBy + Sum 重新扫描字典（O(n²)）；
+        // 同时字典为空时 MinBy 返回 default(KeyValuePair)，原实现会抛 NullReferenceException。
+        foreach (var archive in _modArchives.OrderBy(x => x.Value.LastWriteTime))
         {
-            _logger.LogInformation(
-                "Mod archive directory is over the size limit, removing archives. Limit {MaxLimit} | CurrentSize: {CurrentSize}",
-                _maxDirectorySizeGb, currentSize);
-        }
+            if (currentSize <= _maxDirectorySizeGb)
+                break;
 
+            if (_modArchives.TryRemove(archive.Key, out _))
+                currentSize -= archive.Value.SizeInGb;
 
-        while (_modArchives.Sum(x => x.Value.SizeInGb) > _maxDirectorySizeGb)
-        {
-            // 每次取出最后写入时间最早的归档删除。
-            var oldest = _modArchives.MinBy(x => x.Value.LastWriteTime);
-            _modArchives.TryRemove(oldest.Key, out _);
-
-            if (oldest.Value.Exists)
-                File.Delete(oldest.Value.FullName);
-            oldest.Value.Refresh();
+            try
+            {
+                if (archive.Value.Exists)
+                    File.Delete(archive.Value.FullName);
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning(e, "Failed to delete archive: {ArchiveName}", archive.Value.FullName);
+            }
         }
     }
 }
@@ -412,13 +447,7 @@ public class SetupOptions
     public int MaxDirectorySizeGb
     {
         get => _maxDirectorySizeGb;
-        set
-        {
-            // 非正值一律按 0 处理，表示不保留任何归档。
-            if (value <= 0)
-                _maxDirectorySizeGb = 0;
-
-            _maxDirectorySizeGb = value;
-        }
+        // 非正值一律按 0 处理，表示不保留任何归档。
+        set => _maxDirectorySizeGb = value <= 0 ? 0 : value;
     }
 }

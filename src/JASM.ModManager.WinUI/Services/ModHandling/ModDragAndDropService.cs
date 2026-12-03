@@ -137,26 +137,16 @@ public class ModDragAndDropService
 
         var tmpFolder = _pathProvider.SystemTempDirectory;
 
-        Action<StorageFolder, StorageFolder> recursiveCopy = null!;
-
         // 源路径位于系统临时目录说明是 7zip 解压出来的，需要使用特殊的复制逻辑
-        if (sourceFolderPath.StartsWith(tmpFolder, StringComparison.OrdinalIgnoreCase)) // Is 7zip
-        {
-            destDirectoryInfo = new DirectoryInfo(Path.Combine(scratchDirectory.FullName, sourceFolder.Name));
-            recursiveCopy = RecursiveCopy7z;
-        }
-        else
-        {
-            destDirectoryInfo = new DirectoryInfo(Path.Combine(scratchDirectory.FullName, sourceFolder.Name));
-            recursiveCopy = RecursiveCopy;
-        }
+        var is7zSource = sourceFolderPath.StartsWith(tmpFolder, StringComparison.OrdinalIgnoreCase);
+        Action<string, string> recursiveCopy = is7zSource ? RecursiveCopy7z : RecursiveCopy;
 
         destDirectoryInfo.Create();
 
         try
         {
-            recursiveCopy.Invoke(sourceFolder,
-                await StorageFolder.GetFolderFromPathAsync(destDirectoryInfo.FullName));
+            // 纯文件系统复制：使用路径而非 StorageFolder，避免 GetFolderFromPathAsync().GetAwaiter().GetResult() 阻塞
+            recursiveCopy.Invoke(sourceFolderPath, destDirectoryInfo.FullName);
         }
         catch (Exception)
         {
@@ -175,13 +165,13 @@ public class ModDragAndDropService
     /// <summary>
     /// 7zip 专用复制：把源目录的父目录整体移动到临时目录（避免 7zip 删除源文件），再复制其中的模组文件夹。
     /// </summary>
-    /// <param name="sourceFolder">7zip 解压出的源文件夹。</param>
-    /// <param name="destinationFolder">目标文件夹。</param>
-    private void RecursiveCopy7z(StorageFolder sourceFolder, StorageFolder destinationFolder)
+    /// <param name="sourceFolderPath">7zip 解压出的源文件夹路径。</param>
+    /// <param name="destinationFolderPath">目标文件夹路径。</param>
+    private void RecursiveCopy7z(string sourceFolderPath, string destinationFolderPath)
     {
         var tmpFolder = _pathProvider.TempDirectory;
         Directory.CreateDirectory(tmpFolder);
-        var parentDir = new DirectoryInfo(Path.GetDirectoryName(sourceFolder.Path)!);
+        var parentDir = new DirectoryInfo(Path.GetDirectoryName(sourceFolderPath)!);
         // 先整体移动父目录，防止 7zip 在我们复制期间删除文件
         parentDir.MoveTo(Path.Combine(tmpFolder, Guid.NewGuid().ToString("N")));
 
@@ -193,48 +183,46 @@ public class ModDragAndDropService
             throw new DirectoryNotFoundException("No valid mod folder found in archive. Loose files are ignored");
         }
 
-        RecursiveCopy(StorageFolder.GetFolderFromPathAsync(modDir.FullName).GetAwaiter().GetResult(),
-            destinationFolder);
+        RecursiveCopy(modDir.FullName, destinationFolderPath);
     }
 
     /// <summary>递归复制文件夹及其所有子文件夹与文件。</summary>
-    /// <param name="sourceFolder">源文件夹。</param>
-    /// <param name="destinationFolder">目标文件夹。</param>
-    private void RecursiveCopy(StorageFolder sourceFolder, StorageFolder destinationFolder)
+    /// <param name="sourceFolderPath">源文件夹路径。</param>
+    /// <param name="destinationFolderPath">目标文件夹路径。</param>
+    private void RecursiveCopy(string sourceFolderPath, string destinationFolderPath)
     {
-        if (sourceFolder == null || destinationFolder == null)
-            throw new ArgumentNullException("Source and destination folders cannot be null.");
+        ArgumentNullException.ThrowIfNull(sourceFolderPath);
+        ArgumentNullException.ThrowIfNull(destinationFolderPath);
 
-        var sourceDir = new DirectoryInfo(sourceFolder.Path);
+        var sourceDir = new DirectoryInfo(sourceFolderPath);
 
         // 复制文件
         foreach (var file in sourceDir.GetFiles())
         {
-            _logger.LogDebug("Copying file {FileName} to {DestinationFolder}", file.FullName, destinationFolder.Path);
+            _logger.LogDebug("Copying file {FileName} to {DestinationFolder}", file.FullName, destinationFolderPath);
             if (!File.Exists(file.FullName))
             {
                 _logger.LogWarning("File {FileName} does not exist.", file.FullName);
                 continue;
             }
 
-            file.CopyTo(Path.Combine(destinationFolder.Path, file.Name), true);
+            file.CopyTo(Path.Combine(destinationFolderPath, file.Name), true);
         }
         // 递归复制子文件夹
 
         foreach (var subFolder in sourceDir.GetDirectories())
         {
             _logger.LogDebug("Copying subfolder {SubFolderName} to {DestinationFolder}", subFolder.FullName,
-                destinationFolder.Path);
+                destinationFolderPath);
             if (!Directory.Exists(subFolder.FullName))
             {
                 _logger.LogWarning("Subfolder {SubFolderName} does not exist.", subFolder.FullName);
                 continue;
             }
 
-            var newSubFolder = new DirectoryInfo(Path.Combine(destinationFolder.Path, subFolder.Name));
+            var newSubFolder = new DirectoryInfo(Path.Combine(destinationFolderPath, subFolder.Name));
             newSubFolder.Create();
-            RecursiveCopy(StorageFolder.GetFolderFromPathAsync(subFolder.FullName).GetAwaiter().GetResult(),
-                StorageFolder.GetFolderFromPathAsync(newSubFolder.FullName).GetAwaiter().GetResult());
+            RecursiveCopy(subFolder.FullName, newSubFolder.FullName);
         }
     }
 

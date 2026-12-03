@@ -152,7 +152,7 @@ public sealed class ModPresetService(
             preset.RemoveMods([modEntry]);
         }
 
-        await WritePresetsAsync().ConfigureAwait(false);
+        await WritePresetsAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -179,7 +179,7 @@ public sealed class ModPresetService(
 
         preset.AddMods([modEntry]);
 
-        await WritePresetsAsync().ConfigureAwait(false);
+        await WritePresetsAsync(cancellationToken).ConfigureAwait(false);
 
         return modEntry;
     }
@@ -400,7 +400,7 @@ public sealed class ModPresetService(
             }
         }
 
-        await WritePresetsAsync().ConfigureAwait(false);
+        await WritePresetsAsync(cancellationToken).ConfigureAwait(false);
     }
 
 
@@ -476,13 +476,15 @@ public sealed class ModPresetService(
 
 
     // 全量写回所有预设，并删除已不存在于内存列表中的残留 JSON 文件（如重命名后的旧文件）。
-    private async Task WritePresetsAsync()
+    private async Task WritePresetsAsync(CancellationToken cancellationToken = default)
     {
         foreach (var preset in _presets)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             var presetPath = GetPresetPath(preset.Name);
             var json = JsonSerializer.Serialize(preset.ToJson(), _jsonSerializerOptions);
-            await File.WriteAllTextAsync(presetPath, json).ConfigureAwait(false);
+            await File.WriteAllTextAsync(presetPath, json, cancellationToken).ConfigureAwait(false);
         }
 
 
@@ -554,10 +556,11 @@ public sealed class ModPresetService(
             throw new InvalidOperationException($"Preset '{presetName}' is set to read-only");
     }
 
-    // 为避免竞态条件，所有预设相关操作统一加锁；
-    // 此处对并行度要求不高，因此直接锁住整个服务（等待上限 2 秒）。
+    // 为避免竞态条件，所有预设相关操作统一加锁。
+    // 注意：多个操作（如 CreatePresetAsync / ApplyPresetAsync）在持锁期间会并行读取全部模组设置并写盘，
+    // 耗时容易超过 2 秒；原先的 2 秒上限会让第二个调用方超时后“无锁继续”，从而破坏互斥，因此放宽到 30 秒。
     private Task<LockReleaser> LockAsync(CancellationToken cancellationToken = default) =>
-        _asyncLock.LockAsync(TimeSpan.FromSeconds(2), cancellationToken);
+        _asyncLock.LockAsync(TimeSpan.FromSeconds(30), cancellationToken);
 
     /// <summary>释放内部异步锁。</summary>
     public void Dispose() => _asyncLock.Dispose();
@@ -610,7 +613,7 @@ public sealed class ModPresetService(
         if (anyChanges)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await WritePresetsAsync().ConfigureAwait(false);
+            await WritePresetsAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

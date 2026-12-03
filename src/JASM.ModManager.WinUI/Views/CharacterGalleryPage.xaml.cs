@@ -195,27 +195,27 @@ public sealed partial class CharacterGalleryPage : Page
     /// <summary>
     /// 排序下拉框选中项变化时，以选中项的 Tag 作为排序方式通知视图模型。
     /// </summary>
-    private void SortingComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void SortingComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (SortingComboBox.SelectedItem is ComboBoxItem { Tag: string sortBy })
         {
-            ViewModel.OnSortComboBoxSelectionChanged(sortBy);
+            await ViewModel.OnSortComboBoxSelectionChangedAsync(sortBy);
         }
     }
 
     /// <summary>
     /// 启用降序排序。
     /// </summary>
-    private void SortByDescendingToggleButton_OnChecked(object sender, RoutedEventArgs e)
+    private async void SortByDescendingToggleButton_OnChecked(object sender, RoutedEventArgs e)
     {
-        ViewModel.OnSortToggleButtonChanged(true);
+        await ViewModel.OnSortToggleButtonChangedAsync(true);
     }
 
     /// <summary>
     /// 取消降序排序，恢复升序。
     /// </summary>
-    private void SortByDescendingToggleButton_OnUnchecked(object sender, RoutedEventArgs e)
+    private async void SortByDescendingToggleButton_OnUnchecked(object sender, RoutedEventArgs e)
     {
-        ViewModel.OnSortToggleButtonChanged(false);
+        await ViewModel.OnSortToggleButtonChangedAsync(false);
     }
 }

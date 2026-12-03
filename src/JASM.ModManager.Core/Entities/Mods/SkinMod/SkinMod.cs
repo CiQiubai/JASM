@@ -63,15 +63,16 @@ public class SkinMod : Mod, ISkinMod
     /// <param name="fullPath">模组文件夹的绝对路径。</param>
     /// <param name="forceGenerateNewId">为 <c>true</c> 时生成新的模组 ID 并写回设置文件。</param>
     /// <param name="loggerFactory">日志工厂，可选。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public static Task<ISkinMod> CreateModAsync(string fullPath, bool forceGenerateNewId = false,
-        ILoggerFactory? loggerFactory = null)
+        ILoggerFactory? loggerFactory = null, CancellationToken cancellationToken = default)
     {
         if (!Path.IsPathFullyQualified(fullPath))
             throw new ArgumentException("Path must be absolute.", nameof(fullPath));
 
         var modDirectory = new DirectoryInfo(fullPath);
 
-        return CreateModAsync(modDirectory, forceGenerateNewId, loggerFactory);
+        return CreateModAsync(modDirectory, forceGenerateNewId, loggerFactory, cancellationToken);
     }
 
     /// <summary>
@@ -80,8 +81,9 @@ public class SkinMod : Mod, ISkinMod
     /// <param name="modFolder">模组文件夹，必须已存在。</param>
     /// <param name="forceGenerateNewId">为 <c>true</c> 时生成新的模组 ID 并写回设置文件。</param>
     /// <param name="loggerFactory">日志工厂，可选。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public static async Task<ISkinMod> CreateModAsync(DirectoryInfo modFolder, bool forceGenerateNewId = false,
-        ILoggerFactory? loggerFactory = null)
+        ILoggerFactory? loggerFactory = null, CancellationToken cancellationToken = default)
     {
         if (!modFolder.Exists)
             throw new DirectoryNotFoundException($"Directory not found at path: {modFolder.FullName}");
@@ -91,19 +93,19 @@ public class SkinMod : Mod, ISkinMod
         skinMod.Settings = new SkinModSettingsManager(skinMod,
             loggerFactory?.CreateLogger<SkinModSettingsManager>());
 
-        skinMod.Id = await skinMod.Settings.InitializeAsync().ConfigureAwait(false);
+        skinMod.Id = await skinMod.Settings.InitializeAsync(cancellationToken).ConfigureAwait(false);
 
-        await skinMod.GetModIniPathAsync().ConfigureAwait(false);
+        await skinMod.GetModIniPathAsync(cancellationToken).ConfigureAwait(false);
 
         if (!forceGenerateNewId)
             return skinMod;
 
         // TODO: 重做缓存的设置，目前的做法有些混乱。
         // 以前 settings 是延迟加载的，现在不是了。这带来了不必要的复杂度和额外的代码检查。
-        var settings = await skinMod.Settings.ReadSettingsAsync().ConfigureAwait(false);
+        var settings = await skinMod.Settings.ReadSettingsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         settings.Id = Guid.NewGuid();
         skinMod.Id = settings.Id;
-        await skinMod.Settings.SaveSettingsAsync(settings).ConfigureAwait(false);
+        await skinMod.Settings.SaveSettingsAsync(settings, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
         return skinMod;
@@ -160,9 +162,10 @@ public class SkinMod : Mod, ISkinMod
     /// 获取模组合并 ini 的路径，必要时自动检测并保存到设置中。
     /// 返回 <c>null</c> 表示模组没有可用的 ini，或用户已关闭按键切换。
     /// </summary>
-    public async Task<string?> GetModIniPathAsync()
+    /// <param name="cancellationToken">取消令牌。</param>
+    public async Task<string?> GetModIniPathAsync(CancellationToken cancellationToken = default)
     {
-        var settings = await Settings.ReadSettingsAsync(useCache: true).ConfigureAwait(false);
+        var settings = await Settings.ReadSettingsAsync(useCache: true, cancellationToken).ConfigureAwait(false);
 
         var modIniPath = settings.MergedIniPath?.LocalPath;
 
@@ -187,7 +190,7 @@ public class SkinMod : Mod, ISkinMod
 
 
             settings.MergedIniPath = new Uri(iniPath);
-            await Settings.SaveSettingsAsync(settings).ConfigureAwait(false);
+            await Settings.SaveSettingsAsync(settings, cancellationToken: cancellationToken).ConfigureAwait(false);
             modIniPath = iniPath;
         }
 
@@ -195,7 +198,7 @@ public class SkinMod : Mod, ISkinMod
         if (!File.Exists(modIniPath))
         {
             settings.MergedIniPath = null;
-            await Settings.SaveSettingsAsync(settings).ConfigureAwait(false);
+            await Settings.SaveSettingsAsync(settings, cancellationToken: cancellationToken).ConfigureAwait(false);
             KeySwaps = null;
             return null;
         }

@@ -154,7 +154,7 @@ public sealed partial class ModGrid : UserControl
     /// <summary>
     /// 将按键交给视图模型处理。
     /// </summary>
-    private async void ModListGrid_OnKeyDown(object sender, KeyRoutedEventArgs e) => await ViewModel.OnKeyDown_EventHandlerAsync(e.Key).ConfigureAwait(false);
+    private async void ModListGrid_OnKeyDown(object sender, KeyRoutedEventArgs e) => await ViewModel.OnKeyDown_EventHandlerAsync(e.Key);
 
     /// <summary>
     /// 指针进入“有更新”通知按钮时显示手形光标。

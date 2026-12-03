@@ -386,8 +386,9 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
     }
 
     /// <summary>导航到安装窗口（无额外处理）。</summary>
-    public void OnNavigatedTo(object parameter)
+    public Task OnNavigatedToAsync(object parameter)
     {
+        return Task.CompletedTask;
     }
 
     /// <summary>离开窗口时释放安装会话。</summary>

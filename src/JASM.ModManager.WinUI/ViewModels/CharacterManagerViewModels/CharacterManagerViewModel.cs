@@ -111,7 +111,7 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
     /// 导航到本页面时加载角色列表，并按导航参数或上次选择恢复选中角色。
     /// </summary>
     /// <param name="parameter">导航参数，可为内部名称、字符串或角色对象。</param>
-    public void OnNavigatedTo(object parameter)
+    public Task OnNavigatedToAsync(object parameter)
     {
         _characters = GameService.GetCharacters().Concat(GameService.GetDisabledCharacters()).ToList();
 
@@ -123,17 +123,18 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
             if (character is not null)
             {
                 SetCharacter(character);
-                return;
+                return Task.CompletedTask;
             }
         }
 
 
         if (_lastSelectedCharacter is null)
-            return;
+            return Task.CompletedTask;
         character = _characters.FirstOrDefault(c => c.InternalNameEquals(_lastSelectedCharacter));
         if (character is null)
-            return;
+            return Task.CompletedTask;
         SetCharacter(character);
+        return Task.CompletedTask;
     }
 
     /// <summary>

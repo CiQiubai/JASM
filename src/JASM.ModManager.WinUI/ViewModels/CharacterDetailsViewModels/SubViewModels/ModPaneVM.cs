@@ -120,35 +120,66 @@ public sealed partial class ModPaneVM
 
     private async Task ModLoaderLoopAsync()
     {
-        // 在 UI 线程上运行
-        await foreach (var loadModMessage in _channel.Reader.ReadAllAsync(CancellationToken.None))
+        // 在 UI 线程上运行。
+        // 注意：本方法中任何 await 都不能使用 ConfigureAwait(false)——一旦锁被争用或加载耗时较长，
+        // 续体就会跑到线程池上，随后的 IsReadOnly / ModModel 等绑定属性写入会跨线程，
+        // 轻则绑定不刷新，重则抛 COMException/RPC_E_WRONG_THREAD。
+        try
         {
-            if (_cancellationToken.IsCancellationRequested)
-                break;
-            using var _ = await LockAsync().ConfigureAwait(false);
-            // 加载期间先切回只读，避免用户在数据未就绪时编辑
-            IsReadOnly = true;
-            IsEditingModName = false;
-            try
+            // 循环退出依靠 OnNavigatedFrom 中的 Writer.TryComplete()；
+            // 不使用 ReadAllAsync(_cancellationToken) 是为了避免取消时把 OperationCanceledException
+            // 抛进 EnqueueAsync 这个 fire-and-forget 任务里。
+            await foreach (var loadModMessage in _channel.Reader.ReadAllAsync(CancellationToken.None))
             {
-                if (loadModMessage.ModId is null)
+                if (_cancellationToken.IsCancellationRequested)
+                    break;
+
+                using var _ = await LockAsync();
+                // 加载期间先切回只读，避免用户在数据未就绪时编辑
+                IsReadOnly = true;
+                IsEditingModName = false;
+                try
                 {
-                    await UnloadModAsync();
+                    if (loadModMessage.ModId is null)
+                    {
+                        await UnloadModAsync();
+                        NotifyAllCommands();
+                        OnPropertyChanged(nameof(IsModLoaded));
+                        continue;
+                    }
+
+                    await LoadModAsync(loadModMessage.ModId.Value, loadModMessage.Force);
                     NotifyAllCommands();
                     OnPropertyChanged(nameof(IsModLoaded));
-                    continue;
                 }
-
-                await LoadModAsync(loadModMessage.ModId.Value, loadModMessage.Force);
-                NotifyAllCommands();
-                OnPropertyChanged(nameof(IsModLoaded));
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception e)
+                {
+                    NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorLoadingMod", "Error loading mod"), e.Message, null);
+                }
             }
-            catch (OperationCanceledException)
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        // 循环由 fire-and-forget 方式启动，异常不能就此丢失
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Mod loader loop terminated unexpectedly");
+        }
+        finally
+        {
+            // 锁必须在循环退出后才释放：若在 OnNavigatedFrom 中直接 Dispose，
+            // 正在执行的加载请求在 Release() 时会撞上已释放的信号量（ObjectDisposedException）。
+            try
             {
+                _loadModLock.Dispose();
             }
             catch (Exception e)
             {
-                NotificationManager.ShowNotification(Localizer.GetLocalizedStringOrDefault("/Notifications/ErrorLoadingMod", "Error loading mod"), e.Message, null);
+                Logger.LogWarning(e, "Failed to dispose of load mod lock");
             }
         }
     }
@@ -265,16 +296,9 @@ public sealed partial class ModPaneVM
     /// </summary>
     public void OnNavigatedFrom()
     {
+        // 只负责通知循环退出；锁的释放在 ModLoaderLoopAsync 的 finally 中完成
         _channel.Writer.TryComplete();
         Messenger.UnregisterAll(this);
-        try
-        {
-            _loadModLock.Dispose();
-        }
-        catch (Exception e)
-        {
-            Logger.LogWarning(e, "Failed to dispose of load mod lock");
-        }
     }
 
     private bool DefaultCanExecute => IsModLoaded && IsNotReadOnly && BusySetter.IsNotHardBusy;
@@ -662,7 +686,8 @@ public sealed partial class ModPaneVM
     {
         try
         {
-            using var _ = await LockAsync().ConfigureAwait(false);
+            // 不能加 ConfigureAwait(false)：之后会写 BusySetter / 绑定属性，必须在 UI 线程上
+            using var _ = await LockAsync();
             using var busy = hardBusy ? BusySetter.StartHardBusy() : BusySetter.StartSoftBusy();
 
             await command();
@@ -694,7 +719,8 @@ public sealed partial class ModPaneVM
     {
         try
         {
-            using var _ = await LockAsync().ConfigureAwait(false);
+            // 不能加 ConfigureAwait(false)：之后会写 BusySetter / 绑定属性，必须在 UI 线程上
+            using var _ = await LockAsync();
             using var busy = hardBusy ? BusySetter.StartHardBusy() : BusySetter.StartSoftBusy();
             command();
         }
@@ -706,8 +732,9 @@ public sealed partial class ModPaneVM
         }
     }
 
+    // 本 ViewModel 的所有调用方都在 UI 线程上，因此这里保持同步上下文，不使 ConfigureAwait(false)
     private async Task<IDisposable> LockAsync() =>
-        await _loadModLock.LockAsync(cancellationToken: _cancellationToken).ConfigureAwait(false);
+        await _loadModLock.LockAsync(cancellationToken: _cancellationToken);
 
     private IRelayCommand[]? _viewModelCommands;
 

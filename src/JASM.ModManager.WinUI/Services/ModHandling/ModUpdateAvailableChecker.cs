@@ -34,6 +34,9 @@ public sealed class ModUpdateAvailableChecker
     private readonly TimeSpan _waitTime = TimeSpan.FromHours(2);
     private readonly TimeSpan _minWaitTimePerMod = TimeSpan.FromMinutes(60);
 
+    // 检查更新时允许同时在途的 GameBanana API 请求数上限
+    private const int MaxConcurrentApiRequests = 20;
+
     // 待处理检查请求队列，生产者（定时/手动）与消费者（后台检查线程）之间的缓冲
     private readonly BlockingCollection<ModCheckRequest>
         _modCheckRequests = new(new ConcurrentQueue<ModCheckRequest>());
@@ -313,96 +316,75 @@ public sealed class ModUpdateAvailableChecker
     }
 
     /// <summary>
-    /// 并发检查模组更新：始终保持固定数量的 API 请求在途，完成一个就补一个。
+    /// 并发检查模组更新：最多同时保持固定数量的 API 请求在途。
     /// </summary>
     /// <returns>是否真的检查了至少一个模组。</returns>
     private async Task<bool> CheckForUpdates(ModCheckOperation modCheckOperation,
         CancellationToken cancellationToken = default)
     {
-        var modEntries = modCheckOperation.ModsToCheck;
+        // 同时最多 20 个请求，避免对 GameBanana 造成过大压力。
+        // 原实现手写了一个“完成一个补一个”的 Task.WhenAny 循环，并用 Dictionary<Task, CharacterSkinEntry>
+        // 记录对应关系：
+        //   1) 该字典的条目从不移除，一次全量检查就会永久泄漏 N 条记录；
+        //   2) Task.WhenAny(runningTasks) 每次都要扫描全部在途任务（O(n)）；
+        //   3) 入队逻辑还会在锁外 await 读设置，使并发上限形同虚设。
+        // Parallel.ForEachAsync 直接表达了“固定并行度 + 取消令牌”的意图。
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = MaxConcurrentApiRequests,
+            CancellationToken = cancellationToken
+        };
 
+        var attempted = 0;
 
-        var runningTasks = new List<Task<ModsRetrievedResult>>();
-        var queuedMods = new Queue<CharacterSkinEntry>(modEntries);
-        var taskToMod = new Dictionary<Task<ModsRetrievedResult>, CharacterSkinEntry>();
+        await Parallel.ForEachAsync(modCheckOperation.ModsToCheck, parallelOptions,
+            async (characterSkinEntry, ct) =>
+            {
+                try
+                {
+                    var modSettings = await characterSkinEntry.Mod.Settings
+                        .ReadSettingsAsync(useCache: true, cancellationToken: ct).ConfigureAwait(false);
 
+                    if (modSettings.ModUrl is null)
+                        return;
 
-        await DeQueueApiTasksAsync(modCheckOperation, queuedMods, runningTasks, taskToMod, cancellationToken)
-            .ConfigureAwait(false);
+                    Interlocked.Increment(ref attempted);
 
-        if (runningTasks.Count == 0)
+                    var ignoreCache = modCheckOperation.ModCheckRequest.IgnoreLastCheckedTime;
+
+                    var result = await _gameBananaService
+                        .GetAvailableModFiles(characterSkinEntry.Id, ignoreCache: ignoreCache, ct)
+                        .ConfigureAwait(false);
+
+                    await characterSkinEntry.Mod.Settings.SetLastCheckedTimeAsync(DateTime.Now).ConfigureAwait(false);
+
+                    if (result.AnyNewMods)
+                    {
+                        await AddModNotifications(characterSkinEntry, result).ConfigureAwait(false);
+                        _logger.LogInformation("New or updated mods are available for {ModName}",
+                            characterSkinEntry.Mod.Name);
+                    }
+                }
+                // 单个模组失败不影响其他模组的检查
+                catch (InvalidGameBananaUrlException e)
+                {
+                    _logger.LogDebug(e, "Invalid GameBanana url for {ModName}", characterSkinEntry.Mod.FullPath);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    _logger.LogError(e, "An error occurred while checking for mod update for {ModName}",
+                        characterSkinEntry.Mod.FullPath);
+                }
+            }).ConfigureAwait(false);
+
+        if (attempted == 0)
         {
             _logger.LogDebug("No mods to check for updates");
             return false;
         }
 
-
-        while (runningTasks.Count != 0)
-        {
-            var finishedTask = await Task.WhenAny(runningTasks).ConfigureAwait(false);
-            runningTasks.Remove(finishedTask);
-            var characterSkinEntry = taskToMod[finishedTask];
-            try
-            {
-                var result = await finishedTask.ConfigureAwait(false);
-                await characterSkinEntry.Mod.Settings.SetLastCheckedTimeAsync(DateTime.Now).ConfigureAwait(false);
-                if (result.AnyNewMods)
-                {
-                    await AddModNotifications(characterSkinEntry, result).ConfigureAwait(false);
-                    _logger.LogInformation("New or updated mods are available for {ModName}", characterSkinEntry.Mod.Name);
-                }
-            }
-            // 单个模组失败不影响其他模组的检查
-            catch (InvalidGameBananaUrlException e)
-            {
-                _logger.LogDebug(e, "Invalid GameBanana url for {ModName}", characterSkinEntry.Mod.FullPath);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "An error occurred while checking for mod update for {ModName}",
-                    characterSkinEntry.Mod.FullPath);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            await DeQueueApiTasksAsync(modCheckOperation, queuedMods, runningTasks, taskToMod, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
         modCheckOperation.RequestFinished();
         return true;
-    }
-
-    /// <summary>把队列中的模组转为 API 请求，直到在途请求数达到上限。</summary>
-    private async Task DeQueueApiTasksAsync(ModCheckOperation modCheckOperation,
-        Queue<CharacterSkinEntry> queuedMods, List<Task<ModsRetrievedResult>> runningTasks,
-        Dictionary<Task<ModsRetrievedResult>, CharacterSkinEntry> taskToMod, CancellationToken cancellationToken)
-    {
-        // 同时最多 20 个请求，避免对 GameBanana 造成过大压力
-        const int maxQueueSize = 20;
-
-        while (runningTasks.Count < maxQueueSize)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (queuedMods.Count == 0)
-                break;
-
-            var characterSkinEntry = queuedMods.Dequeue();
-
-            var modSettings = await characterSkinEntry.Mod.Settings
-                .ReadSettingsAsync(useCache: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-            if (modSettings.ModUrl is null)
-                continue;
-
-            var ignoreCache = modCheckOperation.ModCheckRequest.IgnoreLastCheckedTime;
-
-            var fetchTask = _gameBananaService.GetAvailableModFiles(characterSkinEntry.Id, ignoreCache: ignoreCache,
-                cancellationToken);
-
-            runningTasks.Add(fetchTask);
-            taskToMod.Add(fetchTask, characterSkinEntry);
-        }
     }
 
     /// <summary>为检测到更新的模组添加一条常驻模组通知。</summary>

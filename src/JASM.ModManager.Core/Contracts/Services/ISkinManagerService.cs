@@ -60,8 +60,9 @@ public interface ISkinManagerService : IDisposable
     /// <param name="activeModsFolderPath">已启用模组文件夹路径。</param>
     /// <param name="unloadedModsFolderPath">已禁用模组文件夹路径；为 <c>null</c> 时使用默认布局。</param>
     /// <param name="threeMigotoRootfolder">3DMigoto 根目录，可选。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
     public Task InitializeAsync(string activeModsFolderPath, string? unloadedModsFolderPath,
-        string? threeMigotoRootfolder = null);
+        string? threeMigotoRootfolder = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 重新整理模组文件夹：把不在对象模组文件夹内的模组移动到正确位置。

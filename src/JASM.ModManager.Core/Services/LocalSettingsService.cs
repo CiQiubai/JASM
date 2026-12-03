@@ -29,7 +29,16 @@ public class LocalSettingsService : ILocalSettingsService
     private IDictionary<string, string> _appScopedSettings;
     private IDictionary<string, string> _gameScopedSettings;
 
-    private bool _isInitialized;
+    private volatile bool _isInitialized;
+
+    // 串行化初始化，避免并发首次访问时重复读盘并互相覆盖缓存。
+    private readonly SemaphoreSlim _initializeLock = new(1, 1);
+
+    // 串行化“改字典 + 序列化 + 写盘”，避免并发保存时序列化到一半的字典或旧快照覆盖新快照。
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
+
+    // 保护两个内存字典的读写（Dictionary 不是线程安全的）。
+    private readonly Lock _settingsLock = new();
 
     /// <summary>
     /// 创建设置服务实例。
@@ -75,17 +84,40 @@ public class LocalSettingsService : ILocalSettingsService
         if (_isInitialized)
             return;
 
-        // IFileService.Read 对缺失文件返回空实例，IFileService.Save 会自动创建目录，
-        // 因此本类无需直接访问 File/Directory。
-        var readAppSettingsTask = Task.Run(() =>
-            _fileService.Read<Dictionary<string, string>>(_jasmApplicationDataFolder, _appScopedSettingsFile));
+        await _initializeLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            // 双重检查：等待锁期间可能已被其他调用方完成初始化。
+            if (_isInitialized)
+                return;
 
-        _gameScopedSettings = await Task.Run(() =>
-            _fileService.Read<Dictionary<string, string>>(_applicationDataFolder, _localSettingsFile));
+            var appFolder = _jasmApplicationDataFolder;
+            var appFile = _appScopedSettingsFile;
+            var gameFolder = _applicationDataFolder;
+            var gameFile = _localSettingsFile;
 
-        _appScopedSettings = await readAppSettingsTask;
+            // IFileService.Read 对缺失文件返回空实例，IFileService.Save 会自动创建目录，
+            // 因此本类无需直接访问 File/Directory。
+            // 两个设置文件互不依赖，可并行读取（原实现先启动 app 任务、再 await game 任务，
+            // 在 game 读取较慢时白白拖长了总耗时）。
+            var readAppSettingsTask = Task.Run(() =>
+                _fileService.Read<Dictionary<string, string>>(appFolder, appFile));
+            var readGameSettingsTask = Task.Run(() =>
+                _fileService.Read<Dictionary<string, string>>(gameFolder, gameFile));
 
-        _isInitialized = true;
+            await Task.WhenAll(readAppSettingsTask, readGameSettingsTask).ConfigureAwait(false);
+
+            lock (_settingsLock)
+            {
+                _appScopedSettings = readAppSettingsTask.Result;
+                _gameScopedSettings = readGameSettingsTask.Result;
+                _isInitialized = true;
+            }
+        }
+        finally
+        {
+            _initializeLock.Release();
+        }
     }
 
     /// <summary>
@@ -98,11 +130,14 @@ public class LocalSettingsService : ILocalSettingsService
         if (string.IsNullOrEmpty(folderName))
             throw new ArgumentException("Folder name cannot be null or empty", nameof(folderName));
 
-        _applicationDataFolder = GetDataFolderPath(folderName);
+        lock (_settingsLock)
+        {
+            _applicationDataFolder = GetDataFolderPath(folderName);
 
-        // 目录已变化，清空缓存并标记为未初始化，下次读取时重新从磁盘加载。
-        _isInitialized = false;
-        _gameScopedSettings = new Dictionary<string, string>();
+            // 目录已变化，清空缓存并标记为未初始化，下次读取时重新从磁盘加载。
+            _isInitialized = false;
+            _gameScopedSettings = new Dictionary<string, string>();
+        }
     }
 
     /// <summary>
@@ -112,15 +147,18 @@ public class LocalSettingsService : ILocalSettingsService
     /// <param name="settingScope">读取作用域，默认为游戏级。</param>
     public async Task<T?> ReadSettingAsync<T>(string key, SettingScope settingScope = SettingScope.Game)
     {
-        await InitializeAsync();
+        await InitializeAsync().ConfigureAwait(false);
 
-        var settings = GetSettings(settingScope);
+        bool found;
+        string? obj;
 
-        if (settings.TryGetValue(key, out var obj))
-            return Json.ToObject<T>(obj);
+        lock (_settingsLock)
+        {
+            var settings = GetSettings(settingScope);
+            found = settings.TryGetValue(key, out obj);
+        }
 
-
-        return default;
+        return found ? Json.ToObject<T>(obj!) : default;
     }
 
     /// <summary>
@@ -144,19 +182,34 @@ public class LocalSettingsService : ILocalSettingsService
     public async Task SaveSettingAsync<T>(string key, T value, SettingScope settingScope = SettingScope.Game)
         where T : notnull
     {
-        await InitializeAsync();
+        await InitializeAsync().ConfigureAwait(false);
 
-        var settings = GetSettings(settingScope);
+        // 同一文件存在并发写入时，先序列化再各自落盘会出现“旧快照覆盖新快照”，因此整体串行化。
+        await _saveLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            string json;
+            string folderPath;
+            string fileName;
 
-        settings[key] = Json.Stringify(value);
+            // 字典修改与序列化必须在同一把锁内完成，
+            // 否则并发保存可能序列化到一半的字典（抛 InvalidOperationException 或写坏 JSON）。
+            lock (_settingsLock)
+            {
+                var settings = GetSettings(settingScope);
+                settings[key] = Json.Stringify(value);
+                json = Json.Stringify(settings);
 
-        var json = Json.Stringify(settings);
+                folderPath = settingScope == SettingScope.App ? _jasmApplicationDataFolder : _applicationDataFolder;
+                fileName = settingScope == SettingScope.App ? _appScopedSettingsFile : _localSettingsFile;
+            }
 
-        var folderPath = settingScope == SettingScope.App ? _jasmApplicationDataFolder : _applicationDataFolder;
-
-        var fileName = settingScope == SettingScope.App ? _appScopedSettingsFile : _localSettingsFile;
-
-        await Task.Run(() => _fileService.Save(folderPath, fileName, json)).ConfigureAwait(false);
+            await Task.Run(() => _fileService.Save(folderPath, fileName, json)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _saveLock.Release();
+        }
     }
 
     /// <summary>
@@ -166,12 +219,16 @@ public class LocalSettingsService : ILocalSettingsService
     /// <param name="settingScope">读取作用域，默认为游戏级。</param>
     public T? ReadSetting<T>(string key, SettingScope settingScope = SettingScope.Game)
     {
-        var settings = GetSettings(settingScope);
+        string? obj;
 
-        if (settings.TryGetValue(key, out var obj))
-            return JsonSerializer.Deserialize<T>(obj, Json.Options);
+        lock (_settingsLock)
+        {
+            var settings = GetSettings(settingScope);
+            if (!settings.TryGetValue(key, out obj))
+                return default;
+        }
 
-        return default;
+        return JsonSerializer.Deserialize<T>(obj, Json.Options);
     }
 
     /// <summary>

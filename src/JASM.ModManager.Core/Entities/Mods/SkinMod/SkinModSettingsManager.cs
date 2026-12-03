@@ -61,11 +61,11 @@ public class SkinModSettingsManager
 
     // 初始化设置：若文件已存在则补齐缺失字段，否则创建新的设置文件。
     // 返回模组 ID。
-    internal async Task<Guid> InitializeAsync()
+    internal async Task<Guid> InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (File.Exists(SettingsFilePath))
         {
-            var modSettings = await ReadSettingsAsync().ConfigureAwait(false);
+            var modSettings = await ReadSettingsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             var updateSettings = false;
 
             if (modSettings.Id == Guid.Empty)
@@ -99,7 +99,7 @@ public class SkinModSettingsManager
 
 
             if (updateSettings)
-                await SaveSettingsAsync(modSettings).ConfigureAwait(false);
+                await SaveSettingsAsync(modSettings, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             return modSettings.Id;
         }
@@ -116,8 +116,8 @@ public class SkinModSettingsManager
         };
         var json = JsonSerializer.Serialize(settings, _serializerOptions);
 
-        await File.WriteAllTextAsync(SettingsFilePath, json).ConfigureAwait(false);
-        await ReadSettingsAsync().ConfigureAwait(false);
+        await File.WriteAllTextAsync(SettingsFilePath, json, cancellationToken).ConfigureAwait(false);
+        await ReadSettingsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return newId;
     }
@@ -200,10 +200,10 @@ public class SkinModSettingsManager
         return modSettings;
     }
 
-    private Task SaveSettingsAsync(JsonModSettings settings)
+    private Task SaveSettingsAsync(JsonModSettings settings, CancellationToken cancellationToken = default)
     {
         var json = JsonSerializer.Serialize(settings, _serializerOptions);
-        return File.WriteAllTextAsync(SettingsFilePath, json);
+        return File.WriteAllTextAsync(SettingsFilePath, json, cancellationToken);
     }
 
 
@@ -213,11 +213,14 @@ public class SkinModSettingsManager
     /// </summary>
     /// <param name="modSettings">要保存的设置。</param>
     /// <param name="options">保存选项，如是否删除旧预览图。</param>
-    public async Task SaveSettingsAsync(ModSettings modSettings, SaveSettingsOptions? options = null)
+    /// <param name="cancellationToken">取消令牌。</param>
+    public async Task SaveSettingsAsync(ModSettings modSettings, SaveSettingsOptions? options = null,
+        CancellationToken cancellationToken = default)
     {
         if (modSettings.ImagePath is not null && !SkinModHelpers.IsInModFolder(_skinMod, modSettings.ImagePath))
         {
-            await CopyAndSetModImage(modSettings, modSettings.ImagePath, options?.DeleteOldImage ?? true)
+            await CopyAndSetModImage(modSettings, modSettings.ImagePath, options?.DeleteOldImage ?? true,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -231,14 +234,14 @@ public class SkinModSettingsManager
 
         if (modSettings.ImagePath is null)
         {
-            var oldSettings = _settings ?? await ReadSettingsAsync().ConfigureAwait(false);
+            var oldSettings = _settings ?? await ReadSettingsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if ((options?.DeleteOldImage ?? true) && IsJasmImageFile(oldSettings.ImagePath))
                 DeleteOldImage(oldSettings.ImagePath);
         }
 
 
         var jsonSkinSettings = modSettings.ToJsonSkinSettings(_skinMod);
-        await SaveSettingsAsync(jsonSkinSettings).ConfigureAwait(false);
+        await SaveSettingsAsync(jsonSkinSettings, cancellationToken).ConfigureAwait(false);
         _settings = modSettings;
     }
 
@@ -253,10 +256,11 @@ public class SkinModSettingsManager
         return _settings;
     }
 
-    private async Task CopyAndSetModImage(ModSettings modSettings, Uri imagePath, bool deleteOldImage = true)
+    private async Task CopyAndSetModImage(ModSettings modSettings, Uri imagePath, bool deleteOldImage = true,
+        CancellationToken cancellationToken = default)
     {
         // TODO: If you're saving a modified cached modSettings after the mod has been toggled enabled/disabled, imagePath.LocalPath won't exist
-        var oldModSettings = _settings ?? await ReadSettingsAsync().ConfigureAwait(false);
+        var oldModSettings = _settings ?? await ReadSettingsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!File.Exists(imagePath.LocalPath))
             throw new FileNotFoundException("Image file not found.", imagePath.LocalPath);
 
@@ -297,12 +301,14 @@ public class SkinModSettingsManager
     /// <summary>
     /// 更新最后一次检查时间并立即保存。
     /// </summary>
-    public async Task SetLastCheckedTimeAsync(DateTime dateTime)
+    /// <param name="dateTime">检查时间。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    public async Task SetLastCheckedTimeAsync(DateTime dateTime, CancellationToken cancellationToken = default)
     {
-        var settings = _settings ?? await ReadSettingsAsync().ConfigureAwait(false);
+        var settings = _settings ?? await ReadSettingsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         settings.LastChecked = dateTime;
 
-        await SaveSettingsAsync(settings).ConfigureAwait(false);
+        await SaveSettingsAsync(settings, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
