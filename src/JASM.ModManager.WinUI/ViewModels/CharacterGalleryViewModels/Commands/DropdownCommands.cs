@@ -10,7 +10,7 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 public partial class CharacterGalleryViewModel
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 判断是否可以打开模组文件夹：文件夹路径存在且未在导航或忙碌中。

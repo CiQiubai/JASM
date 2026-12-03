@@ -40,53 +40,53 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
 
     /// <summary>注入的游戏服务，用于查询可 Mod 对象、分类与游戏元数据。</summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     /// <summary>注入的日志记录器。</summary>
     [Inject]
-    public partial ILogger<CharactersViewModel> Logger { get; set; }
+    public partial ILogger<CharactersViewModel> Logger { get; }
     /// <summary>注入的页面导航服务。</summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     /// <summary>注入的 Mod 列表管理服务，用于获取各角色的 Mod 列表。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>注入的本地设置服务，用于读写页面的筛选/排序偏好。</summary>
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     /// <summary>注入的本地化器，用于获取界面文本。</summary>
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
     /// <summary>注入的拖放服务，用于处理拖入的角色 Mod 文件夹或链接。</summary>
     [Inject]
-    public partial ModDragAndDropService ModDragAndDropService { get; set; }
+    public partial ModDragAndDropService ModDragAndDropService { get; }
     /// <summary>注入的 Mod 通知管理器，用于读取与清除 Mod 提示。</summary>
     [Inject]
-    public partial ModNotificationManager ModNotificationManager { get; set; }
+    public partial ModNotificationManager ModNotificationManager { get; }
     /// <summary>注入的 Mod 爬虫服务，用于探测 Mod 目录中的子皮肤信息。</summary>
     [Inject]
-    public partial ModCrawlerService ModCrawlerService { get; set; }
+    public partial ModCrawlerService ModCrawlerService { get; }
     /// <summary>注入的 Mod 设置服务，用于读取单个 Mod 的设置。</summary>
     [Inject]
-    public partial ModSettingsService ModSettingsService { get; set; }
+    public partial ModSettingsService ModSettingsService { get; }
     /// <summary>注入的更新检查器，用于触发并监听 Mod 更新检查。</summary>
     [Inject]
-    public partial ModUpdateAvailableChecker ModUpdateAvailableChecker { get; set; }
+    public partial ModUpdateAvailableChecker ModUpdateAvailableChecker { get; }
     /// <summary>注入的预设处理服务，用于获取并应用 Mod 预设。</summary>
     [Inject]
-    public partial ModPresetHandlerService ModPresetHandlerService { get; set; }
+    public partial ModPresetHandlerService ModPresetHandlerService { get; }
     /// <summary>注入的忙碌状态服务，用于在长耗时操作期间锁定页面。</summary>
     [Inject]
-    public partial BusyService BusyService { get; set; }
+    public partial BusyService BusyService { get; }
     /// <summary>注入的随机化服务，用于打开 Mod 随机化对话框。</summary>
     [Inject]
-    public partial ModRandomizationService ModRandomizationService { get; set; }
+    public partial ModRandomizationService ModRandomizationService { get; }
 
     /// <summary>注入的游戏进程管理器，用于启动游戏。</summary>
     [Inject]
-    public partial GenshinProcessManager GenshinProcessManager { get; set; }
+    public partial GenshinProcessManager GenshinProcessManager { get; }
     /// <summary>注入的 3DMigoto 进程管理器，用于启动模型导入器。</summary>
     [Inject]
-    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
+    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; }
 
     /// <summary>启动游戏按钮使用的图标。</summary>
     public string StartGameIcon { get; private set; } = string.Empty;
@@ -94,13 +94,13 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     public string ShortGameName { get; private set; } = string.Empty;
     /// <summary>注入的通用通知管理器。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>注入的 Elevator（3DMigoto 注入器）服务。</summary>
     [Inject]
-    public partial ElevatorService ElevatorService { get; set; }
+    public partial ElevatorService ElevatorService { get; }
     /// <summary>注入的 UI 线程调度接缝。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     /// <summary>页面顶部的停靠面板视图模型（元素筛选等）。</summary>
     public OverviewDockPanelVM DockPanelVM { get; private set; } = null!;

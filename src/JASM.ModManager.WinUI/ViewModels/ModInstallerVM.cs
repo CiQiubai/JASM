@@ -40,53 +40,53 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDisposable
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>注入的日志记录器。</summary>
     [Inject]
-    public partial ILogger<ModInstallerVM> Logger { get; set; }
+    public partial ILogger<ModInstallerVM> Logger { get; }
     /// <summary>注入的图片处理服务，用于下载、复制、选择预览图片。</summary>
     [Inject]
-    public partial ImageHandlerService ImageHandlerService { get; set; }
+    public partial ImageHandlerService ImageHandlerService { get; }
     /// <summary>注入的通用通知管理器。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>注入的 Mod 通知管理器，安装成功后添加 Mod 通知。</summary>
     [Inject]
-    public partial ModNotificationManager ModNotificationManager { get; set; }
+    public partial ModNotificationManager ModNotificationManager { get; }
     /// <summary>注入的窗口管理服务，用于获取安装窗口及设置置顶。</summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     /// <summary>注入的本地设置服务，用于读写安装器偏好。</summary>
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     /// <summary>注入的 Mod 列表管理服务，用于查找重复/待更新的 Mod。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>注入的 Mod 扫描服务，供安装上下文推断模组根目录。</summary>
     [Inject]
-    public partial ModCrawlerService ModCrawlerService { get; set; }
+    public partial ModCrawlerService ModCrawlerService { get; }
     /// <summary>注入的路径提供者，供安装上下文创建临时目录。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
     /// <summary>注入的安装上下文日志记录器。</summary>
     [Inject]
-    public partial ILogger<ModInstallation> ModInstallationLogger { get; set; }
+    public partial ILogger<ModInstallation> ModInstallationLogger { get; }
     /// <summary>注入的 GameBanana 服务，用于根据链接获取 Mod 信息。</summary>
     [Inject]
-    public partial GameBananaService GameBananaService { get; set; }
+    public partial GameBananaService GameBananaService { get; }
     /// <summary>注入的角色皮肤服务，用于推断新 Mod 对应的游戏内皮肤。</summary>
     [Inject]
-    public partial CharacterSkinService CharacterSkinService { get; set; }
+    public partial CharacterSkinService CharacterSkinService { get; }
     /// <summary>注入的 Mod 设置服务，用于写入皮肤覆盖等设置。</summary>
     [Inject]
-    public partial ModSettingsService ModSettingsService { get; set; }
+    public partial ModSettingsService ModSettingsService { get; }
     /// <summary>注入的预设服务，用于在安装后更新预设中的 Mod 条目。</summary>
     [Inject]
-    public partial ModPresetService ModPresetService { get; set; }
+    public partial ModPresetService ModPresetService { get; }
     /// <summary>注入的 UI 线程调度接缝。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     // 未选择预览图片时使用的占位图
     private Uri PlaceholderImageUri => ImageHandlerService.PlaceholderImageUri;

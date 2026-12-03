@@ -22,25 +22,25 @@ public partial class CreateCommandViewModel : ObservableObject
 {
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<CreateCommandViewModel> Logger { get; set; }
+    public partial ILogger<CreateCommandViewModel> Logger { get; }
     /// <summary>命令服务，负责保存或更新命令定义。</summary>
     [Inject]
-    public partial CommandService CommandService { get; set; }
+    public partial CommandService CommandService { get; }
     /// <summary>应用路径提供者，提供默认工作目录（JASM 根目录）。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
     /// <summary>通知管理器，用于向用户展示操作结果或错误提示。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>当前选中的游戏服务，用于生成「启动游戏」命令的默认名称。</summary>
     [Inject]
-    public partial SelectedGameService SelectedGameService { get; set; }
+    public partial SelectedGameService SelectedGameService { get; }
 
     /// <summary>
     /// 窗口管理服务，用于给文件选择器绑定主窗口句柄。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     // 创建选项：为 null 表示新建命令，否则可能处于编辑模式或带有预设用途
     private CreateCommandOptions? _createOptions;

@@ -11,7 +11,7 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 public sealed partial class EditCharacterForm : Form
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 初始化编辑角色表单。

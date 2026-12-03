@@ -29,25 +29,25 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterGalleryViewModels;
 public partial class CharacterGalleryViewModel : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     [Inject]
-    public partial CharacterSkinService CharacterSkinService { get; set; }
+    public partial CharacterSkinService CharacterSkinService { get; }
     [Inject]
-    public partial ElevatorService ElevatorService { get; set; }
+    public partial ElevatorService ElevatorService { get; }
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     [Inject]
-    public partial ILogger<CharacterGalleryViewModel> Logger { get; set; }
+    public partial ILogger<CharacterGalleryViewModel> Logger { get; }
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     private ICategory? _category;
     private IModdableObject? _moddableObject;

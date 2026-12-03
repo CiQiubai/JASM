@@ -28,35 +28,35 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 public partial class CreateCharacterViewModel : ObservableObject
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>皮肤（模组）管理服务，用于为新角色启用模组列表。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>游戏数据服务，提供可修改对象、元素列表以及角色创建能力。</summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     /// <summary>应用路径提供者，用于创建存放导出图片的临时目录。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
     /// <summary>通知管理器，用于向用户展示操作结果或错误提示。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>图片处理服务，负责剪贴板取图、选择图片以及占位图。</summary>
     [Inject]
-    public partial ImageHandlerService ImageHandlerService { get; set; }
+    public partial ImageHandlerService ImageHandlerService { get; }
     /// <summary>导航服务，创建完成后跳转到角色管理页。</summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<CreateCharacterViewModel> Logger { get; set; }
+    public partial ILogger<CreateCharacterViewModel> Logger { get; }
 
     /// <summary>
     /// 窗口管理服务，用于按主窗口尺寸约束对话框并获取 XamlRoot。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     // 缓存全部可修改对象（角色与皮肤），供表单初始化使用
     private List<IModdableObject> _allModObjects = new();

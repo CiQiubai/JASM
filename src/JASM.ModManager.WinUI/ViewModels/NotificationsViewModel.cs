@@ -13,19 +13,19 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class NotificationsViewModel : ObservableRecipient
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 获取或设置通知管理器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
 
     /// <summary>
     /// 获取或设置应用路径提供程序（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
 
     /// <summary>
     /// 获取当前日志文件的完整路径。

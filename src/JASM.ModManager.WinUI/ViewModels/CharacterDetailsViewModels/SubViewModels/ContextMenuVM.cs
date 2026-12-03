@@ -27,18 +27,18 @@ public partial class ContextMenuVM
     : ObservableRecipient
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     [Inject]
-    public partial ILogger<ContextMenuVM> Logger { get; set; }
+    public partial ILogger<ContextMenuVM> Logger { get; }
     [Inject]
-    public partial ModSettingsService ModSettingsService { get; set; }
+    public partial ModSettingsService ModSettingsService { get; }
 
     private DispatcherQueue _dispatcherQueue = null!;
     private CancellationToken _navigationCt = default;

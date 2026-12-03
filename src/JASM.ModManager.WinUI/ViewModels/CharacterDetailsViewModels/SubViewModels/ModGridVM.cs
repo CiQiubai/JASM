@@ -31,26 +31,26 @@ public partial class ModGridVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial CharacterSkinService CharacterSkinService { get; set; }
+    public partial CharacterSkinService CharacterSkinService { get; }
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     [Inject]
-    public partial ModPresetService ModPresetService { get; set; }
+    public partial ModPresetService ModPresetService { get; }
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     [Inject]
-    public partial ModNotificationManager ModNotificationManager { get; set; }
+    public partial ModNotificationManager ModNotificationManager { get; }
     [Inject]
-    public partial ModSettingsService ModSettingsService { get; set; }
+    public partial ModSettingsService ModSettingsService { get; }
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     [Inject]
-    public partial ILogger<ModGridVM> Logger { get; set; }
+    public partial ILogger<ModGridVM> Logger { get; }
 
     private DispatcherQueue _dispatcherQueue = null!;
     private CancellationToken _navigationCt = default;

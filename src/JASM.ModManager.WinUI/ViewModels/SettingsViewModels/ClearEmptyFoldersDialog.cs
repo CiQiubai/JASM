@@ -13,25 +13,25 @@ namespace JASM.ModManager.WinUI.ViewModels.SettingsViewModels;
 internal partial class ClearEmptyFoldersDialog
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 获取或设置皮肤管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
 
     /// <summary>
     /// 获取或设置通知管理器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
 
     /// <summary>
     /// 获取或设置窗口管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     /// <summary>
     /// 显示确认对话框；用户确认后执行空文件夹清理并显示删除结果通知。

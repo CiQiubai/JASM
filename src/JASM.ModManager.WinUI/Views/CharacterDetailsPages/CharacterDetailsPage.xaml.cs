@@ -22,7 +22,7 @@ namespace JASM.ModManager.WinUI.Views.CharacterDetailsPages;
 public sealed partial class CharacterDetailsPage : Page
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 由依赖注入容器提供的日志记录器。

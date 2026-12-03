@@ -15,13 +15,13 @@ public partial class OverviewDockPanelVM : ObservableRecipient
     /// 获取或设置日志记录器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ILogger<OverviewDockPanelVM> Logger { get; set; }
+    public partial ILogger<OverviewDockPanelVM> Logger { get; }
 
     /// <summary>
     /// 获取或设置游戏服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
 
     /// <summary>
     /// 当元素筛选条件发生变化时触发。

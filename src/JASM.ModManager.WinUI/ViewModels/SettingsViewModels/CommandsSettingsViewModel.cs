@@ -23,30 +23,30 @@ public sealed partial class CommandsSettingsViewModel
     : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>命令服务，负责命令定义的增删改查及运行状态查询。</summary>
     [Inject]
-    public partial CommandService CommandService { get; set; }
+    public partial CommandService CommandService { get; }
     /// <summary>应用路径提供者，为命令提供默认工作目录（JASM 根目录）。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
     /// <summary>窗口管理服务，用于弹出警告对话框与全屏命令编辑页。</summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     /// <summary>通知管理器，用于向用户展示操作结果或错误提示。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>本地设置服务，用于记住用户是否已确认过命令安全警告。</summary>
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     /// <summary>命令处理服务，负责实际启动命令。</summary>
     [Inject]
-    public partial CommandHandlerService CommandHandlerService { get; set; }
+    public partial CommandHandlerService CommandHandlerService { get; }
 
     /// <summary>UI 线程调度接缝，用于把后台命令状态变化回到 UI 线程。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     /// <summary>已定义命令的列表（逆序展示，通常最新添加的在前）。</summary>
     public ObservableCollection<CommandDefinitionVM> CommandDefinitions { get; } = new();

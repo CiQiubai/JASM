@@ -15,7 +15,7 @@ public sealed partial class CharacterManagerPage : Page
     /// 由依赖注入容器提供的角色管理视图模型。
     /// </summary>
     [Inject]
-    public partial CharacterManagerViewModel ViewModel { get; set; }
+    public partial CharacterManagerViewModel ViewModel { get; }
 
     /// <summary>
     /// 初始化页面组件，订阅选择事件并在加载后聚焦搜索框。

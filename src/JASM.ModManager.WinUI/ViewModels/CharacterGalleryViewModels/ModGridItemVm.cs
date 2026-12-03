@@ -16,25 +16,25 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterGalleryViewModels
     public partial class ModGridItemVm : ObservableObject
     {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
         /// <summary>
         /// 获取或设置图片处理服务（依赖注入）。
         /// </summary>
         [Inject]
-        public partial ImageHandlerService ImageHandlerService { get; set; }
+        public partial ImageHandlerService ImageHandlerService { get; }
 
         /// <summary>
         /// 获取或设置模组设置服务（依赖注入）。
         /// </summary>
         [Inject]
-        public partial ModSettingsService ModSettingsService { get; set; }
+        public partial ModSettingsService ModSettingsService { get; }
 
         /// <summary>
         /// 获取或设置通知管理器（依赖注入）。
         /// </summary>
         [Inject]
-        public partial NotificationManager NotificationManager { get; set; }
+        public partial NotificationManager NotificationManager { get; }
 
         private readonly ModModel _modModel;
         private Uri? _originalImagePath;

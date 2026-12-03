@@ -16,7 +16,7 @@ namespace JASM.ModManager.WinUI.Views;
 public sealed partial class PresetPage : Page
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 由依赖注入容器提供的预设视图模型。

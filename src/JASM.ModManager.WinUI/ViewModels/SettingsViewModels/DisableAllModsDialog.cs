@@ -15,37 +15,37 @@ namespace JASM.ModManager.WinUI.ViewModels.SettingsViewModels;
 public partial class DisableAllModsDialog
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 获取或设置皮肤管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
 
     /// <summary>
     /// 获取或设置游戏服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
 
     /// <summary>
     /// 获取或设置通知管理器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
 
     /// <summary>
     /// 获取或设置窗口管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     /// <summary>
     /// 获取或设置日志记录器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ILogger<DisableAllModsDialog> Logger { get; set; }
+    public partial ILogger<DisableAllModsDialog> Logger { get; }
 
     /// <summary>
     /// 显示分类选择对话框，并对选中分类下所有已启用的模组执行禁用操作。

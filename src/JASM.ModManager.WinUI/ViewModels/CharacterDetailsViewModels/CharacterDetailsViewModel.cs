@@ -31,30 +31,30 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterDetailsViewModels;
 public partial class CharacterDetailsViewModel : ObservableObject, INavigationAware
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     [Inject]
-    public partial ILogger<CharacterDetailsViewModel> Logger { get; set; }
+    public partial ILogger<CharacterDetailsViewModel> Logger { get; }
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial NotificationManager NotificationService { get; set; }
+    public partial NotificationManager NotificationService { get; }
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     [Inject]
-    public partial ModNotificationManager ModNotificationManager { get; set; }
+    public partial ModNotificationManager ModNotificationManager { get; }
     [Inject]
-    public partial ModDragAndDropService ModDragAndDropService { get; set; }
+    public partial ModDragAndDropService ModDragAndDropService { get; }
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     [Inject]
-    public partial ModPresetService PresetService { get; set; }
+    public partial ModPresetService PresetService { get; }
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     /// <summary>
     /// 获取或设置等待模组网格完成数据源加载的回调。
@@ -142,11 +142,11 @@ public partial class CharacterDetailsViewModel : ObservableObject, INavigationAw
 
 
     [Inject]
-    public partial ModGridVM ModGridVM { get; set; }
+    public partial ModGridVM ModGridVM { get; }
     [Inject]
-    public partial ModPaneVM ModPaneVM { get; set; }
+    public partial ModPaneVM ModPaneVM { get; }
     [Inject]
-    public partial ContextMenuVM ContextMenuVM { get; set; }
+    public partial ContextMenuVM ContextMenuVM { get; }
 
     /// <summary>
     /// 页面导航到此视图时执行异步初始化；出错时提示并返回上一页。

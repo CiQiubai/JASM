@@ -30,32 +30,32 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class EditCharacterViewModel : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>游戏数据服务，用于读取角色、可修改对象以及应用角色覆盖设置。</summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     /// <summary>皮肤（模组）管理服务，用于读取、启用或禁用角色的模组列表。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<EditCharacterViewModel> Logger { get; set; }
+    public partial ILogger<EditCharacterViewModel> Logger { get; }
     /// <summary>通知管理器，用于向用户展示操作结果或错误提示。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>图片处理服务，负责剪贴板取图、选择图片以及占位图。</summary>
     [Inject]
-    public partial ImageHandlerService ImageHandlerService { get; set; }
+    public partial ImageHandlerService ImageHandlerService { get; }
     /// <summary>导航服务，用于跳转到角色详情页或返回角色管理页。</summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
 
     /// <summary>
     /// 窗口管理服务，用于按主窗口尺寸约束对话框并获取 XamlRoot。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     // 当前正在编辑的角色，在 OnNavigatedTo 中根据导航参数解析后赋值
     private ICharacter _character = null!;

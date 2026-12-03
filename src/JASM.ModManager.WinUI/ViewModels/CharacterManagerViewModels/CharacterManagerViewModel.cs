@@ -19,13 +19,13 @@ public partial class CharacterManagerViewModel : ObservableRecipient, INavigatio
     /// 获取或设置游戏服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
 
     /// <summary>
     /// 获取或设置图片处理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ImageHandlerService ImageHandlerService { get; set; }
+    public partial ImageHandlerService ImageHandlerService { get; }
 
     /// <summary>
     /// 获取或设置当前选中的角色。

@@ -36,48 +36,48 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial IThemeSelectorService ThemeSelectorService { get; set; }
+    public partial IThemeSelectorService ThemeSelectorService { get; }
     [Inject]
-    public partial ILogger<SettingsViewModel> Logger { get; set; }
+    public partial ILogger<SettingsViewModel> Logger { get; }
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     [Inject]
-    public partial INavigationViewService NavigationViewService { get; set; }
+    public partial INavigationViewService NavigationViewService { get; }
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
     [Inject]
-    public partial AutoUpdaterService AutoUpdaterService { get; set; }
+    public partial AutoUpdaterService AutoUpdaterService { get; }
     [Inject]
-    public partial SelectedGameService SelectedGameService { get; set; }
+    public partial SelectedGameService SelectedGameService { get; }
     [Inject]
-    public partial ModUpdateAvailableChecker ModUpdateAvailableChecker { get; set; }
+    public partial ModUpdateAvailableChecker ModUpdateAvailableChecker { get; }
     [Inject]
-    public partial LifeCycleService LifeCycleService { get; set; }
+    public partial LifeCycleService LifeCycleService { get; }
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     [Inject]
-    public partial ModArchiveRepository ModArchiveRepository { get; set; }
+    public partial ModArchiveRepository ModArchiveRepository { get; }
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     [Inject]
-    public partial UpdateChecker UpdateChecker { get; set; }
+    public partial UpdateChecker UpdateChecker { get; }
     [Inject]
-    public partial ElevatorService ElevatorService { get; set; }
+    public partial ElevatorService ElevatorService { get; }
 
     [Inject]
-    public partial GenshinProcessManager GenshinProcessManager { get; set; }
+    public partial GenshinProcessManager GenshinProcessManager { get; }
 
     [Inject]
-    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
+    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; }
 
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
 
     [ObservableProperty]

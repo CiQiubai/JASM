@@ -12,7 +12,7 @@ namespace JASM.ModManager.WinUI.ViewModels.CharacterManagerViewModels;
 public partial class CreateCharacterForm : Form
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 获取角色内部名称字段。

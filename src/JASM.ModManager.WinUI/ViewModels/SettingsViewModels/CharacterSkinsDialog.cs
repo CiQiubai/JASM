@@ -10,13 +10,13 @@ namespace JASM.ModManager.WinUI.ViewModels.SettingsViewModels;
 internal partial class CharacterSkinsDialog
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 获取或设置窗口管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     /// <summary>
     /// 根据当前开关状态显示启用或禁用确认对话框。

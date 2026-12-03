@@ -19,7 +19,7 @@ public sealed partial class ModSelectorViewModel : ObservableRecipient
     /// 获取或设置皮肤管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
 
     private DispatcherQueue _dispatcherQueue = null!;
     private TaskCompletionSource<SelectionResult?> _taskCompletionSource = null!;

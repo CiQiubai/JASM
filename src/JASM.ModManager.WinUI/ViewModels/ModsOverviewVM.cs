@@ -28,28 +28,28 @@ public partial class ModsOverviewVM : ObservableRecipient, INavigationAware
 {
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<ModsOverviewVM> Logger { get; set; }
+    public partial ILogger<ModsOverviewVM> Logger { get; }
     /// <summary>Mod 管理服务，用于获取各对象的 Mod 列表与文件夹路径。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>游戏数据服务，用于获取分类与可修改对象。</summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     /// <summary>应用路径提供器。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
     /// <summary>自定义命令服务。</summary>
     [Inject]
-    public partial CommandService CommandService { get; set; }
+    public partial CommandService CommandService { get; }
     /// <summary>命令处理器服务，用于执行带特殊变量的命令。</summary>
     [Inject]
-    public partial CommandHandlerService CommandHandlerService { get; set; }
+    public partial CommandHandlerService CommandHandlerService { get; }
     /// <summary>通知管理器。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>导航服务。</summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
 
     /// <summary>页面静态状态，用于返回页面时恢复搜索文本、滚动位置与节点展开状态。</summary>
     public static ModOverviewPageState PageState { get; } = new();
@@ -489,7 +489,7 @@ public partial class ModdableObjectNode : BaseNode, IHasChildItems<ModModelNode>
     public partial IModdableObject ModdableObject { get; set; }
     /// <summary>图片处理服务，用于提供占位图。</summary>
     [Inject]
-    public partial ImageHandlerService ImageHandlerService { get; set; }
+    public partial ImageHandlerService ImageHandlerService { get; }
 
     private Uri? _imagePath;
 

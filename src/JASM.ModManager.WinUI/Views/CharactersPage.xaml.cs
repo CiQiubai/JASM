@@ -21,7 +21,7 @@ public sealed partial class CharactersPage : Page
     /// 由依赖注入容器提供的日志记录器。
     /// </summary>
     [Inject]
-    public partial ILogger<CharactersPage> Logger { get; set; }
+    public partial ILogger<CharactersPage> Logger { get; }
 
     /// <summary>
     /// 由依赖注入容器提供的角色列表视图模型。

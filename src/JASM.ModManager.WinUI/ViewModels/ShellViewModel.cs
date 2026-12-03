@@ -15,31 +15,31 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class ShellViewModel : ObservableRecipient
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>
     /// 获取或设置更新检查器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial UpdateChecker UpdateChecker { get; set; }
+    public partial UpdateChecker UpdateChecker { get; }
 
     /// <summary>
     /// 获取或设置忙碌状态服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial BusyService BusyService { get; set; }
+    public partial BusyService BusyService { get; }
 
     /// <summary>
     /// 获取或设置导航服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
 
     /// <summary>
     /// 获取或设置导航视图服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial INavigationViewService NavigationViewService { get; set; }
+    public partial INavigationViewService NavigationViewService { get; }
 
     /// <summary>
     /// 获取或设置是否允许返回上一页。
@@ -75,19 +75,19 @@ public partial class ShellViewModel : ObservableRecipient
     /// 获取或设置通知管理器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
 
     /// <summary>
     /// 获取或设置 Elevator 服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ElevatorService ElevatorService { get; set; }
+    public partial ElevatorService ElevatorService { get; }
 
     /// <summary>
     /// 获取或设置 UI 线程调度接缝（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     partial void OnInjected()
     {

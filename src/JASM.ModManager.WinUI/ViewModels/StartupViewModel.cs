@@ -27,34 +27,34 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class StartupViewModel : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     [Inject]
-    public partial ILogger<StartupViewModel> Logger { get; set; }
+    public partial ILogger<StartupViewModel> Logger { get; }
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
     [Inject]
-    public partial ModPresetService ModPresetService { get; set; }
+    public partial ModPresetService ModPresetService { get; }
     [Inject]
-    public partial UserPreferencesService UserPreferencesService { get; set; }
+    public partial UserPreferencesService UserPreferencesService { get; }
     [Inject]
-    public partial SelectedGameService SelectedGameService { get; set; }
+    public partial SelectedGameService SelectedGameService { get; }
     [Inject]
-    public partial ModArchiveRepository ModArchiveRepository { get; set; }
+    public partial ModArchiveRepository ModArchiveRepository { get; }
     [Inject]
-    public partial CommandService CommandService { get; set; }
+    public partial CommandService CommandService { get; }
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
 
 
     /// <summary>

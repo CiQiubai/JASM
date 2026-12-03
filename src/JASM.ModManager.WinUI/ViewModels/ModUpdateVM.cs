@@ -25,33 +25,33 @@ namespace JASM.ModManager.WinUI.ViewModels;
 public partial class ModUpdateVM : ObservableRecipient
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>GameBanana 核心服务，用于查询 Mod 信息与下载文件。</summary>
     [Inject]
-    public partial GameBananaCoreService GameBananaCoreService { get; set; }
+    public partial GameBananaCoreService GameBananaCoreService { get; }
     /// <summary>Mod 管理服务，用于根据 Id 查找 Mod。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>Mod 通知管理器，用于查询与清除更新通知。</summary>
     [Inject]
-    public partial ModNotificationManager ModNotificationManager { get; set; }
+    public partial ModNotificationManager ModNotificationManager { get; }
     /// <summary>通用通知管理器。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>Mod 安装服务。</summary>
     [Inject]
-    public partial ModInstallerService ModInstallerService { get; set; }
+    public partial ModInstallerService ModInstallerService { get; }
     /// <summary>压缩包处理服务，用于解压下载的归档。</summary>
     [Inject]
-    public partial ArchiveService ArchiveService { get; set; }
+    public partial ArchiveService ArchiveService { get; }
     /// <summary>应用路径提供器，用于创建临时目录。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
 
     /// <summary>UI 线程调度接缝。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly Guid _notificationId;
@@ -102,7 +102,7 @@ public partial class ModUpdateVM : ObservableRecipient
     public ObservableCollection<ModFileInfoVm> ModFileInfos { get; } = new();
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<ModUpdateVM> Logger { get; set; }
+    public partial ILogger<ModUpdateVM> Logger { get; }
 
     /// <summary>
     /// 创建更新窗口视图模型，并立即开始异步初始化。

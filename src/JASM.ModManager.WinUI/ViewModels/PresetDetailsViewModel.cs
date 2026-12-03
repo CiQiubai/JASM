@@ -28,39 +28,39 @@ public sealed partial class PresetDetailsViewModel
     : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>图片处理服务，用于提供占位图。</summary>
     [Inject]
-    public partial ImageHandlerService ImageHandlerService { get; set; }
+    public partial ImageHandlerService ImageHandlerService { get; }
     /// <summary>Mod 管理服务，用于按 Id 查找 Mod。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>导航服务。</summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     /// <summary>预设服务，负责预设与预设条目的增删改查。</summary>
     [Inject]
-    public partial ModPresetService ModPresetService { get; set; }
+    public partial ModPresetService ModPresetService { get; }
     /// <summary>通知管理器。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>窗口管理服务，用于创建 Mod 选择窗口。</summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     /// <summary>忙碌状态服务，用于在主窗口繁忙时加锁。</summary>
     [Inject]
-    public partial BusyService BusyService { get; set; }
+    public partial BusyService BusyService { get; }
     /// <summary>Elevator 服务，用于等待游戏内 Mod 状态同步。</summary>
     [Inject]
-    public partial ElevatorService ElevatorService { get; set; }
+    public partial ElevatorService ElevatorService { get; }
     /// <summary>用户偏好服务，用于保存 Mod 的偏好设置。</summary>
     [Inject]
-    public partial UserPreferencesService UserPreferencesService { get; set; }
+    public partial UserPreferencesService UserPreferencesService { get; }
 
     /// <summary>UI 线程调度接缝。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     // Mod 选择窗口的标识键，用于避免重复创建同一窗口
     private const string SelectModsWindowKey = "SelectModsWindow";

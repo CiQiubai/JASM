@@ -27,54 +27,54 @@ public partial class PresetViewModel
     : ObservableRecipient, INavigationAware
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>Elevator 服务，负责启动游戏内 Mod 同步工具。</summary>
     [Inject]
-    public partial ElevatorService ElevatorService { get; set; }
+    public partial ElevatorService ElevatorService { get; }
     /// <summary>忙碌状态服务。</summary>
     [Inject]
-    public partial BusyService BusyService { get; set; }
+    public partial BusyService BusyService { get; }
     /// <summary>角色皮肤服务。</summary>
     [Inject]
-    public partial CharacterSkinService CharacterSkinService { get; set; }
+    public partial CharacterSkinService CharacterSkinService { get; }
     /// <summary>窗口管理服务。</summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
     /// <summary>Mod 管理服务。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>预设服务，负责预设的持久化与操作。</summary>
     [Inject]
-    public partial ModPresetService ModPresetService { get; set; }
+    public partial ModPresetService ModPresetService { get; }
     /// <summary>用户偏好服务，负责 Mod 偏好的保存与应用。</summary>
     [Inject]
-    public partial UserPreferencesService UserPreferencesService { get; set; }
+    public partial UserPreferencesService UserPreferencesService { get; }
     /// <summary>通知管理器。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>游戏数据服务。</summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
     /// <summary>导航服务。</summary>
     [Inject]
-    public partial INavigationService NavigationService { get; set; }
+    public partial INavigationService NavigationService { get; }
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<PresetViewModel> Logger { get; set; }
+    public partial ILogger<PresetViewModel> Logger { get; }
     /// <summary>本地设置服务，用于读写自动同步开关。</summary>
     [Inject]
-    public partial ILocalSettingsService LocalSettingsService { get; set; }
+    public partial ILocalSettingsService LocalSettingsService { get; }
     /// <summary>预设处理服务，用于保存/应用当前激活的 Mod 偏好。</summary>
     [Inject]
-    public partial ModPresetHandlerService ModPresetHandlerService { get; set; }
+    public partial ModPresetHandlerService ModPresetHandlerService { get; }
     /// <summary>Mod 随机化服务。</summary>
     [Inject]
-    public partial ModRandomizationService ModRandomizationService { get; set; }
+    public partial ModRandomizationService ModRandomizationService { get; }
 
     /// <summary>UI 线程调度接缝。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
 
     /// <summary>是否正在处理中；变化时刷新所有相关命令的可执行状态。</summary>

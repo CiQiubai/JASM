@@ -32,22 +32,22 @@ public sealed partial class ModPaneVM
     : ObservableRecipient, IRecipient<ModChangedMessage>
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     [Inject]
-    public partial ModSettingsService ModSettingsService { get; set; }
+    public partial ModSettingsService ModSettingsService { get; }
     [Inject]
-    public partial ImageHandlerService ImageHandler { get; set; }
+    public partial ImageHandlerService ImageHandler { get; }
     [Inject]
-    public partial ILogger<ModPaneVM> Logger { get; set; }
+    public partial ILogger<ModPaneVM> Logger { get; }
 
     /// <summary>窗口管理服务，用于给文件选择器绑定主窗口句柄。</summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     // 串行化模组加载与命令执行，避免并发读写同一模组设置
     private readonly AsyncLock _loadModLock = new();

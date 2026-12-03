@@ -20,31 +20,31 @@ public partial class SimpleSelectProcessDialogVM : ObservableObject
     /// 获取或设置原神进程管理器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial GenshinProcessManager GenshinProcessManager { get; set; }
+    public partial GenshinProcessManager GenshinProcessManager { get; }
 
     /// <summary>
     /// 获取或设置 3DMigoto 进程管理器（依赖注入）。
     /// </summary>
     [Inject]
-    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; set; }
+    public partial ThreeDMigtoProcessManager ThreeDMigtoProcessManager { get; }
 
     /// <summary>
     /// 获取或设置窗口管理服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IWindowManagerService WindowManagerService { get; set; }
+    public partial IWindowManagerService WindowManagerService { get; }
 
     /// <summary>
     /// 获取或设置命令服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial CommandService CommandService { get; set; }
+    public partial CommandService CommandService { get; }
 
     /// <summary>
     /// 获取或设置游戏服务（依赖注入）。
     /// </summary>
     [Inject]
-    public partial IGameService GameService { get; set; }
+    public partial IGameService GameService { get; }
 
     /// <summary>
     /// 获取用于选择可执行文件路径的路径选择器。

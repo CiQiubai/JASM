@@ -24,33 +24,33 @@ namespace JASM.ModManager.WinUI.ViewModels.ModPageViewModels;
 public partial class ModPageVM : ObservableRecipient
 {
     [Inject]
-    public partial ILanguageLocalizer Localizer { get; set; }
+    public partial ILanguageLocalizer Localizer { get; }
 
     /// <summary>GameBanana 核心服务，负责查询模组信息、检查 API 可用性以及下载文件。</summary>
     [Inject]
-    public partial GameBananaCoreService GameBananaCoreService { get; set; }
+    public partial GameBananaCoreService GameBananaCoreService { get; }
     /// <summary>皮肤（模组）管理服务，用于获取角色对应的模组列表。</summary>
     [Inject]
-    public partial ISkinManagerService SkinManagerService { get; set; }
+    public partial ISkinManagerService SkinManagerService { get; }
     /// <summary>模组通知管理器。</summary>
     [Inject]
-    public partial ModNotificationManager ModNotificationManager { get; set; }
+    public partial ModNotificationManager ModNotificationManager { get; }
     /// <summary>通用通知管理器，用于向用户展示错误提示。</summary>
     [Inject]
-    public partial NotificationManager NotificationManager { get; set; }
+    public partial NotificationManager NotificationManager { get; }
     /// <summary>模组安装服务，负责把解压后的模组安装到目标位置。</summary>
     [Inject]
-    public partial ModInstallerService ModInstallerService { get; set; }
+    public partial ModInstallerService ModInstallerService { get; }
     /// <summary>压缩包服务，负责解压下载得到的归档文件。</summary>
     [Inject]
-    public partial ArchiveService ArchiveService { get; set; }
+    public partial ArchiveService ArchiveService { get; }
     /// <summary>应用路径提供者，用于创建解压用的临时目录。</summary>
     [Inject]
-    public partial IAppPathProvider PathProvider { get; set; }
+    public partial IAppPathProvider PathProvider { get; }
 
     /// <summary>UI 线程调度接缝。</summary>
     [Inject]
-    public partial IUiDispatcher UiDispatcher { get; set; }
+    public partial IUiDispatcher UiDispatcher { get; }
 
     // 捕获 UI 线程的调度队列，用于在后台任务完成后回到 UI 线程更新集合/属性
     private readonly DispatcherQueue _dispatcherQueue;
@@ -103,7 +103,7 @@ public partial class ModPageVM : ObservableRecipient
     public ObservableCollection<ModFileInfoVm> ModFileInfos { get; } = new();
     /// <summary>日志记录器。</summary>
     [Inject]
-    public partial ILogger<ModPageVM> Logger { get; set; }
+    public partial ILogger<ModPageVM> Logger { get; }
 
     /// <summary>
     /// 创建下载窗口的视图模型，并在构造时立即开始异步初始化模组信息。
