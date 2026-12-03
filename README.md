@@ -66,6 +66,8 @@ JASM 是一款用于某款游戏的 mod（皮肤）管理器，界面基于 **Wi
 ## 从源码构建
 
 环境准备参考 [安装 Windows App SDK 开发工具](https://learn.microsoft.com/windows/apps/windows-app-sdk/set-up-your-development-environment)。
+用 Visual Studio 打开解决方案时，`src/.vsconfig` 会声明所需的组件（.NET 11 运行时、Windows 11 SDK 26100、WinUI C# 支持等）；
+该文件需与 `TargetFramework` 保持同步，否则 VS 会提示安装过时的运行时。
 
 ```powershell
 git clone https://github.com/CiQiubai/JASM
