@@ -1,6 +1,6 @@
 ﻿namespace JASM.ModManager.WinUI.Activation;
 
-// 继承此类即可实现新的激活处理器，可参考 DefaultActivationHandler 的写法。
+// 继承此类即可实现新的激活处理器，可参考 RegularStartupActivationHandler 的写法。
 // https://github.com/microsoft/TemplateStudio/blob/main/docs/WinUI/activation.md
 /// <summary>
 /// 强类型激活处理器基类：将 <see cref="object"/> 类型的激活参数转换为 <typeparamref name="T"/> 后交给子类处理。

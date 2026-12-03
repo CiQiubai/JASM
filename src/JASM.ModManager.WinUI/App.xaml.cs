@@ -97,11 +97,11 @@ public partial class App : Application
         var services = hostBuilder.Services;
 
         // 激活处理器被单例 ActivationService 捕获，注册为单例以避免 captive dependency
-        // 默认激活处理器
-        services.AddSingleton<ActivationHandler<LaunchActivatedEventArgs>, DefaultActivationHandler>();
+        // 首次启动激活处理器：其他处理器都未接手本次激活时导航到启动设置页
+        services.AddSingleton<ActivationHandler<LaunchActivatedEventArgs>, FirstTimeStartupActivationHandler>();
 
-        // 其他激活处理器
-        services.AddSingleton<IActivationHandler, FirstTimeStartupActivationHandler>();
+        // 常规启动激活处理器：配置已就绪时初始化服务并进入角色列表页
+        services.AddSingleton<IActivationHandler, RegularStartupActivationHandler>();
 
         // 服务
         // 时钟接缝：Core 服务通过 TimeProvider 取时间而不是直接调用 DateTime.Now，

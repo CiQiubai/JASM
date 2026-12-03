@@ -35,7 +35,7 @@ public class ActivationService : IActivationService
     private readonly NotificationManager _notificationManager;
     private readonly ISkinManagerService _skinManagerService;
     private readonly INavigationViewService _navigationViewService;
-    private readonly ActivationHandler<LaunchActivatedEventArgs> _defaultHandler;
+    private readonly ActivationHandler<LaunchActivatedEventArgs> _firstTimeStartupHandler;
     private readonly IEnumerable<IActivationHandler> _activationHandlers;
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly ILocalSettingsService _localSettingsService;
@@ -69,7 +69,7 @@ public class ActivationService : IActivationService
     private static readonly TimeSpan StartupPopupDelayAfterAdminWarning = TimeSpan.FromSeconds(1);
 
     /// <summary>创建激活服务。</summary>
-    /// <param name="defaultHandler">默认的启动激活处理器。</param>
+    /// <param name="firstTimeStartupHandler">首次启动激活处理器，作为其他处理器都未接手时的兜底。</param>
     /// <param name="activationHandlers">其他可用的激活处理器集合。</param>
     /// <param name="themeSelectorService">主题选择服务。</param>
     /// <param name="localSettingsService">本地设置服务。</param>
@@ -89,7 +89,7 @@ public class ActivationService : IActivationService
     /// <param name="logger">日志记录器。</param>
     /// <param name="shell">应用外壳页面。</param>
     /// <param name="uiDispatcher">UI 线程调度接缝。</param>
-    public ActivationService(ActivationHandler<LaunchActivatedEventArgs> defaultHandler,
+    public ActivationService(ActivationHandler<LaunchActivatedEventArgs> firstTimeStartupHandler,
         IEnumerable<IActivationHandler> activationHandlers, IThemeSelectorService themeSelectorService,
         ILocalSettingsService localSettingsService,
         ElevatorService elevatorService, GenshinProcessManager genshinProcessManager,
@@ -104,7 +104,7 @@ public class ActivationService : IActivationService
         _logger = logger;
         _shell = shell;
         _uiDispatcher = uiDispatcher;
-        _defaultHandler = defaultHandler;
+        _firstTimeStartupHandler = firstTimeStartupHandler;
         _activationHandlers = activationHandlers;
         _themeSelectorService = themeSelectorService;
         _localSettingsService = localSettingsService;
@@ -253,10 +253,10 @@ public class ActivationService : IActivationService
             await activationHandler.HandleAsync(activationArgs);
         }
 
-        if (_defaultHandler.CanHandle(activationArgs))
+        if (_firstTimeStartupHandler.CanHandle(activationArgs))
         {
-            _logger.LogDebug("Handling activation: {ActivationName}", _defaultHandler.ActivationName);
-            await _defaultHandler.HandleAsync(activationArgs);
+            _logger.LogDebug("Handling activation: {ActivationName}", _firstTimeStartupHandler.ActivationName);
+            await _firstTimeStartupHandler.HandleAsync(activationArgs);
         }
     }
 

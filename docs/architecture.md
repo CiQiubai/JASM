@@ -237,7 +237,7 @@ App(string[] args)
 | --- | --- | --- |
 | `RootDirectory` | 程序目录（`AppContext.BaseDirectory`） | `ROOT_DIR` |
 | `AssetsDirectory` / `StringsDirectory` | 根目录下的 `Assets` / `Strings` | `ASSET_DIR`；`Localizer` 内联拼接的 strings 路径 |
-| `GetGameAssetsDirectory(game)` | `Assets/Games/<game>` | `GameService` 与 `FirstTimeStartupActivationHandler` 各自拼接 |
+| `GetGameAssetsDirectory(game)` | `Assets/Games/<game>` | `GameService` 与 `RegularStartupActivationHandler` 各自拼接 |
 | `TempDirectory` | 临时根目录，关闭时整体清理 | `TMP_DIR` |
 | `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录，返回 `TempDirectoryScope`（`Dispose` 时递归删除） | `App.GetUniqueTmpFolder()` |
 | `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
@@ -256,7 +256,7 @@ App(string[] args)
 
 | 分组 | 生命周期 | 代表类型 | 行号 |
 | --- | --- | --- | --- |
-| Activation | Transient / Singleton | `DefaultActivationHandler`、`FirstTimeStartupActivationHandler`、`ActivationService` | 85-88, 117 |
+| Activation | Transient / Singleton | `FirstTimeStartupActivationHandler`、`RegularStartupActivationHandler`、`ActivationService` | 85-88, 117 |
 | 导航与窗口 | Singleton | `INavigationService`、`INavigationViewService`、`IWindowManagerService`；`IPageService` 由 `AddPages` 注册（见 §3.2 约定 4） | 115, 118, 120 |
 | 通知 | Singleton | `NotificationManager`、`ModNotificationManager` | 121-122 |
 | 窗口工厂 | Singleton | `IGbModPageWindowFactory`、`IModInstallerWindowFactory`（T2.6 引入，实现位于 `Views/`） | 123-124 |
