@@ -23,6 +23,7 @@ using GIMI_ModManager.WinUI.ViewModels.SubVms;
 using GIMI_ModManager.WinUI.Views.CharacterDetailsPages;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using Windows.Storage;
 using Windows.System;
@@ -174,13 +175,6 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     /// <summary>依赖注入完成后的初始化：订阅服务事件并设置页面初始状态。</summary>
     partial void OnInjected()
     {
-        // Elevator 状态变化时刷新“在游戏中刷新 Mod”命令的可用性
-        ElevatorService.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(ElevatorService.ElevatorStatus))
-                RefreshModsInGameCommand.NotifyCanExecuteChanged();
-        };
-
         // 收到新 Mod 通知时，回到 UI 线程刷新通知角标
         ModNotificationManager.OnModNotification += (_, _) =>
             UiDispatcher.EnqueueAsync(RefreshNotificationsAsync);
@@ -386,6 +380,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
 
         BusyService.BusyChanged += OnBusyChangedHandler;
+        ElevatorService.PropertyChanged += ElevatorStatusChangedHandler;
 
         _category = category;
         CategoryPageTitle =
@@ -711,10 +706,18 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
     }
 
-    /// <summary>离开本页时取消对忙碌状态事件的订阅。</summary>
+    /// <summary>离开本页时取消对忙碌状态与 Elevator 状态事件的订阅。</summary>
     public void OnNavigatedFrom()
     {
         BusyService.BusyChanged -= OnBusyChangedHandler;
+        ElevatorService.PropertyChanged -= ElevatorStatusChangedHandler;
+    }
+
+    // Elevator 状态变化时刷新“在游戏中刷新 Mod”命令的可用性
+    private void ElevatorStatusChangedHandler(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ElevatorService.ElevatorStatus))
+            RefreshModsInGameCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>点击角色项时导航到角色详情页，并传递动画衔接所需的数据。</summary>

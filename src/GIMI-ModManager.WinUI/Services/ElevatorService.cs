@@ -16,7 +16,7 @@ namespace GIMI_ModManager.WinUI.Services;
 /// 提权辅助进程服务：负责启动/监控以管理员权限运行的 Elevator.exe，
 /// 并通过命名管道通知它刷新模组。
 /// </summary>
-public partial class ElevatorService : ObservableRecipient
+public partial class ElevatorService : ObservableObject
 {
     private readonly ILogger<ElevatorService> _logger;
     private readonly IAppPathProvider _pathProvider;
@@ -29,13 +29,14 @@ public partial class ElevatorService : ObservableRecipient
     public const string ElevatorProcessName = "Elevator.exe";
     private Task? _refreshTask;
     private readonly Lock _refreshLock = new();
+    private bool _elevatorExists;
 
     /// <summary>当前提权进程的运行状态。</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanStartElevator))]
     public partial ElevatorStatus ElevatorStatus { get; set; } = ElevatorStatus.NotRunning;
-    /// <summary>指示当前是否允许启动提权进程。</summary>
-    [ObservableProperty]
-    public partial bool CanStartElevator { get; set; }
+    /// <summary>指示当前是否允许启动提权进程：Elevator.exe 存在且尚未运行。</summary>
+    public bool CanStartElevator => _elevatorExists && ElevatorStatus != ElevatorStatus.Running;
     private Process? _elevatorProcess;
 
     /// <summary>初始化或启动失败时的错误信息。</summary>
@@ -71,15 +72,14 @@ public partial class ElevatorService : ObservableRecipient
         if (Path.Exists(elevatorPath))
         {
             _logger.LogDebug(ElevatorProcessName + " found at: " + elevatorPath);
-            _uiDispatcher.TryEnqueue(() => CanStartElevator = true);
+            SetElevatorExists(true);
             _isInitialized = true;
             return;
         }
 
         _logger.LogWarning("Elevator.exe not found");
         ErrorMessage = "Elevator.exe not found";
-        ElevatorStatus = ElevatorStatus.InitializingFailed;
-        _uiDispatcher.TryEnqueue(() => CanStartElevator = false);
+        SetElevatorStatus(ElevatorStatus.InitializingFailed);
     }
 
     /// <summary>以管理员权限启动 Elevator.exe；已在运行时直接返回 <see langword="false"/>。</summary>
@@ -107,26 +107,19 @@ public partial class ElevatorService : ObservableRecipient
 
         if (_elevatorProcess == null || _elevatorProcess.HasExited)
         {
-            _uiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.InitializingFailed);
+            SetElevatorStatus(ElevatorStatus.InitializingFailed);
             ErrorMessage = "Failed to start Elevator.exe";
             _logger.LogError("Failed to start Elevator.exe");
             return false;
         }
 
-        _uiDispatcher.TryEnqueue(() => ElevatorStatus = ElevatorStatus.Running);
-        ;
+        SetElevatorStatus(ElevatorStatus.Running);
 
         _elevatorProcess.Exited += (sender, args) =>
         {
-            _uiDispatcher.TryEnqueue(() =>
-            {
-                ElevatorStatus = ElevatorStatus.NotRunning;
-                CanStartElevator = true;
-            });
+            SetElevatorStatus(ElevatorStatus.NotRunning);
             _logger.LogInformation("Elevator.exe exited with exit code: {ExitCode}", _elevatorProcess.ExitCode);
         };
-
-        _uiDispatcher.TryEnqueue(() => CanStartElevator = false);
 
         if (_exitHandlerRegistered)
             return true;
@@ -264,8 +257,36 @@ public partial class ElevatorService : ObservableRecipient
     /// <returns>当前提权进程状态。</returns>
     public ElevatorStatus CheckStatus()
     {
-        ElevatorStatus = _elevatorProcess is { HasExited: false } ? ElevatorStatus.Running : ElevatorStatus.NotRunning;
-        return ElevatorStatus;
+        var status = _elevatorProcess is { HasExited: false } ? ElevatorStatus.Running : ElevatorStatus.NotRunning;
+        SetElevatorStatus(status);
+        return status;
+    }
+
+    /// <summary>在 UI 线程上更新状态，避免后台线程触发 PropertyChanged。</summary>
+    private void SetElevatorStatus(ElevatorStatus status)
+    {
+        if (_uiDispatcher.Queue.HasThreadAccess)
+            ElevatorStatus = status;
+        else
+            _uiDispatcher.TryEnqueue(() => ElevatorStatus = status);
+    }
+
+    /// <summary>在 UI 线程上更新 Elevator.exe 是否存在，并通知 <see cref="CanStartElevator"/>。</summary>
+    private void SetElevatorExists(bool exists)
+    {
+        if (_uiDispatcher.Queue.HasThreadAccess)
+        {
+            _elevatorExists = exists;
+            OnPropertyChanged(nameof(CanStartElevator));
+        }
+        else
+        {
+            _uiDispatcher.TryEnqueue(() =>
+            {
+                _elevatorExists = exists;
+                OnPropertyChanged(nameof(CanStartElevator));
+            });
+        }
     }
 }
 

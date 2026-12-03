@@ -458,7 +458,14 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     private bool CanStartElevator()
     {
-        return ElevatorService.ElevatorStatus == ElevatorStatus.NotRunning;
+        return ElevatorService.CanStartElevator;
+    }
+
+    // Elevator 状态变化时刷新“Start Elevator”命令的可用性
+    private void ElevatorStatusChangedHandler(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ElevatorService.ElevatorStatus))
+            StartElevatorCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanStartElevator))]
@@ -831,6 +838,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     public async void OnNavigatedTo(object parameter)
     {
+        ElevatorService.PropertyChanged += ElevatorStatusChangedHandler;
         SelectedGame = await SelectedGameService.GetSelectedGameAsync();
         var modUpdateCheckerOptions =
             await LocalSettingsService.ReadOrCreateSettingAsync<BackGroundModCheckerSettings>(
@@ -896,6 +904,7 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
 
     public void OnNavigatedFrom()
     {
+        ElevatorService.PropertyChanged -= ElevatorStatusChangedHandler;
     }
 }
 
