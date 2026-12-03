@@ -1,5 +1,5 @@
-using GIMI_ModManager.Core.Contracts.Services;
-using GIMI_ModManager.Core.GamesService;
+using JASM.ModManager.Core.Contracts.Services;
+using JASM.ModManager.Core.GamesService;
 using Microsoft.Extensions.Logging;
 
 namespace JASM.Tests;
@@ -9,7 +9,7 @@ namespace JASM.Tests;
 /// </summary>
 public class GameServiceInitializationTests : IDisposable
 {
-    private const string GameAssetsPath = @"..\..\..\..\GIMI-ModManager.WinUI\Assets\Games";
+    private const string GameAssetsPath = @"..\..\..\..\JASM.ModManager.WinUI\Assets\Games";
 
     public static MockLoggerFactory LoggerFactory { get; } = new();
 

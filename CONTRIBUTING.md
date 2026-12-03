@@ -19,7 +19,7 @@
 - **R1** – `Core.Contracts` 不得引用 `Core.Services`、`Core.GamesService` 或 `Core.Helpers`。
 - **R2** – `Core.Entities` 不得引用 `Core.GamesService` 或 `Core.Services`。
 - **R3** – `Core.Helpers` 不得引用 `Core.Entities`。
-- **R4** – `GIMI-ModManager.Core` 不得引用 WinUI、Windows SDK 或 `Microsoft.Extensions.Hosting`。
+- **R4** – `JASM.ModManager.Core` 不得引用 WinUI、Windows SDK 或 `Microsoft.Extensions.Hosting`。
 - **R5** – WinUI 的 `ViewModels` 不得引用 `Views`；页面跳转通过 `INavigationService` 完成。
 - **R6** – WinUI 的 `Validators` 不得引用 `ViewModels`（应针对 `IPathValidatable` 校验，而不是 `PathPicker`），并且 `Services/ModHandling` 不得引用 `Views`/`ViewModels`。窗口通过工厂接口创建（`IModInstallerWindowFactory`、`IGbModPageWindowFactory`，实现位于 `Views/`），`Models/CloseRequestedArgs.cs` 是共享的结果类型。`Models` 同样不得引用 `Services`，唯一例外是 `Services.Notifications`——其类型本身就是模型序列化后的载荷。请使用 `Models/PlaceholderImage.Uri` 而不是 `ImageHandlerService.StaticPlaceholderImageUri`。仍引用 `Views`/`ViewModels` 的其余 `Services` 文件列在 `WinUiLayeringTests.AcceptedExceptions` 白名单中，若没有 `docs/architecture.md` §1.5 中记录的理由，不要扩充该白名单。
 - **R7** – 任何项目都不得引用 `Elevator` 或 `JASM.AutoUpdater`；它们是独立进程，通过 `Process.Start` 启动。
@@ -29,7 +29,7 @@
 同一文档中还有三条约定：
 
 - 服务、ViewModel 与 `Core` 类型一律使用构造函数注入。`[Inject]` 只保留给 `Views/`（以及 `MainWindow`），因为 XAML 要求存在无参构造函数。注入的依赖保存为 `private readonly` 字段，命名为 `_camelCase`，不要暴露为公开属性。
-- **不存在静态服务定位器**。业务代码中永远不要从静态字段、环境容器或 `InjectServiceLocator` 取服务，改为通过构造函数参数传入。`GIMI-ModManager.Core` 必须能在没有 `IHost` 的情况下构造——`JASM.Tests/CoreServicesConstructionTests` 是这条规则的回归保护。
+- **不存在静态服务定位器**。业务代码中永远不要从静态字段、环境容器或 `InjectServiceLocator` 取服务，改为通过构造函数参数传入。`JASM.ModManager.Core` 必须能在没有 `IHost` 的情况下构造——`JASM.Tests/CoreServicesConstructionTests` 是这条规则的回归保护。
 - `App.xaml.cs` 是唯一构建服务容器的位置。新增的 `Core` 服务注册到其中的 `// Core Services` 区块。
 
 共享词汇（`InternalName`、`INameable`、`IModdableObject`、`ICategory`）位于 `Core/Contracts/Entities`，并通过各使用项目中的 `GlobalUsings.cs` 全局引入。请往该文件里添加，而不是在每个文件里重复 `using`。
@@ -78,7 +78,7 @@ JASM 已有三处缓存，请复用而不是再加第四处（见 `docs/architec
 
 1. 在 `Directory.Packages.props` 中添加 `<PackageVersion Include="..." Version="..." />`。
 2. 在项目文件中添加**不带版本**的 `<PackageReference Include="..." />`。
-3. 运行 `dotnet list src\GIMI-ModManager.sln package --include-transitive`，确认每个包只解析出一个版本。
+3. 运行 `dotnet list src\JASM.ModManager.sln package --include-transitive`，确认每个包只解析出一个版本。
 
 永远不要给 `PackageReference` 添加 `Version` 属性——在集中包管理下这是错误。那些为了抬高较低版本要求而有意添加的传递固定项（例如 `Polly.*`）带有行内注释说明为何必须保留。
 

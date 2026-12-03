@@ -1,14 +1,14 @@
-using GIMI_ModManager.Core.GamesService;
-using GIMI_ModManager.Core.Services;
-using GIMI_ModManager.Core.Services.CommandService;
-using GIMI_ModManager.Core.Services.GameBanana;
-using GIMI_ModManager.Core.Services.ModPresetService;
+using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.Services;
+using JASM.ModManager.Core.Services.CommandService;
+using JASM.ModManager.Core.Services.GameBanana;
+using JASM.ModManager.Core.Services.ModPresetService;
 using Microsoft.Extensions.Logging;
 
 namespace JASM.Tests;
 
 /// <summary>
-/// 守护静态服务定位器的移除：GIMI-ModManager.Core 中的每个服务都必须仅依赖显式传入的依赖即可构造，
+/// 守护静态服务定位器的移除：JASM.ModManager.Core 中的每个服务都必须仅依赖显式传入的依赖即可构造，
 /// 不需要运行中的宿主或环境容器。
 /// </summary>
 public class CoreServicesConstructionTests

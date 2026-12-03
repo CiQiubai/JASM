@@ -1,2 +1,2 @@
 global using Xunit;
-global using GIMI_ModManager.Core.Contracts.Entities;
+global using JASM.ModManager.Core.Contracts.Entities;

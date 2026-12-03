@@ -1,5 +1,5 @@
-using GIMI_ModManager.Core.Services;
-using GIMI_ModManager.Core.Services.Localization;
+using JASM.ModManager.Core.Services;
+using JASM.ModManager.Core.Services.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -132,7 +132,7 @@ public class CSharpUidCoverageTests
 
         while (directory is not null)
         {
-            var candidate = Path.Combine(directory.FullName, "src", "GIMI-ModManager.WinUI");
+            var candidate = Path.Combine(directory.FullName, "src", "JASM.ModManager.WinUI");
             if (Directory.Exists(candidate))
                 return candidate;
 
@@ -140,6 +140,6 @@ public class CSharpUidCoverageTests
         }
 
         throw new DirectoryNotFoundException(
-            $"Could not locate src\\GIMI-ModManager.WinUI by walking up from {AppContext.BaseDirectory}");
+            $"Could not locate src\\JASM.ModManager.WinUI by walking up from {AppContext.BaseDirectory}");
     }
 }

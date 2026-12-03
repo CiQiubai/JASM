@@ -72,17 +72,17 @@ git clone https://github.com/CiQiubai/JASM
 cd JASM
 
 # 构建：必须显式指定 Platform，否则 WinUI 项目会报错
-dotnet build src\GIMI-ModManager.sln -c Debug -p:Platform=x64
+dotnet build src\JASM.ModManager.sln -c Debug -p:Platform=x64
 
 # 测试（xunit.v3 + Microsoft.Testing.Platform）
-dotnet test src\GIMI-ModManager.sln
+dotnet test src\JASM.ModManager.sln
 
 # 发布：产出 output\ 与 JASM_v{version}.7z，默认包含 Elevator.exe
 python Build\Release.py                 # 框架依赖
 python Build\Release.py SelfContained   # 自包含（不构建 AutoUpdater）
 ```
 
-也可以在 Visual Studio 中打开 `src\GIMI-ModManager.sln`，右键 `GIMI-ModManager.WinUI` 项目选择发布。
+也可以在 Visual Studio 中打开 `src\JASM.ModManager.sln`，右键 `JASM.ModManager.WinUI` 项目选择发布。
 
 `Build\Release.py` 会先在 `PATH` 中查找 `7z`，找不到再查 `C:\Program Files\7-Zip\7z.exe`；
 两者都不存在时仍会铺好 `output\`，只是跳过压缩步骤。

@@ -1,2 +1,2 @@
-// 参见 GIMI-ModManager.Core/GlobalUsings.cs
-global using GIMI_ModManager.Core.Contracts.Entities;
+// 参见 JASM.ModManager.Core/GlobalUsings.cs
+global using JASM.ModManager.Core.Contracts.Entities;

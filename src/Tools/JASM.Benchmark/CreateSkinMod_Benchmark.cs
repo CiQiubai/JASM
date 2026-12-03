@@ -1,7 +1,7 @@
 ﻿using BenchmarkDotNet.Attributes;
-using GIMI_ModManager.Core.Contracts.Entities;
-using GIMI_ModManager.Core.Entities.Mods.Contract;
-using GIMI_ModManager.Core.Entities.Mods.SkinMod;
+using JASM.ModManager.Core.Contracts.Entities;
+using JASM.ModManager.Core.Entities.Mods.Contract;
+using JASM.ModManager.Core.Entities.Mods.SkinMod;
 
 namespace JASM.Benchmark;
 

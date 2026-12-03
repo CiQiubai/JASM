@@ -1,0 +1,111 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net11.0-windows10.0.22621.0</TargetFramework>
+		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+		<RootNamespace>JASM.ModManager.WinUI</RootNamespace>
+		<ApplicationIcon>Assets/WindowIcon.ico</ApplicationIcon>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<Platforms>x86;x64;arm64</Platforms>
+		<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+		<PublishProfile>FolderProfile.pubxml</PublishProfile>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<UseWinUI>true</UseWinUI>
+		<EnableMsixTooling>true</EnableMsixTooling>
+		<WindowsPackageType>None</WindowsPackageType>
+		<!-- x-release-please-start-version -->
+		<VersionPrefix>2.22.9</VersionPrefix>
+		<!-- x-release-please-end -->
+		<Title>JASM - Just Another Skin Manager</Title>
+		<AssemblyName>JASM - Just Another Skin Manager</AssemblyName>
+		<CsWinRTAotOptimizerEnabled>false</CsWinRTAotOptimizerEnabled>
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" />
+		<PackageReference Include="CommunityToolkit.WinUI.Animations" />
+		<PackageReference Include="CommunityToolkit.WinUI.Controls.Primitives" />
+		<PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" />
+		<PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
+		<!-- Provides GridSplitter, used by GbModPageWindow.xaml and ModUpdateAvailableWindow.xaml -->
+		<PackageReference Include="CommunityToolkit.WinUI.Controls.Sizers" />
+		<PackageReference Include="CommunityToolkit.WinUI.Converters" />
+		<PackageReference Include="CommunityToolkit.WinUI.Extensions" />
+		<PackageReference Include="CommunityToolkit.WinUI.UI.Controls.DataGrid" />
+		<PackageReference Include="FluentValidation" />
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<PackageReference Include="Microsoft.Extensions.Http" />
+		<PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+		<PackageReference Include="Microsoft.Extensions.Localization" />
+		<PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+		<PackageReference Include="Microsoft.Windows.CsWin32">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.WindowsAppSDK" />
+		<PackageReference Include="Microsoft.Xaml.Behaviors.WinUI.Managed" />
+		<PackageReference Include="Polly" />
+		<PackageReference Include="Polly.Extensions" />
+		<PackageReference Include="Polly.RateLimiting" />
+		<PackageReference Include="Serilog" />
+		<PackageReference Include="Serilog.Expressions" />
+		<PackageReference Include="Serilog.Extensions.Hosting" />
+		<PackageReference Include="Serilog.Settings.Configuration" />
+		<PackageReference Include="Serilog.Sinks.Debug" />
+		<PackageReference Include="Serilog.Sinks.File" />
+		<PackageReference Include="WindowsDisplayAPI" />
+		<PackageReference Include="WinUIEx" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\JASM.ModManager.Core\JASM.ModManager.Core.csproj" />
+		<ProjectReference Include="..\JASM.SourceGenerators\JASM.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<!-- Assets are auto-included as Content items by Microsoft.WinUI.props; the entries below only
+		 control which of them are copied to the output directory. -->
+	<ItemGroup>
+		<Content Update="Assets\Fonts\zh-cn2.ttf;Assets\WindowIcon.ico">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<!-- Game assets are copied as plain files instead of package content -->
+		<Content Remove="Assets\convert.py;Assets\easterEgg.mp3;Assets\Games\**;Assets\ModPanePlaceholder.webp;Assets\NPC_Icon.png;Assets\Weapon_Icon.png" />
+		<None Update="Assets\Games\**;Assets\ModPanePlaceholder.webp;Assets\NPC_Icon.png;Assets\Weapon_Icon.png">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Remove="Assets\easterEgg.mp3;Assets\Fonts\zh-cn2.ttf" />
+		<EmbeddedResource Include="Assets\easterEgg.mp3" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Strings\**\*.resw;Strings\**\*.resx">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
+	<!-- XAML files are imported as Page/ApplicationDefinition items by Microsoft.WinUI.props
+		 (Generator=MSBuild:Compile, XamlRuntime=WinUI). Add <Page Update="..."> only for files
+		 that need non-default metadata. -->
+	<ItemGroup>
+		<None Remove="**\*.xaml" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="appsettings.json">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<Manifest Include="$(ApplicationManifest)" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+		<ProjectCapability Include="Msix" />
+	</ItemGroup>
+
+	<PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+		<HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+	</PropertyGroup>
+
+	<ProjectExtensions><VisualStudio><UserProperties assets_4games_4zzz_4game_1json__JsonSchema="json" /></VisualStudio></ProjectExtensions>
+</Project>

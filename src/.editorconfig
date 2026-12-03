@@ -134,7 +134,7 @@ dotnet_naming_style.underscore_camel_case_style.capitalization = camel_case
 
 # DependencyProperty registration fields are a framework requirement: they must stay
 # `public static readonly DependencyProperty <Name>Property`. The field naming rule does not apply.
-[{GIMI-ModManager.WinUI/Views/Controls/*.cs,GIMI-ModManager.WinUI/Views/CharacterDetailsPages/*.cs,GIMI-ModManager.WinUI/Views/CharacterManager/InputWrapper.xaml.cs,GIMI-ModManager.WinUI/Behaviors/NavigationViewHeaderBehavior.cs,GIMI-ModManager.WinUI/Helpers/NavigationHelper.cs}]
+[{JASM.ModManager.WinUI/Views/Controls/*.cs,JASM.ModManager.WinUI/Views/CharacterDetailsPages/*.cs,JASM.ModManager.WinUI/Views/CharacterManager/InputWrapper.xaml.cs,JASM.ModManager.WinUI/Behaviors/NavigationViewHeaderBehavior.cs,JASM.ModManager.WinUI/Helpers/NavigationHelper.cs}]
 dotnet_diagnostic.IDE1006.severity = none
 
 # ReSharper inspection severities

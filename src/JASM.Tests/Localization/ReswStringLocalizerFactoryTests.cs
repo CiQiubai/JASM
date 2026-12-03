@@ -1,5 +1,5 @@
-using GIMI_ModManager.Core.Services;
-using GIMI_ModManager.Core.Services.Localization;
+using JASM.ModManager.Core.Services;
+using JASM.ModManager.Core.Services.Localization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Globalization;

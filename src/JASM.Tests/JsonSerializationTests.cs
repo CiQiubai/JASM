@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
-using GIMI_ModManager.Core.GamesService;
-using GIMI_ModManager.Core.GamesService.Models;
-using GIMI_ModManager.Core.GamesService.Requests;
-using GIMI_ModManager.Core.Helpers;
-using GIMI_ModManager.Core.Services;
+using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.GamesService.Models;
+using JASM.ModManager.Core.GamesService.Requests;
+using JASM.ModManager.Core.Helpers;
+using JASM.ModManager.Core.Services;
 
 namespace JASM.Tests;
 
@@ -12,7 +12,7 @@ namespace JASM.Tests;
 /// </summary>
 public class JsonSerializationTests : IDisposable
 {
-    private const string GameAssetsPath = @"..\..\..\..\GIMI-ModManager.WinUI\Assets\Games\Genshin";
+    private const string GameAssetsPath = @"..\..\..\..\JASM.ModManager.WinUI\Assets\Games\Genshin";
 
     private readonly List<string> _tempDirectories = [];
 

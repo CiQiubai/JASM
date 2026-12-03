@@ -1,4 +1,4 @@
-using GIMI_ModManager.Core.Services.AppLifecycle;
+using JASM.ModManager.Core.Services.AppLifecycle;
 
 namespace JASM.Tests;
 

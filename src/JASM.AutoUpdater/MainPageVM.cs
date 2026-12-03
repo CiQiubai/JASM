@@ -460,7 +460,7 @@ public partial class MainPageVM : ObservableRecipient
         Log("Clean up finished");
     }
 
-    // 取自 GIMI-ModManager.WinUI/Services/UpdateChecker.cs；只取最近两个发布以避免多余数据。
+    // 取自 JASM.ModManager.WinUI/Services/UpdateChecker.cs；只取最近两个发布以避免多余数据。
     private const string ReleasesApiUrl = "https://api.github.com/repos/Jorixon/JASM/releases?per_page=2";
 
     /// <summary>

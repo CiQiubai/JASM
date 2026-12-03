@@ -8,7 +8,7 @@ namespace JASM.Tests;
 /// </summary>
 public class CoreLayeringTests
 {
-    private const string CoreNamespace = "GIMI_ModManager.Core";
+    private const string CoreNamespace = "JASM.ModManager.Core";
 
     private const string Contracts = CoreNamespace + ".Contracts";
     private const string Entities = CoreNamespace + ".Entities";

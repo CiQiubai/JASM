@@ -1,5 +1,5 @@
-using GIMI_ModManager.Core.Contracts.Results;
-using GIMI_ModManager.Core.Entities.Mods.Contract;
+using JASM.ModManager.Core.Contracts.Results;
+using JASM.ModManager.Core.Entities.Mods.Contract;
 
 namespace JASM.Tests;
 

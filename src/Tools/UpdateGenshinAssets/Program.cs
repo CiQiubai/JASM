@@ -3,7 +3,7 @@
 
 
 using System.Text.Json;
-using GIMI_ModManager.Core.GamesService.JsonModels;
+using JASM.ModManager.Core.GamesService.JsonModels;
 using UpdateGenshinAssets;
 
 var client = new HttpClient();

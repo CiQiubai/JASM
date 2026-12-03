@@ -1,5 +1,5 @@
-﻿using GIMI_ModManager.Core.Contracts.Services;
-using GIMI_ModManager.Core.GamesService;
+﻿using JASM.ModManager.Core.Contracts.Services;
+using JASM.ModManager.Core.GamesService;
 using Microsoft.Extensions.Logging;
 
 namespace JASM.Benchmark;

@@ -1,4 +1,4 @@
-﻿using GIMI_ModManager.Core.Services;
+﻿using JASM.ModManager.Core.Services;
 
 namespace JASM.Benchmark;
 
@@ -7,7 +7,7 @@ namespace JASM.Benchmark;
 /// </summary>
 public static class Helpers
 {
-    private const string SolutionFile = "GIMI-ModManager.sln";
+    private const string SolutionFile = "JASM.ModManager.sln";
 
 
     /// <summary>
@@ -43,7 +43,7 @@ public static class Helpers
     {
         var devProjectFolder = GetDevProjectSrcFolder();
 
-        var assetsFolder = new DirectoryInfo(Path.Combine(devProjectFolder.FullName, "GIMI-ModManager.WinUI", "Assets",
+        var assetsFolder = new DirectoryInfo(Path.Combine(devProjectFolder.FullName, "JASM.ModManager.WinUI", "Assets",
             "Games", game));
 
         if (!assetsFolder.Exists)

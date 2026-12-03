@@ -54,12 +54,12 @@ public class WinUiLayeringTests
     /// <c>AttentionType</c> 与 <c>NotificationType</c> 属于模型自身的序列化设置负载。
     /// 其他所有 <c>Services</c> 命名空间均禁止依赖。
     /// </summary>
-    private const string ModelsAllowedServicesNamespace = "GIMI_ModManager.WinUI.Services.Notifications";
+    private const string ModelsAllowedServicesNamespace = "JASM.ModManager.WinUI.Services.Notifications";
 
     [Fact]
     public void Models_MustNot_DependOn_Services_OutsideNotifications()
     {
-        var models = Path.Combine(RepositoryRoot, "src", "GIMI-ModManager.WinUI", "Models");
+        var models = Path.Combine(RepositoryRoot, "src", "JASM.ModManager.WinUI", "Models");
         Assert.True(Directory.Exists(models), $"未找到目录 {models}，该断言会退化成恒真。");
 
         var offenders = EnumerateSourceFiles(models)
@@ -76,12 +76,12 @@ public class WinUiLayeringTests
     // 仅匹配行首的 using，避免把注释或字符串中的文本误判为依赖。
     private static IEnumerable<string> ReadUiUsings(string file) =>
         File.ReadLines(file).Where(line =>
-            line.StartsWith("using GIMI_ModManager.WinUI.Views", StringComparison.Ordinal) ||
-            line.StartsWith("using GIMI_ModManager.WinUI.ViewModels", StringComparison.Ordinal));
+            line.StartsWith("using JASM.ModManager.WinUI.Views", StringComparison.Ordinal) ||
+            line.StartsWith("using JASM.ModManager.WinUI.ViewModels", StringComparison.Ordinal));
 
     private static IEnumerable<string> ReadServiceUsings(string file) =>
         File.ReadLines(file).Where(line =>
-            line.StartsWith("using GIMI_ModManager.WinUI.Services", StringComparison.Ordinal) &&
+            line.StartsWith("using JASM.ModManager.WinUI.Services", StringComparison.Ordinal) &&
             !line.StartsWith($"using {ModelsAllowedServicesNamespace}", StringComparison.Ordinal));
 
     // 排除构建输出目录，只检查实际源码。
@@ -90,7 +90,7 @@ public class WinUiLayeringTests
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase));
 
-    private static string WinUiServicesDirectory => Path.Combine(RepositoryRoot, "src", "GIMI-ModManager.WinUI", "Services");
+    private static string WinUiServicesDirectory => Path.Combine(RepositoryRoot, "src", "JASM.ModManager.WinUI", "Services");
 
     private static string RepositoryRoot { get; } = FindRepositoryRoot();
 
@@ -102,13 +102,13 @@ public class WinUiLayeringTests
         while (directory is not null)
         {
             if (File.Exists(Path.Combine(directory.FullName, "Directory.Packages.props")) &&
-                Directory.Exists(Path.Combine(directory.FullName, "src", "GIMI-ModManager.WinUI")))
+                Directory.Exists(Path.Combine(directory.FullName, "src", "JASM.ModManager.WinUI")))
                 return directory.FullName;
 
             directory = directory.Parent;
         }
 
         throw new DirectoryNotFoundException(
-            $"从 {AppContext.BaseDirectory} 向上未找到仓库根（含 Directory.Packages.props 与 src/GIMI-ModManager.WinUI）。");
+            $"从 {AppContext.BaseDirectory} 向上未找到仓库根（含 Directory.Packages.props 与 src/JASM.ModManager.WinUI）。");
     }
 }

@@ -1,4 +1,4 @@
-using GIMI_ModManager.Core.Services.GameBanana;
+using JASM.ModManager.Core.Services.GameBanana;
 
 namespace JASM.Tests;
 

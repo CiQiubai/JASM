@@ -1,4 +1,4 @@
-using GIMI_ModManager.Core.Services;
+using JASM.ModManager.Core.Services;
 
 namespace JASM.Tests;
 

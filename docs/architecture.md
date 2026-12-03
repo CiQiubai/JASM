@@ -21,13 +21,13 @@
 
 ```
                         ┌──────────────────────────────┐
-                        │  GIMI-ModManager.WinUI       │  WinExe, WinUI 3
+                        │  JASM.ModManager.WinUI       │  WinExe, WinUI 3
                         │  net11.0-windows10.0.22621.0 │  Views / ViewModels / Services
                         └───────┬──────────────┬───────┘
                     引用        │              │  Analyzer 引用（不参与运行时）
                                 ▼              ▼
               ┌──────────────────────┐  ┌────────────────────────────┐
-              │ GIMI-ModManager.Core │  │ JASM.SourceGenerators      │
+              │ JASM.ModManager.Core │  │ JASM.SourceGenerators      │
               │ net11.0（无 UI 依赖）│  │ netstandard2.0, [Inject]   │
               └──────────┬───────────┘  └────────────────────────────┘
                          │ InternalsVisibleTo
@@ -49,8 +49,8 @@
 
 | 项目 | TFM | 角色 | 包数量 |
 | --- | --- | --- | --- |
-| `GIMI-ModManager.WinUI` | `net11.0-windows10.0.22621.0` | 表现层 + 组合根 + 平台适配 | 28 |
-| `GIMI-ModManager.Core` | `net11.0` | 领域模型 + 应用服务 + 游戏元数据 | 4 |
+| `JASM.ModManager.WinUI` | `net11.0-windows10.0.22621.0` | 表现层 + 组合根 + 平台适配 | 28 |
+| `JASM.ModManager.Core` | `net11.0` | 领域模型 + 应用服务 + 游戏元数据 | 4 |
 | `JASM.SourceGenerators` | `netstandard2.0` | Roslyn 增量生成器，产出 `[Inject]` 属性实现 | 1 |
 | `Elevator` | `net11.0-windows10.0.19041.0` | 提权代理进程（见第 4 章） | 2 |
 | `JASM.AutoUpdater` | `net11.0-windows10.0.22621.0` | 独立更新器（见第 5 章） | 11 |
@@ -121,13 +121,13 @@ Services/ModHandling ──▶ Contracts / Models（不得依赖 Views / ViewMod
 | --- | --- | --- |
 | `Contracts → Services` | `Contracts/Services/ISkinManagerService.cs:7` | `SetModStatus` / `GetOptions` → `Contracts/Services/Enums/`；`RefreshResult`（含 `DuplicateMods`）→ `Contracts/Results/RefreshResult.cs`；`ExportProgress` 从 `Services/SkinManagerService.cs` 迁到 `Contracts/Results/ExportProgress.cs` |
 | `Entities → GamesService` | `Entities/CharacterModList.cs:3`（仅需 `GamesService.Interfaces.IModdableObject`） | `IModdableObject` 连同其必需的 `InternalName`、`INameable`、`IImageSupport`、`ICategory` 一起迁入 `Contracts/Entities/`，`GamesService` 反向引用 |
-| `Helpers → Entities` | `Helpers/IniConfigHelpers.cs:1` | 文件移入 `Entities/Mods/IniConfigHelpers.cs`，命名空间改为 `GIMI_ModManager.Core.Entities.Mods`（它本就只被 `Entities.Mods` 消费） |
+| `Helpers → Entities` | `Helpers/IniConfigHelpers.cs:1` | 文件移入 `Entities/Mods/IniConfigHelpers.cs`，命名空间改为 `JASM.ModManager.Core.Entities.Mods`（它本就只被 `Entities.Mods` 消费） |
 
 **契约层内联类型**：`ISkinManagerService.cs` 原有 109 行，接口 + 2 个枚举 + 1 个结构混居。拆分后该文件为 83 行，只剩 3 条 `using` 和 1 个接口声明。
 
 **`GetCategoryFolderPath` 签名调整**：原签名为 `GetCategoryFolderPath(ICategory category)`。`ICategory : INameable`，而 `INameable.InternalName` 是 `{ get; internal init; }`，WinUI 侧无法构造 `ICategory` 实例。改为 `GetCategoryFolderPath(InternalName categoryInternalName)` —— `InternalName` 有公开构造函数且带 `implicit operator string`，调用方改为传 `category.InternalName`，行为不变。
 
-**`GlobalUsings.cs` 折中**：`InternalName` / `INameable` / `IModdableObject` / `ICategory` 是几乎每个 Core 文件都会用到的词汇。为迁移这 4 个类型，`Core`、`WinUI`、`Tools/UpdateGenshinAssets` 各新增一个 `GlobalUsings.cs` 声明 `global using GIMI_ModManager.Core.Contracts.Entities;`，避免改动 71 个文件的 `using` 列表。这是刻意的取舍：**词汇类型可以全局可见，但依赖方向仍由架构测试固化**。
+**`GlobalUsings.cs` 折中**：`InternalName` / `INameable` / `IModdableObject` / `ICategory` 是几乎每个 Core 文件都会用到的词汇。为迁移这 4 个类型，`Core`、`WinUI`、`Tools/UpdateGenshinAssets` 各新增一个 `GlobalUsings.cs` 声明 `global using JASM.ModManager.Core.Contracts.Entities;`，避免改动 71 个文件的 `using` 列表。这是刻意的取舍：**词汇类型可以全局可见，但依赖方向仍由架构测试固化**。
 
 **`Contracts ↔ Entities` 互相引用 —— 接受的例外**：`Contracts/Entities/ICharacterModList.cs`、`ISkinMod.cs`、`Contracts/Results/Results.cs`、`Contracts/Services/ISkinManagerService.cs` 仍引用 `Core.Entities`。原因是契约需要把 `CharacterSkinEntry`、`ModFolderChangedArgs`、`SkinModSettingsManager` 这类具体类型放进签名里。R1 只禁止 `Contracts` 向上依赖 `Services` / `GamesService` / `Helpers`，**不禁止** `Contracts → Entities`。若要彻底解耦，需要为每个实体再抽一层 DTO，收益远低于成本，暂不做。
 
@@ -162,7 +162,7 @@ Services/ModHandling ──▶ Contracts / Models（不得依赖 Views / ViewMod
 
 #### Models 解 Services 环（T2.7）
 
-`Models` 原本有 6 个文件 `using GIMI_ModManager.WinUI.Services`，但其中 3 个（`ModModel`、`CustomControlTemplates/SelectCharacterTemplate`、`Models/ViewModels/CharacterVM` 的 `CharacterVM` 与 `SkinVM`）只是为了拿一张占位图：`ImageHandlerService.StaticPlaceholderImageUri`。一个静态只读 `Uri` 让整个模型层反向依赖服务层，是典型的层次泄漏。
+`Models` 原本有 6 个文件 `using JASM.ModManager.WinUI.Services`，但其中 3 个（`ModModel`、`CustomControlTemplates/SelectCharacterTemplate`、`Models/ViewModels/CharacterVM` 的 `CharacterVM` 与 `SkinVM`）只是为了拿一张占位图：`ImageHandlerService.StaticPlaceholderImageUri`。一个静态只读 `Uri` 让整个模型层反向依赖服务层，是典型的层次泄漏。
 
 | 处置 | 说明 |
 | --- | --- |
@@ -178,7 +178,7 @@ Services/ModHandling ──▶ Contracts / Models（不得依赖 Views / ViewMod
 
 架构测试位于 `JASM.Tests/CoreLayeringTests.cs`，使用 `NetArchTest.Rules` 1.3.2（T2.4 引入，仅测试项目引用）。另有 `CoreNamespaces_ContainTypes_SoLayeringRulesAreNotVacuous` 理论测试守护三个命名空间非空，防止规则退化成恒真断言。
 
-WinUI 侧的 R6 由 `JASM.Tests/WinUiLayeringTests.cs` 守护（`JASM.Tests` 不引用 WinUI 程序集，因此改为扫描源码 `using` 行；仓库根从 `AppContext.BaseDirectory` 向上查找 `Directory.Packages.props` + `src/GIMI-ModManager.WinUI` 定位，找不到时直接失败而非静默跳过）。
+WinUI 侧的 R6 由 `JASM.Tests/WinUiLayeringTests.cs` 守护（`JASM.Tests` 不引用 WinUI 程序集，因此改为扫描源码 `using` 行；仓库根从 `AppContext.BaseDirectory` 向上查找 `Directory.Packages.props` + `src/JASM.ModManager.WinUI` 定位，找不到时直接失败而非静默跳过）。
 
 | 规则 | 断言 | 测试方法名 | 失败提示 |
 | --- | --- | --- | --- |
@@ -206,7 +206,7 @@ WinUI 侧的 R6 由 `JASM.Tests/WinUiLayeringTests.cs` 守护（`JASM.Tests` 不
 
 ### 3.1 唯一的容器边界
 
-`GIMI-ModManager.WinUI/App.xaml.cs` 是全仓库**唯一**创建 `IServiceProvider` 的地方：
+`JASM.ModManager.WinUI/App.xaml.cs` 是全仓库**唯一**创建 `IServiceProvider` 的地方：
 
 ```
 App(string[] args)
@@ -242,11 +242,11 @@ App(string[] args)
 | `CreateTempDirectory()` | 在 `TempDirectory` 下新建唯一子目录，返回 `TempDirectoryScope`（`Dispose` 时递归删除） | `App.GetUniqueTmpFolder()` |
 | `LogsDirectory` / `LogFilePath` | `logs` / `logs/log.txt` | Serilog 的相对路径 `"logs\\log.txt"` 与 `NotificationsViewModel` 各自拼接 |
 
-注入方式按类型分两种：`Services/` 与 `Core` 下的类型一律加构造参数（`LifeCycleService`、`AutoUpdaterService`、`ModDragAndDropService`、`Localizer`、`ElevatorService`、`ModInstallation` 等，如 `Localizer` 构造注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）；只有 `Views/` 下由 XAML 激活的 `Page` / `Window` 与由 XAML 直接实例化的 ViewModel 使用 `[Inject] partial` 惰性属性。无法注入的两处——`MainWindow`（在 `App` 构造函数内创建，早于 DI 容器构建）与 `Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
+注入方式按类型分两种：`Services/` 与 `Core` 下的类型一律加构造参数（`LifeCycleService`、`AutoUpdaterService`、`ModDragAndDropService`、`Localizer`、`ElevatorService`、`ModInstallation` 等，如 `Localizer` 构造注入 `IStringLocalizerFactory` 与 `IResourceCatalog`）；只有 `Views/` 下由 XAML 激活的 `Page` / `Window` 与由 XAML 直接实例化的 ViewModel 使用 `[Inject] partial` 惰性属性。无法注入的两处——`MainWindow`（由容器延迟创建，构造函数保持无参）与 `Models/PlaceholderImage.cs` 的静态 `Uri`——使用 `AppPathProvider.Default`（同一根目录，不带 Debug 临时后缀）。
 
 临时目录的生命周期可选：`CreateTempDirectory()` 返回 `Core/Contracts/Services/TempDirectoryScope`（包装 `DirectoryInfo` 并隐式转换，转发 `FullName` / `Name` / `Parent` / `Exists`），调用方按需 `using var scratch = pathProvider.CreateTempDirectory();`，`Dispose` 时递归删除。删除是尽力而为的（文件仍被占用时静默跳过，关闭时由 `LifeCycleService` 整体清理兜底），所以安装流程把目录交给异步安装监视器的地方不要提前释放。该类型放在 `Contracts` 而非 `Services`，以满足 §3.1 的 R1 分层约束。
 
-**`[已解决]` 窗口静态状态**：`App.AppTitlebar` 已删除（`TitleBarHelper.ApplySystemThemeToCaptionButtons(ElementTheme)` 改为显式接收主题）；`App.MainWindow` 静态成员也已**彻底移除**——主窗口现在是 `App` 的私有字段 `_mainWindow`，仅在构造函数内创建并注册为 DI 单例，全程序集唯一的对外入口是 `IWindowManagerService.MainWindow`（`WindowManagerService` 构造注入 `MainWindow`，属性类型收窄为 `WindowEx`）。依赖窗口的非 UI 类型改为构造函数注入 `IWindowManagerService`；UI 线程调度不再直接取窗口的 `DispatcherQueue`，统一通过 `Contracts/Services/IUiDispatcher`（实现 `Services/UiDispatcher.cs`，包装主窗口的 `DispatcherQueue`）注入。需要窗口实例本身（`XamlRoot`、文件选择器 `hwnd`、`ContentDialog` 尺寸）的地方同样走 `IWindowManagerService.MainWindow`，`TitleBarHelper.UpdateTitleBar` / `ApplySystemThemeToCaptionButtons` 也改为显式接收窗口参数。
+**`[已解决]` 窗口静态状态**：`App.AppTitlebar` 已删除（`TitleBarHelper.ApplySystemThemeToCaptionButtons(ElementTheme)` 改为显式接收主题）；`App.MainWindow` 静态成员也已**彻底移除**——主窗口现在由容器以 `AddSingleton<MainWindow>(_ => new MainWindow())` 延迟创建，`OnLaunched` 激活阶段首次解析并赋给 `App` 的私有字段 `_mainWindow`（在 `App` 构造函数内创建 Window 会让 WinUI 同步重入 `OnLaunched`，此时组合根尚未构建完成），全程序集唯一的对外入口是 `IWindowManagerService.MainWindow`（`WindowManagerService` 构造注入 `MainWindow`，属性类型收窄为 `WindowEx`）。依赖窗口的非 UI 类型改为构造函数注入 `IWindowManagerService`；UI 线程调度不再直接取窗口的 `DispatcherQueue`，统一通过 `Contracts/Services/IUiDispatcher`（实现 `Services/UiDispatcher.cs`，包装主窗口的 `DispatcherQueue`）注入。需要窗口实例本身（`XamlRoot`、文件选择器 `hwnd`、`ContentDialog` 尺寸）的地方同样走 `IWindowManagerService.MainWindow`，`TitleBarHelper.UpdateTitleBar` / `ApplySystemThemeToCaptionButtons` 也改为显式接收窗口参数。
 
 **`[规则]`** 新增代码**不得**重新引入 `App` 上的窗口静态成员：需要窗口句柄、`XamlRoot` 或窗口尺寸时注入 `IWindowManagerService`，需要在 UI 线程调度时注入 `IUiDispatcher`。
 
@@ -293,7 +293,7 @@ App(string[] args)
 
 | 位置 | 写法 |
 | --- | --- |
-| XAML | `xmlns:l="using:GIMI_ModManager.WinUI.Localization"` + `l:Uids.Uid="/Stem/Slug"`，文本写进 `Strings/<culture>/Stem.resw` |
+| XAML | `xmlns:l="using:JASM.ModManager.WinUI.Localization"` + `l:Uids.Uid="/Stem/Slug"`，文本写进 `Strings/<culture>/Stem.resw` |
 | C# 对话框 / 通知 | `Localizer.GetLocalizedStringOrDefault("/Dialogs/Slug", "English default")`、`"/Notifications/Slug"` |
 | C# 含变量的文案 | `Localizer.GetFormattedStringOrDefault("/Dialogs/Slug", "English {0} template", value)`，资源值同样写 `{0}` 占位符 |
 
@@ -657,19 +657,19 @@ public SkinManagerService(IGameService gameService, ModCrawlerService modCrawler
 | 新增包（Stage 3） | `Microsoft.Extensions.Options.DataAnnotations` `11.0.0`（`WinUI`）——`ValidateDataAnnotations()` 的所在程序集，`Microsoft.Extensions.Hosting` 不传递它 |
 | 已确认**不可**删除 | `CommunityToolkit.WinUI.Controls.Primitives`（`SwitchPresenter` 用于 5 个 XAML）、`CommunityToolkit.WinUI.Controls.Sizers`（`GridSplitter` 用于 `GbModPageWindow.xaml:225`、`ModUpdateAvailableWindow.xaml:246`）、`Serilog.Expressions`（`ExpressionTemplate`）、`CommunityToolkit.WinUI.UI.Controls.DataGrid`（53 处使用） |
 
-**新增包的流程**：先在 `Directory.Packages.props` 加版本 → 再在目标 csproj 加无 `Version` 的 `PackageReference` → 运行 `dotnet list src/GIMI-ModManager.sln package --include-transitive` 确认每个包只有一个版本。
+**新增包的流程**：先在 `Directory.Packages.props` 加版本 → 再在目标 csproj 加无 `Version` 的 `PackageReference` → 运行 `dotnet list src/JASM.ModManager.sln package --include-transitive` 确认每个包只有一个版本。
 
 ## 附录 B：构建、测试与发布
 
 ```powershell
 # 构建（必须带 Platform，否则 WinUI 项目报错）
-dotnet build src\GIMI-ModManager.sln -c Debug -p:Platform=x64
+dotnet build src\JASM.ModManager.sln -c Debug -p:Platform=x64
 
 # 测试（xunit.v3 + Microsoft.Testing.Platform）
-dotnet test src\GIMI-ModManager.sln
+dotnet test src\JASM.ModManager.sln
 
 # 包一致性检查
-dotnet list src\GIMI-ModManager.sln package --include-transitive
+dotnet list src\JASM.ModManager.sln package --include-transitive
 
 # 发布（产出 output\ 与 JASM_v{version}.7z，默认包含 Elevator.exe）
 python Build\Release.py                 # 框架依赖

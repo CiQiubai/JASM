@@ -20,7 +20,7 @@ jobs:
           release-type: simple
           package-name: jasm
           extra-files: |
-                        src/GIMI-ModManager.WinUI/GIMI-ModManager.WinUI.csproj
+                        src/JASM.ModManager.WinUI/JASM.ModManager.WinUI.csproj
           changelog-types: >
             [
               { "type": "revert", "section": "Reverts", "hidden": false },

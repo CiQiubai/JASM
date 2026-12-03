@@ -1,8 +1,8 @@
 ﻿using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Engines;
-using GIMI_ModManager.Core.Contracts.Services;
-using GIMI_ModManager.Core.GamesService;
-using GIMI_ModManager.Core.Services;
+using JASM.ModManager.Core.Contracts.Services;
+using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.Services;
 using Microsoft.Extensions.Logging;
 
 namespace JASM.Benchmark;
