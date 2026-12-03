@@ -260,7 +260,12 @@ public class LifeCycleService(
             return;
 
         _logger.LogDebug("Exiting without shutdown cleanup...");
-        _uiDispatcher.TryEnqueue(() => Application.Current.Exit());
+        if (_uiDispatcher.TryEnqueue(() => Application.Current.Exit()))
+            return;
+
+        // UI 线程已不可用：直接结束进程，否则调用方会一直挂起且没有任何窗口。
+        _logger.LogWarning("Could not enqueue exit to the UI thread, exiting process directly");
+        Environment.Exit(0);
     }
 
     // 在 UI 线程上退出应用；使用 Interlocked 保证只执行一次

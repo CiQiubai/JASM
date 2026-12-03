@@ -21,6 +21,9 @@
   <data name="ModsReorganized" xml:space="preserve">
 	<value>Mod 已重新整理。</value>
   </data>
+  <data name="ModsReorganizedDetails" xml:space="preserve">
+	<value>已将 {0} 个 Mod 移动到新的角色文件夹。</value>
+  </data>
   <data name="ErrorRestartingApp" xml:space="preserve">
 	<value>重启应用时出错</value>
   </data>

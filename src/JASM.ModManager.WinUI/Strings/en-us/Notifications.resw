@@ -21,6 +21,9 @@
   <data name="ModsReorganized" xml:space="preserve">
 	<value>Mods reorganized.</value>
   </data>
+  <data name="ModsReorganizedDetails" xml:space="preserve">
+	<value>Moved {0} mods to new character folders.</value>
+  </data>
   <data name="ErrorRestartingApp" xml:space="preserve">
 	<value>Error restarting app</value>
   </data>

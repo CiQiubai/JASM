@@ -96,11 +96,12 @@ public partial class App : Application
 
         var services = hostBuilder.Services;
 
+        // 激活处理器被单例 ActivationService 捕获，注册为单例以避免 captive dependency
         // 默认激活处理器
-        services.AddTransient<ActivationHandler<LaunchActivatedEventArgs>, DefaultActivationHandler>();
+        services.AddSingleton<ActivationHandler<LaunchActivatedEventArgs>, DefaultActivationHandler>();
 
         // 其他激活处理器
-        services.AddTransient<IActivationHandler, FirstTimeStartupActivationHandler>();
+        services.AddSingleton<IActivationHandler, FirstTimeStartupActivationHandler>();
 
         // 服务
         // 时钟接缝：Core 服务通过 TimeProvider 取时间而不是直接调用 DateTime.Now，
@@ -299,8 +300,9 @@ public partial class App : Application
             .AddPage<CreateCharacterViewModel, CreateCharacterPage>());
 
         // 非导航目标的视图（外壳页、对话框、子视图模型）
-        services.AddTransient<ShellPage>();
-        services.AddTransient<ShellViewModel>();
+        // ShellPage 被单例 ActivationService 捕获，注册为单例以避免 captive dependency
+        services.AddSingleton<ShellPage>();
+        services.AddSingleton<ShellViewModel>();
         services.AddTransient<CommandProcessViewer>();
         services.AddTransient<CommandProcessViewerViewModel>();
         services.AddTransient<CreateCommandView>();

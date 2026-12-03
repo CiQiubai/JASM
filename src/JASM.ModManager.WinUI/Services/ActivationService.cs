@@ -13,6 +13,7 @@ using JASM.ModManager.WinUI.Services.Notifications;
 using JASM.ModManager.WinUI.Views;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Text;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System.Security.Principal;
@@ -38,7 +39,6 @@ public class ActivationService : IActivationService
     private readonly IEnumerable<IActivationHandler> _activationHandlers;
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly ILocalSettingsService _localSettingsService;
-    private readonly IGameService _gameService;
     private readonly ILanguageLocalizer _languageLocalizer;
     private readonly ElevatorService _elevatorService;
     private readonly GenshinProcessManager _genshinProcessManager;
@@ -48,9 +48,25 @@ public class ActivationService : IActivationService
     private readonly AutoUpdaterService _autoUpdaterService;
     private readonly SelectedGameService _selectedGameService;
     private readonly ModUpdateAvailableChecker _modUpdateAvailableChecker;
-    private readonly ModNotificationManager _modNotificationManager;
     private readonly LifeCycleService _lifeCycleService;
     private readonly string[] _args = Environment.GetCommandLineArgs().Skip(1).ToArray();
+
+    // 用于命令行帮助文本的受支持游戏名列表
+    private static readonly string SupportedGameNames =
+        string.Join('|', Enum.GetNames<SupportedGames>().Select(name => name.ToLowerInvariant()));
+
+    // 另一个实例的主窗口可能还在创建，句柄会短暂为 0：轮询一段时间后再判定是否已在运行
+    private const int OtherInstanceWindowPollAttempts = 20;
+    private static readonly TimeSpan OtherInstanceWindowPollInterval = TimeSpan.FromMilliseconds(250);
+
+    // 等待已运行实例完成关闭：需覆盖 LifeCycleService 的 10s 关键区等待与 30s 看门狗
+    private static readonly TimeSpan OtherInstanceShutdownTimeout = TimeSpan.FromSeconds(45);
+
+    // 让位退出时的兜底时限：UI 线程迟迟未退出时强制结束进程，避免无窗口挂起
+    private static readonly TimeSpan ExitFallbackDelay = TimeSpan.FromSeconds(10);
+
+    private static readonly TimeSpan StartupPopupDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan StartupPopupDelayAfterAdminWarning = TimeSpan.FromSeconds(1);
 
     /// <summary>创建激活服务。</summary>
     /// <param name="defaultHandler">默认的启动激活处理器。</param>
@@ -63,11 +79,9 @@ public class ActivationService : IActivationService
     /// <param name="updateChecker">应用更新检查器。</param>
     /// <param name="windowManagerService">窗口与对话框管理服务。</param>
     /// <param name="autoUpdaterService">自动更新服务。</param>
-    /// <param name="gameService">游戏信息服务。</param>
     /// <param name="languageLocalizer">语言本地化器。</param>
     /// <param name="selectedGameService">当前选中游戏的服务。</param>
     /// <param name="modUpdateAvailableChecker">模组更新检查器。</param>
-    /// <param name="modNotificationManager">模组通知管理器。</param>
     /// <param name="navigationViewService">导航视图服务。</param>
     /// <param name="skinManagerService">皮肤/模组管理服务。</param>
     /// <param name="notificationManager">通知管理器。</param>
@@ -80,10 +94,9 @@ public class ActivationService : IActivationService
         ILocalSettingsService localSettingsService,
         ElevatorService elevatorService, GenshinProcessManager genshinProcessManager,
         ThreeDMigtoProcessManager threeDMigtoProcessManager, UpdateChecker updateChecker,
-        IWindowManagerService windowManagerService, AutoUpdaterService autoUpdaterService, IGameService gameService,
+        IWindowManagerService windowManagerService, AutoUpdaterService autoUpdaterService,
         ILanguageLocalizer languageLocalizer, SelectedGameService selectedGameService,
-        ModUpdateAvailableChecker modUpdateAvailableChecker,
-        ModNotificationManager modNotificationManager, INavigationViewService navigationViewService,
+        ModUpdateAvailableChecker modUpdateAvailableChecker, INavigationViewService navigationViewService,
         ISkinManagerService skinManagerService, NotificationManager notificationManager,
         LifeCycleService lifeCycleService, ILogger<ActivationService> logger, ShellPage shell,
         IUiDispatcher uiDispatcher)
@@ -101,11 +114,9 @@ public class ActivationService : IActivationService
         _updateChecker = updateChecker;
         _windowManagerService = windowManagerService;
         _autoUpdaterService = autoUpdaterService;
-        _gameService = gameService;
         _languageLocalizer = languageLocalizer;
         _selectedGameService = selectedGameService;
         _modUpdateAvailableChecker = modUpdateAvailableChecker;
-        _modNotificationManager = modNotificationManager;
         _navigationViewService = navigationViewService;
         _skinManagerService = skinManagerService;
         _notificationManager = notificationManager;
@@ -116,7 +127,8 @@ public class ActivationService : IActivationService
     /// <param name="activationArgs">激活事件参数。</param>
     public async Task ActivateAsync(object activationArgs)
     {
-        // 尽早挂上，否则启动期抛异常时窗口关闭会跳过清理。
+        // 尽早挂上，否则启动期抛异常时窗口关闭会跳过清理；先解绑避免重复激活时重复订阅。
+        _windowManagerService.MainWindow.Closed -= OnApplicationExit;
         _windowManagerService.MainWindow.Closed += OnApplicationExit;
 
 #if DEBUG
@@ -125,79 +137,109 @@ public class ActivationService : IActivationService
         _logger.LogInformation("JASM starting up in RELEASE mode...");
 #endif
 
-        await HandleLaunchArgsAsync();
-
-        // 检查是否已有另一个 JASM 实例在运行
-        await CheckIfAlreadyRunningAsync();
-
-        // 执行激活前的任务。
-        await InitializeAsync();
-
-        // 设置主窗口内容。
-        if (_windowManagerService.MainWindow.Content == null)
+        try
         {
-            _windowManagerService.MainWindow.Content = _shell;
+            // --help 需要在任何窗口操作之前处理，否则控制台输出会被跳过。
+            if (await TryHandleHelpArgAsync())
+                return;
+
+            // --switch 需要先关闭已运行的实例，因此启动参数必须在单实例检测之前处理。
+            await HandleLaunchArgsAsync();
+
+            // 检查是否已有另一个 JASM 实例在运行
+            await CheckIfAlreadyRunningAsync();
+
+            // 执行激活前的任务。
+            await InitializeAsync();
+
+            // 设置主窗口内容。
+            if (_windowManagerService.MainWindow.Content == null)
+            {
+                _windowManagerService.MainWindow.Content = _shell;
+            }
+
+            // 通过 ActivationHandlers 处理激活。
+            await HandleActivationAsync(activationArgs);
+
+            // 激活主窗口。
+            _windowManagerService.MainWindow.Activate();
+
+            // 执行激活后的任务。
+            await StartupAsync();
+
+            // 显示弹窗
+            ShowStartupPopups();
         }
-
-        // 通过 ActivationHandlers 处理激活。
-        await HandleActivationAsync(activationArgs);
-
-        // 激活主窗口。
-        _windowManagerService.MainWindow.Activate();
-
-        // 执行激活后的任务。
-        await StartupAsync();
-
-        // 显示弹窗
-        ShowStartupPopups();
+        catch (Exception e)
+        {
+            _logger.LogCritical(e, "JASM activation failed");
+            throw;
+        }
     }
 
     private async Task CheckIfAlreadyRunningAsync()
     {
-        var isJasmRunningHWND = await IsJasmRunning();
+        var otherInstanceWindow = await WaitForOtherInstanceWindowAsync();
 
-        if (!isJasmRunningHWND.HasValue)
+        if (otherInstanceWindow is not { } hWnd)
             return;
-
-        var hWnd = isJasmRunningHWND.Value;
 
         _logger.LogInformation("JASM is already running, exiting...");
-        try
-        {
-            PInvoke.ShowWindow(hWnd, SHOW_WINDOW_CMD.SW_RESTORE);
-            PInvoke.SetWindowPos(hWnd, new HWND(IntPtr.Zero), 0, 0, 0, 0,
-                SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
-            PInvoke.SetForegroundWindow(hWnd);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Could not bring JASM to foreground");
-            return;
-        }
+
+        if (hWnd.Equals(default(HWND)))
+            _logger.LogWarning("Another JASM instance is running but has no main window; exiting without activating it");
+        else
+            TryBringToForeground(hWnd);
 
         // 清理会删掉临时目录，而那个目录正被另一个实例用着，所以直接退出。
         _lifeCycleService.ExitWithoutCleanup();
-        await Task.Delay(-1);
+        await ExitAfterYieldingAsync();
     }
 
-
-    private async Task<HWND?> IsJasmRunning()
+    // Win32 调用失败时只返回 false，不会抛异常，因此显式检查返回值而不是用 try/catch。
+    // 这里也不能用 SetWindowPos 移动窗口，否则会覆盖另一个实例的窗口位置。
+    private void TryBringToForeground(HWND hWnd)
     {
-        nint? processHandle;
-        try
-        {
-            processHandle = await _lifeCycleService.CheckIfAlreadyRunningAsync();
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Could not determine if JASM is already running. Assuming not");
-            return null;
-        }
+        if (!PInvoke.ShowWindow(hWnd, SHOW_WINDOW_CMD.SW_RESTORE))
+            _logger.LogWarning("Failed to restore the window of the running JASM instance");
 
-        if (processHandle == null)
-            return null;
+        if (!PInvoke.SetForegroundWindow(hWnd))
+            _logger.LogWarning("Failed to bring the running JASM instance to the foreground");
+    }
 
-        return new HWND(processHandle.Value);
+    // 等待另一个实例的主窗口出现：进程可能还在启动，此时主窗口句柄为 0。
+    // 直接按 0 判定会让新实例静默退出、旧实例窗口还没显示，用户看起来像“双击没反应”。
+    private async Task<HWND?> WaitForOtherInstanceWindowAsync()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            nint? handle;
+            try
+            {
+                handle = await _lifeCycleService.CheckIfAlreadyRunningAsync().ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Could not determine if JASM is already running. Assuming not");
+                return null;
+            }
+
+            if (handle is null)
+                return null;
+
+            var hWnd = new HWND(handle.Value);
+            if (!hWnd.Equals(default(HWND)) || attempt >= OtherInstanceWindowPollAttempts)
+                return hWnd;
+
+            await Task.Delay(OtherInstanceWindowPollInterval).ConfigureAwait(false);
+        }
+    }
+
+    // 让出给已运行的实例后挂起当前流程；若 UI 线程迟迟没有退出则强制结束进程。
+    private static async Task ExitAfterYieldingAsync()
+    {
+        await Task.Delay(ExitFallbackDelay).ConfigureAwait(false);
+        Environment.Exit(0);
     }
 
     private async Task HandleActivationAsync(object activationArgs)
@@ -207,10 +249,8 @@ public class ActivationService : IActivationService
 
         if (activationHandler is not null)
         {
-            _logger.LogDebug("Handling activation: {ActivationName}",
-                activationHandler?.ActivationName);
-
-            await activationHandler?.HandleAsync(activationArgs)!;
+            _logger.LogDebug("Handling activation: {ActivationName}", activationHandler.ActivationName);
+            await activationHandler.HandleAsync(activationArgs);
         }
 
         if (_defaultHandler.CanHandle(activationArgs))
@@ -251,23 +291,33 @@ public class ActivationService : IActivationService
         if (screenSize == null)
             return;
 
-        if (screenSize.PersistWindowSize && screenSize.Width != 0 && screenSize.Height != 0)
+        if (screenSize.PersistWindowSize && screenSize.Width > 0 && screenSize.Height > 0)
         {
-            _logger.LogDebug($"Window size loaded: {screenSize.Width}x{screenSize.Height}");
+            _logger.LogDebug("Window size loaded: {Width}x{Height}", screenSize.Width, screenSize.Height);
             _windowManagerService.MainWindow.SetWindowSize(screenSize.Width, screenSize.Height);
         }
 
         if (screenSize.PersistWindowPosition)
         {
-            if (screenSize.XPosition != 0 && screenSize.YPosition != 0 &&
-                screenSize.XPosition != MinimizedPosition && screenSize.YPosition != MinimizedPosition)
-                _windowManagerService.MainWindow.AppWindow.Move(new PointInt32(screenSize.XPosition, screenSize.YPosition));
+            if (TryGetRestorablePosition(screenSize, out var position))
+                _windowManagerService.MainWindow.AppWindow.Move(position);
             else
                 _windowManagerService.MainWindow.CenterOnScreen();
-
-            if (screenSize.IsFullScreen)
-                _windowManagerService.MainWindow.Maximize();
         }
+
+        if (screenSize.IsFullScreen)
+            _windowManagerService.MainWindow.Maximize();
+    }
+
+    // 保存的坐标仍可用时返回 true：最小化时的哨兵值、或已断开显示器上的坐标都不可用
+    private static bool TryGetRestorablePosition(ScreenSizeSettings settings, out PointInt32 position)
+    {
+        position = new PointInt32(settings.XPosition, settings.YPosition);
+
+        if (settings.XPosition == MinimizedPosition || settings.YPosition == MinimizedPosition)
+            return false;
+
+        return DisplayArea.GetFromPoint(position, DisplayAreaFallback.None) is not null;
     }
 
     // 拦截窗口关闭，先执行异步清理，清理完成后再真正退出
@@ -300,36 +350,45 @@ public class ActivationService : IActivationService
     // 暂时声明在此处，之后可能会移到其他类中。
     private const string IgnoreAdminWarningKey = "IgnoreAdminPrivelegesWarning";
 
-    /// <summary>处理命令行启动参数（<c>help</c>、<c>--game</c>、<c>--switch</c>）。</summary>
+    /// <summary>处理 <c>--help</c>：附加到父控制台并输出用法，随后退出应用。</summary>
+    /// <returns>已处理帮助参数并正在退出时为 <see langword="true"/>。</returns>
+    private async Task<bool> TryHandleHelpArgAsync()
+    {
+        if (!_args.Any(IsHelpArg))
+            return false;
+
+        // WinUI 似乎无法像普通控制台应用那样启动。
+        // 这个办法勉强可用，但并非完美。
+        // 重写主入口点似乎也不起作用。
+        if (!PInvoke.AttachConsole(unchecked((uint)-1)))
+        {
+            _logger.LogWarning("Could not attach to a console; --help output is unavailable");
+            return false;
+        }
+
+        // TODO: 使用 CommandLineParser 或类似的方案。
+        Console.WriteLine("JASM Command line arguments:");
+        Console.WriteLine(
+            $"      --game <game> - Launch JASM with the specified game selected. Supported games: {SupportedGameNames}");
+        Console.WriteLine(
+            "           --switch - If used with --game, will switch to the selected game if JASM is already running. This is done by exiting the already running instance.");
+
+        _lifeCycleService.ExitWithoutCleanup();
+        await ExitAfterYieldingAsync();
+        return true;
+    }
+
+    private static bool IsHelpArg(string arg) =>
+        arg.Equals("--help", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("-h", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("help", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("/?", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>处理命令行启动参数（<c>--game</c>、<c>--switch</c>）。</summary>
     private async Task HandleLaunchArgsAsync()
     {
         if (_args.Length == 0)
             return;
-
-        var supportedGames = Enum.GetNames<SupportedGames>().Select(v => v.ToLower()).ToArray();
-
-        if (_args.Any(arg => arg.Contains("help", StringComparison.OrdinalIgnoreCase)) &&
-            // WinUI 似乎无法像普通控制台应用那样启动。
-            // 这个办法勉强可用，但并非完美。
-            // 重写主入口点似乎也不起作用。
-            PInvoke.AttachConsole(unchecked((uint)-1)))
-        {
-            // TODO: 使用 CommandLineParser 或类似的方案。
-            Console.WriteLine("JASM Command line arguments:");
-
-            Console.WriteLine(
-                $"      --game <game> - Launch JASM with the specified game selected. Supported games: {string.Join('|', supportedGames)}");
-
-            Console.WriteLine(
-                "           --switch - If used with --game, will switch to the selected game if JASM is already running. This is done by exiting the already running instance.");
-
-            _lifeCycleService.ExitWithoutCleanup();
-            await Task.Delay(-1);
-        }
-
-
-        await _selectedGameService.InitializeAsync().ConfigureAwait(false);
-        var notSelectedGames = await _selectedGameService.GetNotSelectedGameAsync().ConfigureAwait(false);
 
         var launchGameArgIndex =
             Array.FindIndex(_args, arg => arg.Equals("--game", StringComparison.OrdinalIgnoreCase));
@@ -339,57 +398,53 @@ public class ActivationService : IActivationService
         var launchGameArgValue = _args.ElementAtOrDefault(launchGameArgIndex + 1);
         if (launchGameArgValue.IsNullOrEmpty())
         {
-            _logger.LogWarning("No game specified for arg: --game <{ValidGames}>",
-                string.Join('|', Enum.GetNames<SupportedGames>().Select(v => v.ToLower())));
+            _logger.LogWarning("No game specified for arg: --game <{ValidGames}>", SupportedGameNames);
             return;
         }
 
-        var selectedGame = Enum.TryParse<SupportedGames>(launchGameArgValue, true, out var game)
-            ? game
-            : SupportedGames.Genshin;
-
-        if (!notSelectedGames.Contains(selectedGame))
+        // 不接受未定义的枚举值（Enum.TryParse 会把数字字符串也解析成功）
+        if (!Enum.TryParse<SupportedGames>(launchGameArgValue, ignoreCase: true, out var selectedGame) ||
+            !Enum.IsDefined(selectedGame))
+        {
+            _logger.LogWarning("Unknown game '{Game}' for arg: --game <{ValidGames}>", launchGameArgValue,
+                SupportedGameNames);
             return;
+        }
 
+        var notSelectedGames = await _selectedGameService.GetNotSelectedGameAsync().ConfigureAwait(false);
+        if (!notSelectedGames.Contains(selectedGame))
+        {
+            _logger.LogInformation("Game {SelectedGame} is already selected", selectedGame);
+            return;
+        }
+
+        var switchRequested = _args.Any(arg => arg.Equals("--switch", StringComparison.OrdinalIgnoreCase));
         var otherProcess = _lifeCycleService.GetOtherInstanceProcess();
 
         if (otherProcess is not null)
         {
-            if (!_args.Contains("--switch"))
+            if (!switchRequested)
             {
-                // 如果另一个实例正在运行，且未指定 switch 标志，则直接返回。
-                // 之后会由 OtherInstance 检查来处理。
-                // 未指定 --switch 时不终止已运行实例，后续的单实例检测会处理
+                // 已有实例在运行且未指定 --switch：不修改共享设置，交给随后的单实例检测退出本实例。
                 return;
             }
 
-            try
+            using (otherProcess)
             {
-                // 最多等待 5 秒让旧实例退出
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-
-                _logger.LogInformation("Closing running instance of JASM to switch to {SelectedGame}", selectedGame);
-                otherProcess.CloseMainWindow();
-                await otherProcess.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                try
+                {
+                    _logger.LogInformation("Closing running instance of JASM to switch to {SelectedGame}",
+                        selectedGame);
+                    otherProcess.CloseMainWindow();
+                    using var cts = new CancellationTokenSource(OtherInstanceShutdownTimeout);
+                    await otherProcess.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, "Failed to close running instance of JASM");
+                    return;
+                }
             }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Failed to close running instance of JASM");
-                return;
-            }
-
-            try
-            {
-                await _selectedGameService.SaveSelectedGameAsync(selectedGame.ToString()).ConfigureAwait(false);
-                await _selectedGameService.InitializeAsync().ConfigureAwait(false);
-            }
-            catch (Exception e)
-            {
-                // 如果这里出错，我也不知道该怎么处理。
-                _logger.LogError(e, "Failed to save selected game");
-            }
-
-            return;
         }
 
         try
@@ -399,11 +454,9 @@ public class ActivationService : IActivationService
         }
         catch (Exception e)
         {
-            // 如果这里出错，我也不知道该怎么处理。
             _logger.LogError(e, "Failed to save selected game");
             return;
         }
-
 
         _logger.LogInformation("Game selected via launch args: {SelectedGame}", selectedGame);
     }
@@ -411,28 +464,43 @@ public class ActivationService : IActivationService
     // 在 UI 线程上延迟展示启动提示，避免与主窗口初始化相互阻塞
     private void ShowStartupPopups()
     {
-        _uiDispatcher.EnqueueAsync(async () =>
-        {
-            await Task.Delay(2000);
-            await AdminWarningPopup();
-            await Task.Delay(1000);
-            await NewFolderStructurePopup();
-        });
+        _ = ShowStartupPopupsAsync();
     }
 
-    // 若以管理员身份运行则提示风险，允许用户选择不再显示
-    private async Task AdminWarningPopup()
+    private async Task ShowStartupPopupsAsync()
     {
-        var identity = WindowsIdentity.GetCurrent();
+        try
+        {
+            await _uiDispatcher.EnqueueAsync(async () =>
+            {
+                await Task.Delay(StartupPopupDelay);
+                if (!await AdminWarningPopupAsync())
+                    return; // 用户选择退出
+
+                await Task.Delay(StartupPopupDelayAfterAdminWarning);
+                await NewFolderStructurePopupAsync();
+            });
+        }
+        catch (Exception e)
+        {
+            // 启动提示失败不应影响应用继续运行（例如同一窗口已有其他对话框打开）。
+            _logger.LogError(e, "Failed to show startup popups");
+        }
+    }
+
+    // 若以管理员身份运行则提示风险，允许用户选择不再显示；返回 false 表示用户选择退出
+    private async Task<bool> AdminWarningPopupAsync()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
         var principal = new WindowsPrincipal(identity);
 
         if (!principal.IsInRole(WindowsBuiltInRole.Administrator))
-            return;
+            return true;
 
         var ignoreWarning = await _localSettingsService.ReadSettingAsync<bool>(IgnoreAdminWarningKey);
 
         if (ignoreWarning)
-            return;
+            return true;
 
         var stackPanel = new StackPanel();
         var textWarning = new TextBlock()
@@ -471,19 +539,24 @@ public class ActivationService : IActivationService
         if (doNotShowAgain.IsChecked == true)
             await _localSettingsService.SaveSettingAsync(IgnoreAdminWarningKey, true);
 
-        if (result == ContentDialogResult.Secondary)
-            await _lifeCycleService.ShutdownAsync();
+        if (result != ContentDialogResult.Secondary)
+            return true;
+
+        await _lifeCycleService.ShutdownAsync();
+        return false;
     }
 
     /// <summary>用于记录用户已确认新文件夹结构提示的设置键。</summary>
     public const string IgnoreNewFolderStructureKey = "IgnoreNewFolderStructureWarning";
 
     // 提示模组文件夹结构变更，并可选地执行重新整理
-    private async Task NewFolderStructurePopup()
+    private async Task NewFolderStructurePopupAsync()
     {
+        // 模组目录尚未初始化时不提示；这里不能写入忽略标记，否则迁移提示会被永久吞掉。
         if (!_skinManagerService.IsInitialized)
         {
-            await _localSettingsService.SaveSettingAsync(IgnoreNewFolderStructureKey, true);
+            _logger.LogDebug("Skipping new folder structure popup: mods are not initialized yet");
+            return;
         }
 
         var ignoreWarning = await _localSettingsService.ReadOrCreateSettingAsync<bool>(IgnoreNewFolderStructureKey);
@@ -550,38 +623,54 @@ public class ActivationService : IActivationService
         var result = await _windowManagerService.ShowDialogAsync(dialog);
 
         if (result == ContentDialogResult.Primary)
-        {
-            _navigationViewService.IsEnabled = false;
-
-            try
-            {
-                var movedModsCount = await Task.Run(() =>
-                    _skinManagerService.ReorganizeModsAsync()); // Mods 文件夹
-
-                await _skinManagerService.RefreshModsAsync();
-
-                // 返回 -1 表示整理过程失败
-                if (movedModsCount == -1)
-                    _notificationManager.ShowNotification(_languageLocalizer.GetLocalizedStringOrDefault("/Notifications/ModsReorganizationFailed", "Mods reorganization failed."),
-                        _languageLocalizer.GetLocalizedStringOrDefault("/Notifications/SeeLogsForMoreDetails", "See logs for more details."), TimeSpan.FromSeconds(5));
-
-                else
-                    _notificationManager.ShowNotification(_languageLocalizer.GetLocalizedStringOrDefault("/Notifications/ModsReorganized", "Mods reorganized."),
-                        $"Moved {movedModsCount} mods to new character folders", TimeSpan.FromSeconds(5));
-            }
-            finally
-            {
-                _navigationViewService.IsEnabled = true;
-                await _localSettingsService.SaveSettingAsync(IgnoreNewFolderStructureKey, true);
-            }
-        }
+            await ReorganizeModsAsync();
         else if (result == ContentDialogResult.Secondary)
+            await _localSettingsService.SaveSettingAsync(IgnoreNewFolderStructureKey, true);
+    }
+
+    // 执行重新整理；只有成功后才写入忽略标记，失败时下次启动仍会提示重试
+    private async Task ReorganizeModsAsync()
+    {
+        _navigationViewService.IsEnabled = false;
+
+        try
         {
+            var movedModsCount = await Task.Run(() => _skinManagerService.ReorganizeModsAsync());
+
+            await _skinManagerService.RefreshModsAsync();
+
+            // 返回 -1 表示整理过程失败
+            if (movedModsCount == -1)
+            {
+                _logger.LogError("Mods reorganization failed");
+                ShowReorganizationFailedNotification();
+                return;
+            }
+
+            _notificationManager.ShowNotification(
+                _languageLocalizer.GetLocalizedStringOrDefault("/Notifications/ModsReorganized", "Mods reorganized."),
+                _languageLocalizer.GetFormattedStringOrDefault("/Notifications/ModsReorganizedDetails",
+                    "Moved {0} mods to new character folders", movedModsCount), TimeSpan.FromSeconds(5));
+
             await _localSettingsService.SaveSettingAsync(IgnoreNewFolderStructureKey, true);
         }
-        else
+        catch (Exception e)
         {
+            _logger.LogError(e, "Mods reorganization failed");
+            ShowReorganizationFailedNotification();
         }
+        finally
+        {
+            _navigationViewService.IsEnabled = true;
+        }
+    }
+
+    private void ShowReorganizationFailedNotification()
+    {
+        _notificationManager.ShowNotification(
+            _languageLocalizer.GetLocalizedStringOrDefault("/Notifications/ModsReorganizationFailed", "Mods reorganization failed."),
+            _languageLocalizer.GetLocalizedStringOrDefault("/Notifications/SeeLogsForMoreDetails", "See logs for more details."),
+            TimeSpan.FromSeconds(5));
     }
 
 
@@ -589,15 +678,14 @@ public class ActivationService : IActivationService
     private async Task SetLanguage()
     {
         var selectedLanguage = (await _localSettingsService.ReadOrCreateSettingAsync<AppSettings>(AppSettings.Key))
-            .Language?.ToLower().Trim();
-        if (selectedLanguage == null)
-        {
+            .Language?.Trim();
+        if (selectedLanguage.IsNullOrEmpty())
             return;
-        }
 
-        var supportedLanguages = _languageLocalizer.AvailableLanguages;
-        var language = supportedLanguages.FirstOrDefault(lang =>
-            lang.LanguageCode.Equals(selectedLanguage, StringComparison.CurrentCultureIgnoreCase));
+        // 语言代码是标识符，必须用不变文化与序号比较，否则土耳其语等区域会匹配失败
+        var languageCode = selectedLanguage;
+        var language = _languageLocalizer.AvailableLanguages.FirstOrDefault(lang =>
+            lang.LanguageCode.Equals(languageCode, StringComparison.OrdinalIgnoreCase));
 
         if (language != null)
             await _languageLocalizer.SetLanguageAsync(language);
