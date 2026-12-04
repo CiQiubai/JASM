@@ -15,5 +15,11 @@ public enum SupportedGames
     WuWa,
 
     /// <summary>绝区零</summary>
-    ZZZ
+    ZZZ,
+
+    /// <summary>崩坏3</summary>
+    Honkai3,
+
+    /// <summary>明日方舟：终末地</summary>
+    Endfield
 }

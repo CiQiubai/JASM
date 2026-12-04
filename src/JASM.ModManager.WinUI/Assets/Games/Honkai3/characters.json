@@ -1,0 +1,402 @@
+[
+  {
+    "Keys": [
+      "kiana",
+      "kiana kaslana"
+    ],
+    "Element": "Physical",
+    "Class": "IMG",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Kiana",
+    "InternalName": "Kiana",
+    "DisplayName": "Kiana"
+  },
+  {
+    "Keys": [
+      "mei",
+      "raiden mei"
+    ],
+    "Element": "Lightning",
+    "Class": "PSY",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Mei",
+    "InternalName": "Mei",
+    "DisplayName": "Mei"
+  },
+  {
+    "Keys": [
+      "bronya",
+      "bronya zaychik"
+    ],
+    "Element": "Ice",
+    "Class": "MECH",
+    "Region": [
+      "AntiEntropy"
+    ],
+    "ModFilesName": "Bronya",
+    "InternalName": "Bronya",
+    "DisplayName": "Bronya"
+  },
+  {
+    "Keys": [
+      "bronie",
+      "haxxor bunny"
+    ],
+    "Element": "Ice",
+    "Class": "MECH",
+    "Region": [
+      "AntiEntropy"
+    ],
+    "ModFilesName": "Bronie",
+    "InternalName": "Bronie",
+    "DisplayName": "Bronie"
+  },
+  {
+    "Keys": [
+      "himeko",
+      "murata himeko"
+    ],
+    "Element": "Fire",
+    "Class": "MECH",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Himeko",
+    "InternalName": "Himeko",
+    "DisplayName": "Himeko"
+  },
+  {
+    "Keys": [
+      "theresa",
+      "theresa apocalypse"
+    ],
+    "Element": "Physical",
+    "Class": "BIO",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Theresa",
+    "InternalName": "Theresa",
+    "DisplayName": "Theresa"
+  },
+  {
+    "Keys": [
+      "fu hua",
+      "fuhua",
+      "senti"
+    ],
+    "Element": "Physical",
+    "Class": "PSY",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "FuHua",
+    "InternalName": "FuHua",
+    "DisplayName": "Fu Hua"
+  },
+  {
+    "Keys": [
+      "rita",
+      "rita rossweisse"
+    ],
+    "Element": "Lightning",
+    "Class": "PSY",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Rita",
+    "InternalName": "Rita",
+    "DisplayName": "Rita"
+  },
+  {
+    "Keys": [
+      "seele",
+      "seele vollerei",
+      "veliona"
+    ],
+    "Element": "Quantum",
+    "Class": "PSY",
+    "Region": [
+      "AntiEntropy"
+    ],
+    "ModFilesName": "Seele",
+    "InternalName": "Seele",
+    "DisplayName": "Seele"
+  },
+  {
+    "Keys": [
+      "durandal",
+      "bianka",
+      "bianka ataegina"
+    ],
+    "Element": "Physical",
+    "Class": "IMG",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Durandal",
+    "InternalName": "Durandal",
+    "DisplayName": "Durandal"
+  },
+  {
+    "Keys": [
+      "elysia"
+    ],
+    "Element": "Physical",
+    "Class": "PSY",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "Elysia",
+    "InternalName": "Elysia",
+    "DisplayName": "Elysia"
+  },
+  {
+    "Keys": [
+      "mobius"
+    ],
+    "Element": "Lightning",
+    "Class": "MECH",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "Mobius",
+    "InternalName": "Mobius",
+    "DisplayName": "Mobius"
+  },
+  {
+    "Keys": [
+      "aponia"
+    ],
+    "Element": "Lightning",
+    "Class": "PSY",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "Aponia",
+    "InternalName": "Aponia",
+    "DisplayName": "Aponia"
+  },
+  {
+    "Keys": [
+      "eden"
+    ],
+    "Class": "PSY",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "Eden",
+    "InternalName": "Eden",
+    "DisplayName": "Eden"
+  },
+  {
+    "Keys": [
+      "vill-v",
+      "villv"
+    ],
+    "Element": "Fire",
+    "Class": "MECH",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "VillV",
+    "InternalName": "VillV",
+    "DisplayName": "Vill-V"
+  },
+  {
+    "Keys": [
+      "pardofelis"
+    ],
+    "Element": "Ice",
+    "Class": "MECH",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "Pardofelis",
+    "InternalName": "Pardofelis",
+    "DisplayName": "Pardofelis"
+  },
+  {
+    "Keys": [
+      "griseo"
+    ],
+    "Element": "Physical",
+    "Class": "PSY",
+    "Region": [
+      "FireMoth"
+    ],
+    "ModFilesName": "Griseo",
+    "InternalName": "Griseo",
+    "DisplayName": "Griseo"
+  },
+  {
+    "Keys": [
+      "sakura",
+      "yae sakura"
+    ],
+    "Element": "Lightning",
+    "Class": "BIO",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Sakura",
+    "InternalName": "Sakura",
+    "DisplayName": "Sakura"
+  },
+  {
+    "Keys": [
+      "kallen",
+      "kallen kaslana"
+    ],
+    "Element": "Ice",
+    "Class": "BIO",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Kallen",
+    "InternalName": "Kallen",
+    "DisplayName": "Kallen"
+  },
+  {
+    "Keys": [
+      "raven",
+      "natasha cioara"
+    ],
+    "Element": "Fire",
+    "Class": "BIO",
+    "Region": [
+      "WorldSerpent"
+    ],
+    "ModFilesName": "Raven",
+    "InternalName": "Raven",
+    "DisplayName": "Raven"
+  },
+  {
+    "Keys": [
+      "carole",
+      "carole pepper"
+    ],
+    "Element": "Physical",
+    "Class": "MECH",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Carole",
+    "InternalName": "Carole",
+    "DisplayName": "Carole"
+  },
+  {
+    "Keys": [
+      "fischl"
+    ],
+    "Element": "Lightning",
+    "Class": "BIO",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Fischl",
+    "InternalName": "Fischl",
+    "DisplayName": "Fischl"
+  },
+  {
+    "Keys": [
+      "sushang",
+      "li sushang"
+    ],
+    "Element": "Physical",
+    "Class": "BIO",
+    "Region": [
+      "Schicksal"
+    ],
+    "ModFilesName": "Sushang",
+    "InternalName": "Sushang",
+    "DisplayName": "Sushang"
+  },
+  {
+    "Keys": [
+      "rozaliya"
+    ],
+    "Element": "Physical",
+    "Class": "MECH",
+    "Region": [
+      "AntiEntropy"
+    ],
+    "ModFilesName": "Rozaliya",
+    "InternalName": "Rozaliya",
+    "DisplayName": "Rozaliya"
+  },
+  {
+    "Keys": [
+      "liliya"
+    ],
+    "Element": "Physical",
+    "Class": "BIO",
+    "Region": [
+      "AntiEntropy"
+    ],
+    "ModFilesName": "Liliya",
+    "InternalName": "Liliya",
+    "DisplayName": "Liliya"
+  },
+  {
+    "Keys": [
+      "senadina"
+    ],
+    "ModFilesName": "Senadina",
+    "InternalName": "Senadina",
+    "DisplayName": "Senadina"
+  },
+  {
+    "Keys": [
+      "thelema"
+    ],
+    "ModFilesName": "Thelema",
+    "InternalName": "Thelema",
+    "DisplayName": "Thelema"
+  },
+  {
+    "Keys": [
+      "lantern"
+    ],
+    "ModFilesName": "Lantern",
+    "InternalName": "Lantern",
+    "DisplayName": "Lantern"
+  },
+  {
+    "Keys": [
+      "songque"
+    ],
+    "ModFilesName": "Songque",
+    "InternalName": "Songque",
+    "DisplayName": "Songque"
+  },
+  {
+    "Keys": [
+      "serapeum"
+    ],
+    "ModFilesName": "Serapeum",
+    "InternalName": "Serapeum",
+    "DisplayName": "Serapeum"
+  },
+  {
+    "Keys": [
+      "coralie",
+      "coralie 6626 planck"
+    ],
+    "ModFilesName": "Coralie",
+    "InternalName": "Coralie",
+    "DisplayName": "Coralie"
+  },
+  {
+    "Keys": [
+      "helia"
+    ],
+    "ModFilesName": "Helia",
+    "InternalName": "Helia",
+    "DisplayName": "Helia"
+  }
+]

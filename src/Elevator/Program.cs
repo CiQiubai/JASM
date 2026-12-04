@@ -14,13 +14,30 @@ using WindowsInput;
 // 命令：
 // -2：存活检查
 // -1：退出
-// 0：刷新当前生效的原神 Mod
+// 0：刷新当前生效的原神 Mod（兼容旧客户端）
+// 0 <进程名>：刷新指定游戏的 Mod，进程名必须在白名单内
 
 /// <summary>
-/// 以更高权限运行的辅助进程：通过命名管道接收命令，并向前台原神窗口发送刷新热键。
+/// 以更高权限运行的辅助进程：通过命名管道接收命令，并向前台游戏窗口发送刷新热键。
 /// </summary>
 internal class Program
 {
+    /// <summary>
+    /// 允许刷新的游戏进程名白名单（不含 .exe）。
+    /// </summary>
+    private static readonly HashSet<string> AllowedProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "GenshinImpact",
+        "StarRail",
+        "Client-Win64-Shipping",
+        "ZenlessZoneZero",
+        "BH3",
+        "Endfield"
+    };
+
+    /// <summary>裸 <c>0</c> 命令的向后兼容目标。</summary>
+    private const string DefaultProcessName = "GenshinImpact";
+
     /// <summary>
     /// 程序入口。要求第一个参数为目标 Windows 用户名，用于限制管道访问权限。
     /// </summary>
@@ -91,16 +108,44 @@ internal class Program
                     Console.WriteLine("Exiting");
                     Environment.Exit(0);
                     return;
-                case "0":
-                    Console.WriteLine("Refreshing Genshin Mods");
-                    RefreshGenshinMods();
-                    break;
-
                 default:
-                    Console.Error.WriteLine($"Unknown command: {command}");
+                    if (!TryParseRefreshCommand(command, out var processName))
+                    {
+                        Console.Error.WriteLine($"Unknown command: {command}");
+                        break;
+                    }
+
+                    Console.WriteLine($"Refreshing {processName} Mods");
+                    RefreshMods(processName);
                     break;
             }
         }
+    }
+
+    /// <summary>
+    /// 解析刷新命令：<c>0</c> 或 <c>0 &lt;进程名&gt;</c>。
+    /// 进程名必须是白名单内的固定值，不接受任意输入。
+    /// </summary>
+    private static bool TryParseRefreshCommand(string? command, out string processName)
+    {
+        processName = DefaultProcessName;
+
+        if (string.IsNullOrWhiteSpace(command))
+            return false;
+
+        var parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0 || parts[0] != "0")
+            return false;
+
+        // 裸 0：兼容旧客户端，固定刷新原神
+        if (parts.Length == 1)
+            return true;
+
+        if (parts.Length != 2 || !AllowedProcessNames.Contains(parts[1]))
+            return false;
+
+        processName = parts[1];
+        return true;
     }
 
     [DllImport("User32.dll")]
@@ -108,11 +153,11 @@ internal class Program
 
 
     /// <summary>
-    /// 将原神窗口置于前台，并模拟按下 F10 以刷新 Mod。
+    /// 将指定游戏的窗口置于前台，并模拟按下 F10 以刷新 Mod。
     /// </summary>
-    static void RefreshGenshinMods()
+    static void RefreshMods(string processName)
     {
-        var ptr = GetGenshinProcess();
+        var ptr = GetGameProcess(processName);
 
         if (ptr == null)
             return;
@@ -130,11 +175,11 @@ internal class Program
 
 
     /// <summary>
-    /// 查找原神进程的主窗口句柄；进程不存在或存在多个实例时返回 <see langword="null"/>。
+    /// 查找指定游戏进程的主窗口句柄；进程不存在或存在多个实例时返回 <see langword="null"/>。
     /// </summary>
-    static IntPtr? GetGenshinProcess()
+    static IntPtr? GetGameProcess(string processName)
     {
-        var processes = Process.GetProcessesByName("GenshinImpact");
+        var processes = Process.GetProcessesByName(processName);
 
         foreach (var process in processes)
         {
@@ -144,14 +189,14 @@ internal class Program
         // 存在多个同名进程时无法确定目标窗口，直接失败。
         if (processes.Length > 1)
         {
-            Console.Error.WriteLine("Multiple GenshinImpact.exe processes found");
+            Console.Error.WriteLine($"Multiple {processName}.exe processes found");
             return null;
         }
 
         var ptr = processes.FirstOrDefault()?.MainWindowHandle;
-        if (ptr == IntPtr.Zero)
+        if (ptr is null || ptr.Value == IntPtr.Zero)
         {
-            Console.Error.WriteLine("GenshinImpact.exe process not found");
+            Console.Error.WriteLine($"{processName}.exe process not found");
             return null;
         }
 

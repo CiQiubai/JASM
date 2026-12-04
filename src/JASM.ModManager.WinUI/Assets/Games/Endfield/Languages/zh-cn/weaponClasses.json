@@ -1,0 +1,34 @@
+[
+  {
+    "InternalName": "Vanguard",
+    "DisplayName": "先锋"
+  },
+  {
+    "InternalName": "Guard",
+    "DisplayName": "近卫"
+  },
+  {
+    "InternalName": "Defender",
+    "DisplayName": "重装"
+  },
+  {
+    "InternalName": "Sniper",
+    "DisplayName": "狙击"
+  },
+  {
+    "InternalName": "Caster",
+    "DisplayName": "术师"
+  },
+  {
+    "InternalName": "Medic",
+    "DisplayName": "医疗"
+  },
+  {
+    "InternalName": "Supporter",
+    "DisplayName": "辅助"
+  },
+  {
+    "InternalName": "Specialist",
+    "DisplayName": "特种"
+  }
+]

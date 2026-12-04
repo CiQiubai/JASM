@@ -1,0 +1,26 @@
+[
+  {
+    "InternalName": "Physical",
+    "DisplayName": "Physical"
+  },
+  {
+    "InternalName": "Arts",
+    "DisplayName": "Arts"
+  },
+  {
+    "InternalName": "Heat",
+    "DisplayName": "Heat"
+  },
+  {
+    "InternalName": "Cold",
+    "DisplayName": "Cold"
+  },
+  {
+    "InternalName": "Electric",
+    "DisplayName": "Electric"
+  },
+  {
+    "InternalName": "Nature",
+    "DisplayName": "Nature"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "InternalName": "Physical",
+    "DisplayName": "Physical"
+  },
+  {
+    "InternalName": "Fire",
+    "DisplayName": "Fire"
+  },
+  {
+    "InternalName": "Ice",
+    "DisplayName": "Ice"
+  },
+  {
+    "InternalName": "Lightning",
+    "DisplayName": "Lightning"
+  },
+  {
+    "InternalName": "Quantum",
+    "DisplayName": "Quantum"
+  },
+  {
+    "InternalName": "Imaginary",
+    "DisplayName": "Imaginary"
+  }
+]

@@ -141,7 +141,10 @@
     <value>游戏</value>
   </data>
   <data name="GameSelectorTitle.Text" xml:space="preserve">
-    <value>JASM 支持原神和崩坏星铁道</value>
+    <value>JASM 支持原神、崩坏：星穹铁道、鸣潮、绝区零、崩坏3 和 明日方舟：终末地</value>
+  </data>
+  <data name="GameStartCommandHint.Text" xml:space="preserve">
+    <value>使用 XXMI Launcher 时，把“启动游戏”命令设为 'XXMI Launcher.exe'，参数填 '--nogui --xxmi &lt;导入器&gt;'（如 '--xxmi HIMI'）。注入由启动器完成，JASM 本体不依赖 XXMI。</value>
   </data>
   <data name="LanguageSelectionSectionHeader.Text" xml:space="preserve">
     <value>语言</value>

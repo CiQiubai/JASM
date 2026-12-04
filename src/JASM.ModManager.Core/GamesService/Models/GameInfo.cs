@@ -1,4 +1,5 @@
 ﻿using JASM.ModManager.Core.GamesService.JsonModels;
+using System.Text.Json;
 
 namespace JASM.ModManager.Core.GamesService.Models;
 
@@ -8,6 +9,23 @@ namespace JASM.ModManager.Core.GamesService.Models;
 public record GameInfo
 {
     /// <summary>
+    /// 从指定游戏资源目录的 game.json 读取游戏进程名，供无法持有
+    /// <c>IGameService</c> 的调用方（如 Elevator 服务）使用。
+    /// </summary>
+    /// <param name="gameAssetsDirectory">包含 game.json 的游戏资源目录。</param>
+    /// <returns>游戏进程名（不含 .exe）；文件缺失或未配置时返回空字符串。</returns>
+    public static async Task<string> ReadGameProcessNameAsync(string gameAssetsDirectory)
+    {
+        var gameFilePath = Path.Combine(gameAssetsDirectory, "game.json");
+        if (!File.Exists(gameFilePath))
+            return string.Empty;
+
+        var jsonGame = JsonSerializer.Deserialize<JsonGame>(await File.ReadAllTextAsync(gameFilePath)
+            .ConfigureAwait(false));
+
+        return jsonGame?.GameProcessName?.Trim() ?? string.Empty;
+    }
+    /// <summary>
     /// 从 JSON 配置与资源目录构建游戏元信息。
     /// </summary>
     /// <param name="jsonGame">游戏 JSON 配置。</param>
@@ -16,6 +34,7 @@ public record GameInfo
     {
         GameName = jsonGame.GameName?.Trim() ?? "";
         GameShortName = jsonGame.GameShortName?.Trim() ?? "";
+        GameProcessName = jsonGame.GameProcessName?.Trim() ?? "";
         // 未配置图标时回退到默认图标文件
         GameIcon = Path.Combine(assetsDirectoryInfo.FullName, "Images", jsonGame.GameIcon?.Trim() ?? "Start_Game.png");
         // 链接无效时回退到默认站点
@@ -41,6 +60,11 @@ public record GameInfo
     /// 游戏简称。
     /// </summary>
     public string GameShortName { get; }
+
+    /// <summary>
+    /// 游戏进程名（不含 .exe）。未配置时为空字符串。
+    /// </summary>
+    public string GameProcessName { get; }
 
     /// <summary>
     /// 游戏图标的完整文件路径。

@@ -1,0 +1,34 @@
+[
+  {
+    "InternalName": "Vanguard",
+    "DisplayName": "Vanguard"
+  },
+  {
+    "InternalName": "Guard",
+    "DisplayName": "Guard"
+  },
+  {
+    "InternalName": "Defender",
+    "DisplayName": "Defender"
+  },
+  {
+    "InternalName": "Sniper",
+    "DisplayName": "Sniper"
+  },
+  {
+    "InternalName": "Caster",
+    "DisplayName": "Caster"
+  },
+  {
+    "InternalName": "Medic",
+    "DisplayName": "Medic"
+  },
+  {
+    "InternalName": "Supporter",
+    "DisplayName": "Supporter"
+  },
+  {
+    "InternalName": "Specialist",
+    "DisplayName": "Specialist"
+  }
+]

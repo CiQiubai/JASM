@@ -58,7 +58,7 @@ public partial class CharacterGalleryViewModel
 
 
             await ToggleOnlyMod(mods, thisSkinMod);
-            await ElevatorService.RefreshGenshinMods();
+            await ElevatorService.RefreshMods();
         }
         catch (Exception e)
         {

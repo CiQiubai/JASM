@@ -24,10 +24,8 @@ public class SelectedGameService
     private const string ConfigFile = "game.json";
     private readonly string _configPath;
 
+    // 默认游戏名，同时作为旧版本设置的迁移目标
     private const string Genshin = "Genshin";
-    private const string Honkai = "Honkai";
-    private const string WuWa = "WuWa";
-    private const string ZZZ = "ZZZ";
 
 
     /// <summary>创建选中游戏服务，并确保配置目录存在。</summary>
@@ -99,14 +97,10 @@ public class SelectedGameService
     {
         var selectedGame = await GetSelectedGameAsync();
 
-        return selectedGame switch
-        {
-            Genshin => [SupportedGames.Honkai, SupportedGames.WuWa, SupportedGames.ZZZ],
-            Honkai => [SupportedGames.Genshin, SupportedGames.WuWa, SupportedGames.ZZZ],
-            WuWa => [SupportedGames.Genshin, SupportedGames.Honkai, SupportedGames.ZZZ],
-            ZZZ => [SupportedGames.Genshin, SupportedGames.Honkai, SupportedGames.WuWa],
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        if (!Enum.TryParse<SupportedGames>(selectedGame, out var selected))
+            throw new ArgumentOutOfRangeException(nameof(selectedGame), selectedGame, "Unknown game");
+
+        return Enum.GetValues<SupportedGames>().Where(game => game != selected).ToArray();
     }
 
 
@@ -155,12 +149,9 @@ public class SelectedGameService
         return ret;
     }
 
-    private bool IsValidGame(string game)
+    private static bool IsValidGame(string game)
     {
-        if (Enum.TryParse<SupportedGames>(game, out _))
-            return true;
-
-        return game is Genshin or Honkai or WuWa;
+        return Enum.TryParse<SupportedGames>(game, out var parsed) && Enum.IsDefined(parsed);
     }
 
 

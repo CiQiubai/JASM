@@ -181,7 +181,7 @@
                     <TextBlock
                         IsTextSelectionEnabled="True"
                         TextWrapping="WrapWholeWords"
-                        Text="JASM supports Genshin Impact, Honkai Star Rail, Wuthering Waves and Zenless Zone Zero."
+                        Text="JASM supports Genshin Impact, Honkai Star Rail, Wuthering Waves, Zenless Zone Zero, Honkai Impact 3rd and Arknights: Endfield."
                         l:Uids.Uid="/Settings/GameSelectorTitle" />
                     <TextBlock
                         Margin="0,0,0,8"
@@ -341,6 +341,14 @@
                             </ToolTipService.ToolTip>
                         </Button>
                     </StackPanel>
+
+                    <TextBlock
+                        Margin="0,16,0,0"
+                        IsTextSelectionEnabled="True"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        TextWrapping="WrapWholeWords"
+                        Text="When using XXMI Launcher, set the game start command to 'XXMI Launcher.exe' with arguments '--nogui --xxmi &lt;IMPORTER&gt;' (for example '--xxmi HIMI'). The launcher performs the injection; JASM itself does not require XXMI."
+                        l:Uids.Uid="/Settings/GameStartCommandHint" />
 
 
                     <StackPanel Margin="0,16,0,0" Orientation="Horizontal">

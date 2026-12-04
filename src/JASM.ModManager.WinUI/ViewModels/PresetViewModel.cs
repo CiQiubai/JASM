@@ -146,7 +146,7 @@ public partial class PresetViewModel
             if (CanAutoSync())
                 await Task.Run(async () =>
                 {
-                    await ElevatorService.RefreshGenshinMods().ConfigureAwait(false);
+                    await ElevatorService.RefreshMods().ConfigureAwait(false);
                     await Task.Delay(2000).ConfigureAwait(false);
                 });
 
@@ -231,7 +231,7 @@ public partial class PresetViewModel
                 // 第一轮：刷新游戏内 Mod，空预设无需等待
                 if (CanAutoSync())
                 {
-                    await ElevatorService.RefreshGenshinMods().ConfigureAwait(false);
+                    await ElevatorService.RefreshMods().ConfigureAwait(false);
                     if (preset.Mods.Count == 0)
                         return;
                     await Task.Delay(5000).ConfigureAwait(false);
@@ -254,7 +254,7 @@ public partial class PresetViewModel
                 if (CanAutoSync())
                 {
                     await Task.Delay(2000).ConfigureAwait(false);
-                    await ElevatorService.RefreshGenshinMods().ConfigureAwait(false);
+                    await ElevatorService.RefreshMods().ConfigureAwait(false);
                 }
             });
 

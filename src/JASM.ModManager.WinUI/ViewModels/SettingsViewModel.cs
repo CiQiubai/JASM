@@ -101,13 +101,8 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
     public partial string SelectedLanguage { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial ObservableCollection<string> Games { get; set; } = new()
-    {
-        SupportedGames.Genshin.ToString(),
-        SupportedGames.Honkai.ToString(),
-        SupportedGames.WuWa.ToString(),
-        SupportedGames.ZZZ.ToString()
-    };
+    public partial ObservableCollection<string> Games { get; set; } =
+        new(Enum.GetValues<SupportedGames>().Select(game => game.ToString()));
 
     [ObservableProperty]
     public partial string SelectedGame { get; set; } = string.Empty;

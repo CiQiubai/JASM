@@ -369,7 +369,7 @@ Serilog 侧对 `System.Net.Http.HttpClient` 单独设 `MinimumLevel.Override = W
 
 ### 4.1 为什么需要它
 
-《原神》以**管理员权限**运行时，Windows 的 UIPI（User Interface Privilege Isolation）会阻止低完整性级别进程向其窗口注入按键。JASM 需要触发 3DMigoto 的 **F10 刷新**（让 mod 变更生效），因此必须有一个**提权进程**代为按键。
+游戏以**管理员权限**运行时，Windows 的 UIPI（User Interface Privilege Isolation）会阻止低完整性级别进程向其窗口注入按键。JASM 需要触发 3DMigoto 的 **F10 刷新**（让 mod 变更生效），因此必须有一个**提权进程**代为按键。六款受支持游戏（原神、星铁、鸣潮、绝区零、崩坏3、终末地）都有同样的问题。
 
 `Elevator.exe` 就是这个代理：JASM 以普通权限运行，通过命名管道请求 Elevator 按键。
 
@@ -384,7 +384,7 @@ Serilog 侧对 `System.Net.Http.HttpClient` 单独设 `MinimumLevel.Override = W
     │    WindowStyle=Hidden,                │       NamedPipeServerStream("MyPipess")
     │    ArgumentList={ Environment.UserName } }  └─ 循环读命令
     │                                        │
-    └── NamedPipeClientStream("MyPipess") ──▶│  0 → RefreshGenshinMods()
+    └── NamedPipeClientStream("MyPipess") ──▶│  0 [进程名] → RefreshMods(processName)
                                              │   -1 → 退出
                                              │   -2 → 存活探测
 ```
@@ -399,7 +399,7 @@ Serilog 侧对 `System.Net.Http.HttpClient` 单独设 `MinimumLevel.Override = W
 
 **这是本仓库安全敏感度最高的一段代码**。任何扩展都必须维持三条不变量：
 
-1. **Elevator 不接受任何"执行任意东西"的输入**——只认三个固定命令号。
+1. **Elevator 不接受任何"执行任意东西"的输入**——只认三个固定命令号；`0` 后面允许跟一个**进程名**，但必须在 Elevator 内的固定白名单里（见 4.3），客户端无法传入任意字符串。
 2. **管道 ACL 永远绑定启动时传入的用户 SID**，不做 `Everyone` / `Authenticated Users` 兜底。
 3. **Elevator 不做文件 I/O、不做网络、不读配置**——它只会找窗口、按键。
 
@@ -407,14 +407,19 @@ Serilog 侧对 `System.Net.Http.HttpClient` 单独设 `MinimumLevel.Override = W
 
 | 命令 | 语义 | Elevator 行为 | 应答 |
 | --- | --- | --- | --- |
-| `0` | 刷新 mod | 找 `GenshinImpact` 进程 → `SetForegroundWindow` → `KeyDown(F10)` → 100ms → `KeyUp(F10)` → 100ms | 无 |
+| `0` | 刷新 mod（兼容旧客户端，等价于 `0 GenshinImpact`） | 见下 | 无 |
+| `0 <进程名>` | 刷新指定游戏的 mod | 白名单校验 → 找 `<进程名>` 进程 → `SetForegroundWindow` → `KeyDown(F10)` → 100ms → `KeyUp(F10)` → 100ms | 无 |
 | `-1` | 退出 | `Environment.Exit(0)` | 无 |
 | `-2` | 存活探测 | `break`（不做事，仅用于确认管道可写） | 无 |
-| 其他 | — | `Console.Error.WriteLine("Unknown command: ...")`，继续循环 | 无 |
+| 其他 / 非白名单进程名 | — | `Console.Error.WriteLine("Unknown command: ...")`，继续循环 | 无 |
 
-`RefreshGenshinMods()` 前置条件：**必须恰好有一个** `GenshinImpact` 进程；0 个或多个都会返回错误。Elevator 使用 `H.InputSimulator` 合成按键，而非 `SendInput` P/Invoke。
+`0 <进程名>` 的进程名白名单是固定编译期常量（`Program.cs` 的 `AllowedProcessNames`，`OrdinalIgnoreCase`）：
+`GenshinImpact`、`StarRail`、`Client-Win64-Shipping`、`ZenlessZoneZero`、`BH3`、`Endfield`。
+客户端侧的进程名来自资产数据：`Assets\Games\<游戏>\game.json` 的 `GameProcessName`，由 `ElevatorService` 在发送前读取，因此新增游戏只需加数据，不需要改 Elevator。
 
-**`[现状]` 客户端是「发射后不管」**：`ElevatorService.RefreshGenshinMods()`（`ElevatorService.cs:124-147`）在 `_elevatorProcess` 为空或已退出时**只记一条 `LogDebug` 并返回**，调用方无从得知刷新未发生；发送后固定 `Task.Delay(500)` 做去抖。**9 处直接调用点**（另有 3 处 `ElevatorService` 内部自调用、1 处经 `ShellViewModel` 的间接入口，共 13 处）全部依赖这个语义。
+`RefreshMods(processName)` 前置条件：**必须恰好有一个**同名进程；0 个或多个都会返回错误。鸣潮的 `Client-Win64-Shipping` 是通用 UE 进程名，这条「恰好一个」校验尤其重要。Elevator 使用 `H.InputSimulator` 合成按键，而非 `SendInput` P/Invoke。
+
+**`[现状]` 客户端是「发射后不管」**：`ElevatorService.RefreshMods()`（`ElevatorService.cs`）在 `_elevatorProcess` 为空或已退出时**只记一条 `LogDebug` 并返回**，调用方无从得知刷新未发生；发送后固定 `Task.Delay(500)` 做去抖。若当前游戏的 `game.json` 缺少 `GameProcessName`，则记一条 `LogWarning` 并放弃发送。**9 处直接调用点**（另有 3 处 `ElevatorService` 内部自调用、1 处经 `ShellViewModel` 的间接入口，共 13 处）全部依赖这个语义。
 
 ### 4.4 退出码
 
@@ -434,6 +439,8 @@ Serilog 侧对 `System.Net.Http.HttpClient` 单独设 `MinimumLevel.Override = W
 | 启动失败只记录状态 | `ElevatorService.cs:42-59`（`Elevator.exe not found` → `InitializingFailed`） | 已足够；但 UI 需给出可操作提示（`SettingsViewModel.cs:424-483` 已有对话框） |
 
 **`[规则]` 不要**把 Elevator 扩成通用命令通道（例如"提权删除文件""提权写注册表"）。需要提权的新需求应新开一个用途单一的 AOT 小程序，而不是扩大既有攻击面。
+
+> **`[现状]` 多游戏刷新**（`0 <进程名>`）不违反上一条：它只是把「刷新」这一固定用途参数化，进程名在 Elevator 侧按编译期白名单校验，既不执行命令、也不接受路径，攻击面与单游戏版本等价。新增游戏只需在 `AllowedProcessNames` 里加一行 + 资产 `game.json` 填 `GameProcessName`。
 
 ---
 
@@ -575,7 +582,7 @@ mod 作用域
   <3DMigoto 根>\d3dx_user.ini
 ```
 
-- 游戏名来自 `SelectedGameService`：`Genshin` / `Honkai` / `WuWa` / `ZZZ`；文件夹名为 `ApplicationData_<Game>`（`SelectedGameService.cs:38-41`），切换时调用 `ILocalSettingsService.SetApplicationDataFolderName`。
+- 游戏名来自 `SelectedGameService`：`Genshin` / `Honkai` / `WuWa` / `ZZZ` / `Honkai3` / `Endfield`；文件夹名为 `ApplicationData_<Game>`，切换时调用 `ILocalSettingsService.SetApplicationDataFolderName`。合法取值由 `SupportedGames` 枚举唯一决定（`SelectedGameService` 与 `SettingsViewModel.Games` 都是枚举驱动，`IsValidGame` 走 `Enum.TryParse` + `Enum.IsDefined`），**枚举名即持久化键与资产目录名**，新增游戏时必须同时满足：枚举项、`Assets\Games\<枚举名>` 目录、`game.json` 的 `GameShortName` 与枚举名一致。
 - 首次启动会把旧的无后缀 `ApplicationData` 迁移为 `ApplicationData_Genshin`（`SelectedGameService.cs:57-61`）。
 - `#if DEBUG` 只影响**应用作用域文件名**与**游戏作用域文件夹名**，因此 Debug 与 Release 构建的配置互不干扰。这个开关现在**只存在于组合根**：`App.xaml.cs:98-106` 把 `_Debug` 作为 `LocalSettingsServiceOptions.FolderSuffix` 传入，`LocalSettingsService` 内部不再有任何编译期分支。
 

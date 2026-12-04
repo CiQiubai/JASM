@@ -1,0 +1,12 @@
+{
+  "GameName": "Honkai Impact 3rd",
+  "GameShortName": "Honkai3",
+  "GameProcessName": "BH3",
+  "RarityName": "Rank",
+  "GameIcon": "Start_Game.png",
+  "GameBananaUrl": "https://gamebanana.com/games/10349",
+  "GameModelImporterUrl": "https://github.com/leotorrez/HIMI-Package",
+  "GameModelImporterName": "Honkai Impact Model Importer",
+  "GameModelImporterShortName": "HIMI",
+  "GameModelImporterExeName": [ "d3dx.ini" ]
+}

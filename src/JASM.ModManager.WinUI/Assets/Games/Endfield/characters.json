@@ -1,0 +1,206 @@
+[
+  {
+    "Keys": [
+      "endministrator",
+      "administrator"
+    ],
+    "Element": "Physical",
+    "Class": "Vanguard",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Endministrator",
+    "InternalName": "Endministrator",
+    "DisplayName": "Endministrator"
+  },
+  {
+    "Keys": [
+      "perlica"
+    ],
+    "Element": "Electric",
+    "Class": "Caster",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Perlica",
+    "InternalName": "Perlica",
+    "DisplayName": "Perlica"
+  },
+  {
+    "Keys": [
+      "chen qianyu",
+      "qianyu"
+    ],
+    "Element": "Physical",
+    "Class": "Guard",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "ChenQianyu",
+    "InternalName": "ChenQianyu",
+    "DisplayName": "Chen Qianyu"
+  },
+  {
+    "Keys": [
+      "wulfgard"
+    ],
+    "Element": "Physical",
+    "Class": "Defender",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Wulfgard",
+    "InternalName": "Wulfgard",
+    "DisplayName": "Wulfgard"
+  },
+  {
+    "Keys": [
+      "angelina"
+    ],
+    "Element": "Arts",
+    "Class": "Supporter",
+    "Region": [
+      "RhodesIsland"
+    ],
+    "ModFilesName": "Angelina",
+    "InternalName": "Angelina",
+    "DisplayName": "Angelina"
+  },
+  {
+    "Keys": [
+      "ember"
+    ],
+    "Element": "Heat",
+    "Class": "Guard",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Ember",
+    "InternalName": "Ember",
+    "DisplayName": "Ember"
+  },
+  {
+    "Keys": [
+      "laevatain"
+    ],
+    "Element": "Heat",
+    "Class": "Guard",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Laevatain",
+    "InternalName": "Laevatain",
+    "DisplayName": "Laevatain"
+  },
+  {
+    "Keys": [
+      "xaihi"
+    ],
+    "Class": "Medic",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Xaihi",
+    "InternalName": "Xaihi",
+    "DisplayName": "Xaihi"
+  },
+  {
+    "Keys": [
+      "yvonne"
+    ],
+    "Element": "Cold",
+    "Class": "Sniper",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Yvonne",
+    "InternalName": "Yvonne",
+    "DisplayName": "Yvonne"
+  },
+  {
+    "Keys": [
+      "da pan",
+      "dapan"
+    ],
+    "Element": "Physical",
+    "Class": "Defender",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "DaPan",
+    "InternalName": "DaPan",
+    "DisplayName": "Da Pan"
+  },
+  {
+    "Keys": [
+      "fluorite"
+    ],
+    "Class": "Sniper",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Fluorite",
+    "InternalName": "Fluorite",
+    "DisplayName": "Fluorite"
+  },
+  {
+    "Keys": [
+      "chen"
+    ],
+    "Element": "Physical",
+    "Class": "Guard",
+    "Region": [
+      "RhodesIsland"
+    ],
+    "ModFilesName": "Chen",
+    "InternalName": "Chen",
+    "DisplayName": "Chen"
+  },
+  {
+    "Keys": [
+      "ardelia"
+    ],
+    "Class": "Supporter",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Ardelia",
+    "InternalName": "Ardelia",
+    "DisplayName": "Ardelia"
+  },
+  {
+    "Keys": [
+      "gilberta"
+    ],
+    "Class": "Supporter",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Gilberta",
+    "InternalName": "Gilberta",
+    "DisplayName": "Gilberta"
+  },
+  {
+    "Keys": [
+      "last rite"
+    ],
+    "Class": "Caster",
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "LastRite",
+    "InternalName": "LastRite",
+    "DisplayName": "Last Rite"
+  },
+  {
+    "Keys": [
+      "snowshine"
+    ],
+    "Region": [
+      "EndfieldIndustries"
+    ],
+    "ModFilesName": "Snowshine",
+    "InternalName": "Snowshine",
+    "DisplayName": "Snowshine"
+  }
+]

@@ -1,6 +1,9 @@
 using JASM.ModManager.Core.Contracts.Services;
 using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.GamesService.JsonModels;
+using JASM.ModManager.Core.GamesService.Models;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace JASM.Tests;
 
@@ -10,6 +13,9 @@ namespace JASM.Tests;
 public class GameServiceInitializationTests : IDisposable
 {
     private const string GameAssetsPath = @"..\..\..\..\JASM.ModManager.WinUI\Assets\Games";
+
+    /// <summary>语言层图片覆盖尚未实现时 <see cref="GameService"/> 记录的消息，既有资产会触发。</summary>
+    private const string ImageOverrideNotImplemented = "Image override is not implemented";
 
     public static MockLoggerFactory LoggerFactory { get; } = new();
 
@@ -26,11 +32,12 @@ public class GameServiceInitializationTests : IDisposable
         return new DirectoryInfo(path);
     }
 
-    private async Task<IGameService> InitGameService(string gamePath, bool characterSkinsAsCharacters = false)
+    private async Task<IGameService> InitGameService(string gamePath, bool characterSkinsAsCharacters = false,
+        string languageCode = "en-us")
     {
         var path = GetGameDirectory(gamePath).FullName;
 
-        var genshinService = new GameService(new MockLocalizer(), LoggerFactory);
+        var genshinService = new GameService(new MockLocalizer(languageCode), LoggerFactory);
         await genshinService.InitializeAsync(new InitializationOptions
         {
             AssetsDirectory = path,
@@ -133,6 +140,45 @@ public class GameServiceInitializationTests : IDisposable
     }
 
     /// <summary>
+    /// 每个已注册的枚举项都必须有对应的资产目录，否则初始化时会抛 <see cref="FileNotFoundException"/>。
+    /// </summary>
+    [Fact]
+    public void CheckFor_AssetsDirectoryForEverySupportedGame()
+    {
+        foreach (var game in Enum.GetValues<SupportedGames>())
+        {
+            var path = Path.Combine(GameAssetsPath, game.ToString());
+            Assert.True(Directory.Exists(path), $"Missing assets directory for {game}: {path}");
+        }
+    }
+
+    /// <summary>
+    /// 游戏目录名、game.json 的 GameShortName 与 <see cref="SupportedGames"/> 枚举名必须一致，
+    /// 并且声明了供 Elevator 与运行状态判定使用的进程名。
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(GetGameFolderNames))]
+    public async Task CheckFor_RegisteredGameAndProcessName(string gameName)
+    {
+        var gameDirectory = GetGameDirectory(gameName).FullName;
+
+        var jsonGame = JsonSerializer.Deserialize<JsonGame>(
+            await File.ReadAllTextAsync(Path.Combine(gameDirectory, "game.json"),
+                TestContext.Current.CancellationToken));
+
+        Assert.NotNull(jsonGame);
+        // 三者不一致会让页脚切换与 --game 静默失效
+        Assert.Equal(gameName, jsonGame.GameShortName);
+        Assert.True(Enum.TryParse<SupportedGames>(jsonGame.GameShortName, out _),
+            $"GameShortName '{jsonGame.GameShortName}' is not a SupportedGames value.");
+
+        var processName = await GameInfo.ReadGameProcessNameAsync(gameDirectory);
+        Assert.False(string.IsNullOrWhiteSpace(processName), $"{gameName} has no GameProcessName.");
+        // 进程名用于 Process.GetProcessesByName 与 Elevator 白名单，不能带扩展名
+        Assert.DoesNotContain(".exe", processName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// 确保日志中没有错误或警告，存在时应在合并前修复。
     /// </summary>
     [Theory]
@@ -147,6 +193,37 @@ public class GameServiceInitializationTests : IDisposable
 
         Assert.DoesNotContain(logs, log => log.Level == LogLevel.Warning);
         Assert.DoesNotContain(logs, log => log.Level == LogLevel.Error);
+    }
+
+    /// <summary>
+    /// 语言覆盖文件（<c>Languages\zh-cn</c>）也必须能无警告加载，且翻译后的显示名在分类内唯一。
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(GetGameFolderNames))]
+    public async Task CheckFor_ErrorsOrWarnings_WithChineseOverrides(string gameName)
+    {
+        var startIndex = LoggerFactory.LogEntries.Count;
+
+        var gameService = await InitGameService(gameName, languageCode: "zh-cn");
+
+        var logs = LoggerFactory.LogEntries.Skip(startIndex).ToArray();
+        // 既有游戏的 zh-cn 覆盖文件仍带 Image 字段，而语言层的图片覆盖尚未实现（GameService 会记 Warning），
+        // 这是与本次改动无关的已知行为，只过滤这一条。
+        Assert.DoesNotContain(logs, log => log.Level >= LogLevel.Warning &&
+            !log.Message.StartsWith(ImageOverrideNotImplemented, StringComparison.Ordinal));
+        Assert.DoesNotContain(logs, log => log.Level == LogLevel.Error);
+
+        var categories = gameService.GetCategories();
+        var moddableObjects = gameService.GetAllModdableObjects();
+
+        foreach (var category in categories)
+        {
+            var duplicateNames = moddableObjects.Where(c => c.ModCategory == category)
+                .GroupBy(character => character.DisplayName.ToLower())
+                .Where(g => g.Count() > 1);
+
+            Assert.Empty(duplicateNames);
+        }
     }
 
     public void Dispose()
@@ -222,9 +299,9 @@ public class MockLogger<T>(MockLoggerFactory loggerFactory)
     : MockLogger(typeof(T).FullName ?? typeof(T).Name, loggerFactory), ILogger<T>;
 
 /// <summary>
-/// 空实现的本地化器：固定 en-us，并把 UID 原样作为本地化字符串返回。
+/// 空实现的本地化器：把 UID 原样作为本地化字符串返回，并可指定当前语言以驱动语言覆盖文件。
 /// </summary>
-public class MockLocalizer : ILanguageLocalizer
+public class MockLocalizer(string languageCode = "en-us") : ILanguageLocalizer
 {
     public event EventHandler? LanguageChanged
     {
@@ -234,13 +311,13 @@ public class MockLocalizer : ILanguageLocalizer
 
     public Task InitializeAsync()
     {
-        CurrentLanguage = new Language("en-us");
+        CurrentLanguage = new Language(languageCode);
         FallbackLanguage = new Language("en-us");
         AvailableLanguages = new List<ILanguage> { CurrentLanguage };
         return Task.CompletedTask;
     }
 
-    public ILanguage CurrentLanguage { get; private set; } = new Language("en-us");
+    public ILanguage CurrentLanguage { get; private set; } = new Language(languageCode);
     public ILanguage FallbackLanguage { get; private set; } = new Language("en-us");
     public IReadOnlyList<ILanguage> AvailableLanguages { get; private set; } = new List<ILanguage>();
 

@@ -166,7 +166,7 @@ public partial class ShellViewModel : ObservableRecipient
     /// <summary>
     /// 请求 Elevator 刷新游戏模组；若 Elevator 未运行则提示用户先启动。
     /// </summary>
-    public async Task RefreshGenshinMods()
+    public async Task RefreshMods()
     {
         if (!IsNotFirstTimeStartupPage)
         {
@@ -180,6 +180,6 @@ public partial class ShellViewModel : ObservableRecipient
                 TimeSpan.FromSeconds(5));
         }
         else
-            await Task.Run(async () => await ElevatorService.RefreshGenshinMods());
+            await Task.Run(async () => await ElevatorService.RefreshMods());
     }
 }

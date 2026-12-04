@@ -1,0 +1,26 @@
+[
+  {
+    "InternalName": "Physical",
+    "DisplayName": "物理"
+  },
+  {
+    "InternalName": "Fire",
+    "DisplayName": "火焰"
+  },
+  {
+    "InternalName": "Ice",
+    "DisplayName": "冰冻"
+  },
+  {
+    "InternalName": "Lightning",
+    "DisplayName": "雷电"
+  },
+  {
+    "InternalName": "Quantum",
+    "DisplayName": "量子"
+  },
+  {
+    "InternalName": "Imaginary",
+    "DisplayName": "虚数"
+  }
+]

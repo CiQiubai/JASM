@@ -1058,7 +1058,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     private async Task RefreshModsInGameAsync()
     {
         Logger.LogDebug("Refreshing Mods In Game");
-        await ElevatorService.RefreshGenshinMods();
+        await ElevatorService.RefreshMods();
     }
 
     /// <summary>是否正在处理拖放添加 Mod 的操作，用于避免重复处理。</summary>

@@ -207,7 +207,7 @@ public class ModRandomizationService
         // 提权进程在运行时通知其重新加载模组，使改动立即生效
         if (_elevatorService.ElevatorStatus == ElevatorStatus.Running)
         {
-            await Task.Run(() => _elevatorService.RefreshGenshinMods());
+            await Task.Run(() => _elevatorService.RefreshMods());
         }
 
         _notificationManager.ShowNotification(_localizer.GetLocalizedStringOrDefault("/Notifications/ModsRandomized", "Mods randomized"),

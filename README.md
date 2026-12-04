@@ -1,6 +1,6 @@
 # JASM - Just Another Skin Manager
 
-JASM 是一款用于某款游戏的 mod（皮肤）管理器，界面基于 **WinUI 3 + Windows App SDK**。
+JASM 是一款用于多款二次元动作游戏的 mod（皮肤）管理器，界面基于 **WinUI 3 + Windows App SDK**。
 
 本仓库是 [Jorixon/JASM](https://github.com/Jorixon/JASM) 的维护分支。上游作者已停止积极开发，
 本分支在其基础上做了现代化改造（见[本分支的改动](#本分支的改动)），注释与文档统一为中文。
@@ -17,7 +17,7 @@ JASM 是一款用于某款游戏的 mod（皮肤）管理器，界面基于 **Wi
 | 本地化 | 用 `Microsoft.Extensions.Localization` 取代 WinUI3Localizer，资源为 `Strings\<lang>\*.resw` 松散文件（`en-us`、`es-ar`、`ru-ru`、`zh-cn`） |
 | 依赖注入 | 移除静态服务定位器与静态 `App.MainWindow`，统一构造函数注入；窗口与线程切换分别走 `IWindowManagerService`、`IUiDispatcher` |
 | 分层 | 用 `R1`–`R7` 约束依赖方向，由 `JASM.Tests` 中的 NetArchTest 用例守护，详见 [docs/architecture.md](docs/architecture.md) |
-| 测试 | 从 VSTest 迁移到 **xunit.v3 + Microsoft.Testing.Platform**（当前 119 个用例） |
+| 测试 | 从 VSTest 迁移到 **xunit.v3 + Microsoft.Testing.Platform**（当前 144 个用例） |
 | 包管理 | 集中包管理（`Directory.Packages.props`）加传递固定版本，全解决方案每个包只解析出一个版本 |
 | 时间与可测性 | 统一注入 `TimeProvider`，业务代码不再直接调用 `DateTime.Now` / `Task.Delay` |
 | HTTP | 类型化客户端 + Polly 8 弹性管道（令牌桶限流 + 线性重试），可调项放在 `appsettings.json` 的 `Jasm:Http` 节 |
@@ -35,6 +35,23 @@ JASM 是一款用于某款游戏的 mod（皮肤）管理器，界面基于 **Wi
 - 编辑 mod 的合并 ini 按键切换设置
 - 把 JASM 管理的所有 mod 导出（复制）到指定目录
 - 用 **F10** 或界面按钮刷新游戏内 mod（需要提权辅助进程，见下文）
+
+## 支持的游戏
+
+游戏数据全部是 `Assets\Games\<游戏目录>` 下的 JSON，新增游戏不需要改代码。
+
+| 游戏 | 目录 / `--game` 取值 | 游戏进程 | 推荐模型导入器 |
+| --- | --- | --- | --- |
+| 原神 | `Genshin` | `GenshinImpact.exe` | [GIMI](https://github.com/SilentNightSound/GI-Model-Importer) |
+| 崩坏：星穹铁道 | `Honkai` | `StarRail.exe` | [SRMI](https://github.com/SilentNightSound/SR-Model-Importer) |
+| 鸣潮 | `WuWa` | `Client-Win64-Shipping.exe` | [WWMI](https://gamebanana.com/tools/17252) |
+| 绝区零 | `ZZZ` | `ZenlessZoneZero.exe` | [ZZMI](https://gamebanana.com/tools/17467) |
+| 崩坏3 | `Honkai3` | `BH3.exe` | [HIMI](https://github.com/leotorrez/HIMI-Package) |
+| 明日方舟：终末地 | `Endfield` | `Endfield.exe` | [EFMI](https://github.com/SpectrumQT/EFMI-Package) |
+
+每款游戏的设置、预设与 mod 目录彼此独立，切换游戏不会互相影响。
+
+> 新增的两款游戏（`Honkai3`、`Endfield`）的 `Images\Start_Game.png` 目前是占位图，替换为正式图标时保持文件名不变即可。
 
 ## 快捷键
 
@@ -97,7 +114,7 @@ python Build\Release.py SelfContained   # 自包含（不构建 AutoUpdater）
 .\'JASM - Just Another Skin Manager.exe' --switch --game genshin
 ```
 
-`--game` 支持的取值（不区分大小写）：`Genshin`、`Honkai`、`WuWa`、`ZZZ`。
+`--game` 支持的取值（不区分大小写）：`Genshin`、`Honkai`、`WuWa`、`ZZZ`、`Honkai3`、`Endfield`。
 
 ## 数据与配置位置
 
@@ -113,7 +130,8 @@ python Build\Release.py SelfContained   # 自包含（不构建 AutoUpdater）
 ## Elevator 提权进程
 
 游戏以管理员权限运行时，普通权限的 JASM 无法向其窗口发送按键。`Elevator.exe` 是一个可选的小型提权代理：
-JASM 通过命名管道向它发送一条 `1` 命令，由它向游戏发送 **F10** 完成刷新。它不监听任何全局热键。
+JASM 通过命名管道向它发送一条 `0 <游戏进程名>` 命令（如 `0 StarRail`），由它向对应游戏发送 **F10** 完成刷新。
+进程名只接受内置白名单（上表 6 款游戏的进程），裸 `0` 兼容旧客户端并默认按原神处理。它不监听任何全局热键。
 键盘输入使用 [H.InputSimulator](https://github.com/HavenDV/H.InputSimulator)。
 信任边界与协议细节见 [docs/architecture.md](docs/architecture.md) 第 4 章。
 
@@ -123,6 +141,7 @@ JASM 通过命名管道向它发送一条 `1` 命令，由它向游戏发送 **F
 - 切换主题后界面可能不稳定，切换后建议重启应用。
 - 浅色主题未做适配，观感较差。
 - 拖放在部分环境下不够可靠。
+- 「游戏是否在运行」是按 JASM 自己启动的那条命令判断的。用 XXMI Launcher 等外部启动器（`--nogui` 下启动器启动游戏后会立即退出）或手动启动游戏时，状态可能显示为未运行；这不影响 mod 管理与 F10 刷新，后者只看游戏进程是否存在。
 - `Elevator.exe` 可能被杀毒软件误报，需要时请从 Releases 页面手动下载。
 - 上游作者主要在两台 Windows 11 机器上测试，Windows 10 只在虚拟机中验证过。
 
@@ -146,8 +165,14 @@ Windows 10 上通常是因为缺少 [WebP 图像扩展](https://apps.microsoft.c
 
 ### 与 XXMI 的兼容性
 
-JASM 目前与 XXMI 不完全兼容：可在 XXMI 中为该游戏设置的目录里放一个空的 `3dmigoto loader.exe`。
-如果希望从 JASM 启动 XXMI，可把快捷方式做成符号链接。
+JASM 与 [XXMI Launcher](https://github.com/SpectrumQT/XXMI-Launcher) 可以共存，但注入由 XXMI 完成，JASM 不接管：
+
+- **JASM 本体不依赖 XXMI**。用独立 3dmigoto 包（GIMI/SRMI/WWMI/ZZMI/HIMI/EFMI）时，按原有流程选择导入器目录即可。
+- **使用 XXMI 时**，请在首次引导里选择 XXMI 里**该游戏的子目录**（如 `...\XXMI Launcher\HIMI`），而不是 `Resources\Bin`——只有游戏子目录里才有 `d3dx.ini` 与 `Mods`。
+- **必须经 XXMI Launcher 启动游戏**，注入才会生效，例如在「启动游戏」命令里填 `XXMI Launcher.exe`、参数填 `--nogui --xxmi HIMI`（终末地为 `--xxmi EFMI`）。直接启动游戏 exe 只能验证文件管理，不会注入。
+- 终末地（非 Steam 版）由启动器经 GRYPHLINK 拉起，不能直接启动 `Endfield.exe`。
+- XXMI 用户没有独立的 loader 可执行文件，「启动模型导入器」命令留空即可。
+- 如果希望从 JASM 启动 XXMI，也可以把快捷方式做成符号链接。
 
 ### 内存占用偏高
 

@@ -1,0 +1,22 @@
+[
+  {
+    "InternalName": "MECH",
+    "DisplayName": "机械"
+  },
+  {
+    "InternalName": "BIO",
+    "DisplayName": "生物"
+  },
+  {
+    "InternalName": "PSY",
+    "DisplayName": "异能"
+  },
+  {
+    "InternalName": "QUA",
+    "DisplayName": "量子"
+  },
+  {
+    "InternalName": "IMG",
+    "DisplayName": "虚数"
+  }
+]

@@ -141,8 +141,10 @@ Esto es necesario para configurar correctamente la aplicación para el idioma se
     <value>Juego</value>
   </data>
   <data name="GameSelectorTitle.Text" xml:space="preserve">
-    <value>JASM soporta completamente Genshin Impact y Honkai Star Rail.
-JASM soporta parcialmente WUWA y ZZZ</value>
+    <value>JASM soporta Genshin Impact, Honkai Star Rail, Wuthering Waves, Zenless Zone Zero, Honkai Impact 3rd y Arknights: Endfield</value>
+  </data>
+  <data name="GameStartCommandHint.Text" xml:space="preserve">
+    <value>Si usas XXMI Launcher, configura el comando de inicio del juego como 'XXMI Launcher.exe' con los argumentos '--nogui --xxmi &lt;IMPORTER&gt;' (por ejemplo '--xxmi HIMI'). La inyección la realiza el lanzador; JASM no necesita XXMI.</value>
   </data>
   <data name="LanguageSelectionSectionHeader.Text" xml:space="preserve">
     <value>Idioma</value>

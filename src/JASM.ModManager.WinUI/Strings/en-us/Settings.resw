@@ -37,7 +37,10 @@ Do you want to change the language?</value>
 	<value>Game</value>
   </data>
   <data name="GameSelectorTitle.Text" xml:space="preserve">
-	<value>JASM supports Genshin Impact and Honkai: Star Rail</value>
+	<value>JASM supports Genshin Impact, Honkai: Star Rail, Wuthering Waves, Zenless Zone Zero, Honkai Impact 3rd and Arknights: Endfield</value>
+  </data>
+  <data name="GameStartCommandHint.Text" xml:space="preserve">
+	<value>When using XXMI Launcher, set the game start command to 'XXMI Launcher.exe' with arguments '--nogui --xxmi &lt;IMPORTER&gt;' (for example '--xxmi HIMI'). The launcher performs the injection; JASM itself does not require XXMI.</value>
   </data>
   <data name="LanguageSelectionSectionHeader.Text" xml:space="preserve">
 	<value>Language</value>
@@ -72,15 +75,15 @@ Manual checks always check GameBanana directly.</value>
 	<value>Don't Show this Again</value>
   </data>
   <data name="StartElevatorDialogText" xml:space="preserve">
-	<value>Press Start to launch the Elevator. The Elevator is an elevated (admin) process that is used for communication with the Genshin game process.
+	<value>Press Start to launch the Elevator. The Elevator is an elevated (admin) process that is used for communication with the currently selected game process.
 
-While the Elevator is active, you can press F10 within this App to refresh active mods in Genshin.
+While the Elevator is active, you can press F10 within this App to refresh active mods in the selected game.
 
-Enabling and disabling mods will also automatically refresh active mods in Genshin The Elevator process should automatically close when this program is closed.
+Enabling and disabling mods will also automatically refresh active mods in the selected game. The Elevator process should automatically close when this program is closed.
 
 After pressing Start, a User Account Control (UAC) prompt will appear to confirm the elevation.
 
-(This requires that Genshin and that 3Dmigoto is running, when pressing F10
+(This requires that the selected game and 3Dmigoto are running when pressing F10)
 
 Check the FAQ on the JASM github to download it separately as it gets flagged as malware.</value>
   </data>

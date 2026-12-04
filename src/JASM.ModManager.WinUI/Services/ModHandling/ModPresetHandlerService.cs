@@ -92,7 +92,7 @@ public sealed class ModPresetHandlerService(
 
         if (await CanAutoSyncAsync().ConfigureAwait(false))
         {
-            await _elevatorService.RefreshGenshinMods().ConfigureAwait(false);
+            await _elevatorService.RefreshMods().ConfigureAwait(false);
             if (modPreset.Mods.Count == 0)
                 return Result.Success(simpleNotification);
 
@@ -106,7 +106,7 @@ public sealed class ModPresetHandlerService(
         if (await CanAutoSyncAsync().ConfigureAwait(false))
         {
             // 刷新并等待 3Dmigoto 的 user.ini 发生变化后再写入偏好
-            //await ElevatorService.RefreshGenshinMods().ConfigureAwait(false); // Wait and check for changes timout 5 seconds
+            //await ElevatorService.RefreshMods().ConfigureAwait(false); // Wait and check for changes timout 5 seconds
             //await Task.Delay(5000).ConfigureAwait(false);
             await _elevatorService.RefreshAndWaitForUserIniChangesAsync().ConfigureAwait(false);
             await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
@@ -119,7 +119,7 @@ public sealed class ModPresetHandlerService(
         {
             // 最后再刷新一次，使游戏内实际生效的模组与预设一致
             await Task.Delay(2000, cancellationToken).ConfigureAwait(false);
-            await _elevatorService.RefreshGenshinMods().ConfigureAwait(false);
+            await _elevatorService.RefreshMods().ConfigureAwait(false);
         }
 
 

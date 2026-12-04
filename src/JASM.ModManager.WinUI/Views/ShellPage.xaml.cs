@@ -411,7 +411,7 @@ public sealed partial class ShellPage : Page
         // F10 为刷新原神模组的快捷键
         if (e.Key == VirtualKey.F10)
         {
-            await ViewModel.RefreshGenshinMods();
+            await ViewModel.RefreshMods();
             return;
         }
 

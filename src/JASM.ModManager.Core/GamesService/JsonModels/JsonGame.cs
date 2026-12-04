@@ -16,6 +16,11 @@ internal class JsonGame
     public string GameShortName { get; set; } = string.Empty;
 
     /// <summary>
+    /// 游戏进程名（不含 .exe），用于运行状态判定与 Elevator 刷新目标。
+    /// </summary>
+    public string GameProcessName { get; set; } = string.Empty;
+
+    /// <summary>
     /// 游戏图标文件名。
     /// </summary>
     public string GameIcon { get; set; } = string.Empty;

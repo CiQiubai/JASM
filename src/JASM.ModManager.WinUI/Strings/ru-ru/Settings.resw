@@ -141,7 +141,10 @@
     <value>Игра</value>
   </data>
   <data name="GameSelectorTitle.Text" xml:space="preserve">
-    <value>JASM поддерживает Genshin Impact и Honkai Star Rail</value>
+    <value>JASM поддерживает Genshin Impact, Honkai Star Rail, Wuthering Waves, Zenless Zone Zero, Honkai Impact 3rd и Arknights: Endfield</value>
+  </data>
+  <data name="GameStartCommandHint.Text" xml:space="preserve">
+    <value>Если вы используете XXMI Launcher, укажите в качестве команды запуска игры 'XXMI Launcher.exe' с аргументами '--nogui --xxmi &lt;IMPORTER&gt;' (например, '--xxmi HIMI'). Инъекцию выполняет лаунчер; самому JASM XXMI не нужен.</value>
   </data>
   <data name="LanguageSelectionSectionHeader.Text" xml:space="preserve">
     <value>Язык</value>

@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.WinUI;
 using JASM.ModManager.Core.Contracts.Services;
+using JASM.ModManager.Core.GamesService.Models;
 using JASM.ModManager.Core.Helpers;
 using JASM.ModManager.WinUI.Contracts.Services;
 using JASM.ModManager.WinUI.Services.AppManagement;
@@ -23,6 +24,7 @@ public partial class ElevatorService : ObservableObject
     private readonly IUiDispatcher _uiDispatcher;
     private readonly IWindowManagerService _windowManagerService;
     private readonly ISkinManagerService _skinManagerService;
+    private readonly SelectedGameService _selectedGameService;
     /// <summary>与 Elevator.exe 通信的命名管道名称。</summary>
     public const string ElevatorPipeName = "MyPipess";
     /// <summary>提权辅助进程的文件名。</summary>
@@ -52,14 +54,17 @@ public partial class ElevatorService : ObservableObject
     /// <param name="pathProvider">应用路径提供者。</param>
     /// <param name="uiDispatcher">UI 线程调度接缝。</param>
     /// <param name="windowManagerService">窗口管理服务。</param>
+    /// <param name="selectedGameService">当前选中游戏服务，用于解析刷新目标进程。</param>
     public ElevatorService(ISkinManagerService skinManagerService, ILogger<ElevatorService> logger,
-        IAppPathProvider pathProvider, IUiDispatcher uiDispatcher, IWindowManagerService windowManagerService)
+        IAppPathProvider pathProvider, IUiDispatcher uiDispatcher, IWindowManagerService windowManagerService,
+        SelectedGameService selectedGameService)
     {
         _skinManagerService = skinManagerService;
         _logger = logger;
         _pathProvider = pathProvider;
         _uiDispatcher = uiDispatcher;
         _windowManagerService = windowManagerService;
+        _selectedGameService = selectedGameService;
     }
 
     /// <summary>初始化服务：检查 Elevator.exe 是否存在，并据此设置能否启动。</summary>
@@ -142,9 +147,9 @@ public partial class ElevatorService : ObservableObject
         }
     }
 
-    /// <summary>请求提权进程刷新模组；已有一个未完成的刷新任务时复用它（防抖）。</summary>
+    /// <summary>请求提权进程刷新当前游戏的模组；已有一个未完成的刷新任务时复用它（防抖）。</summary>
     /// <returns>表示刷新完成的任务。</returns>
-    public Task RefreshGenshinMods()
+    public Task RefreshMods()
     {
         if (_elevatorProcess is null || _elevatorProcess.HasExited)
         {
@@ -161,7 +166,7 @@ public partial class ElevatorService : ObservableObject
 
             _refreshTask = Task.Run(async () =>
             {
-                await InternalRefreshGenshinMods().ConfigureAwait(false);
+                await InternalRefreshMods().ConfigureAwait(false);
                 await Task.Delay(500).ConfigureAwait(false); // Debounce
             });
 
@@ -182,7 +187,7 @@ public partial class ElevatorService : ObservableObject
         var userIniPath = Path.Combine(_skinManagerService.ThreeMigotoRootfolder, Constants.UserIniFileName);
         if (!Directory.Exists(_skinManagerService.ThreeMigotoRootfolder) || !File.Exists(userIniPath))
         {
-            await RefreshGenshinMods().ConfigureAwait(false);
+            await RefreshMods().ConfigureAwait(false);
             return;
         }
 
@@ -217,7 +222,7 @@ public partial class ElevatorService : ObservableObject
             });
 
 
-            await RefreshGenshinMods().ConfigureAwait(false);
+            await RefreshMods().ConfigureAwait(false);
 
             await _userIniChangedTcs.Task.ConfigureAwait(false);
         }
@@ -227,16 +232,28 @@ public partial class ElevatorService : ObservableObject
         }
     }
 
-    private async Task InternalRefreshGenshinMods()
+    private async Task InternalRefreshMods()
     {
         try
         {
-            // 通过命名管道向 Elevator.exe 发送刷新命令（"0" 约定为刷新）
+            var game = await _selectedGameService.GetSelectedGameAsync().ConfigureAwait(false);
+            var processName = await GameInfo
+                .ReadGameProcessNameAsync(_pathProvider.GetGameAssetsDirectory(game))
+                .ConfigureAwait(false);
+
+            if (string.IsNullOrEmpty(processName))
+            {
+                _logger.LogWarning("No GameProcessName configured for game {Game}; skipping refresh", game);
+                return;
+            }
+
+            // 通过命名管道向 Elevator.exe 发送「0 <进程名>」刷新命令
             await using var pipeClient = new NamedPipeClientStream(".", ElevatorPipeName, PipeDirection.Out);
             await pipeClient.ConnectAsync(TimeSpan.FromSeconds(5), default);
             await using var writer = new StreamWriter(pipeClient);
-            _logger.LogDebug("Sending command: {Command}", nameof(InternalRefreshGenshinMods));
-            await writer.WriteLineAsync("0");
+            var command = $"0 {processName}";
+            _logger.LogDebug("Sending command: {Command}", command);
+            await writer.WriteLineAsync(command);
             await writer.FlushAsync();
             _logger.LogDebug("Done");
             await _uiDispatcher.EnqueueAsync(async () =>
@@ -249,7 +266,7 @@ public partial class ElevatorService : ObservableObject
         // 连接管道超时（例如 Elevator.exe 尚未就绪）时仅记录日志
         catch (TimeoutException e)
         {
-            _logger.LogError(e, "Failed to Refresh Genshin Mods");
+            _logger.LogError(e, "Failed to refresh mods");
         }
     }
 

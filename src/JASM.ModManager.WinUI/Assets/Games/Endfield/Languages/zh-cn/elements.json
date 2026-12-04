@@ -1,0 +1,26 @@
+[
+  {
+    "InternalName": "Physical",
+    "DisplayName": "物理"
+  },
+  {
+    "InternalName": "Arts",
+    "DisplayName": "法术"
+  },
+  {
+    "InternalName": "Heat",
+    "DisplayName": "灼热"
+  },
+  {
+    "InternalName": "Cold",
+    "DisplayName": "寒冷"
+  },
+  {
+    "InternalName": "Electric",
+    "DisplayName": "电磁"
+  },
+  {
+    "InternalName": "Nature",
+    "DisplayName": "自然"
+  }
+]

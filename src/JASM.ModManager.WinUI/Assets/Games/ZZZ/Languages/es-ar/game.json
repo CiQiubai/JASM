@@ -1,11 +1,12 @@
 {
   "GameName": "Zenless Zone Zero",
   "GameShortName": "ZZZ",
+  "GameProcessName": "ZenlessZoneZero",
   "RarityName": "Rango",
   "GameIcon": "Start_Game.png",
   "GameBananaUrl": "https://gamebanana.com/games/19567",
   "GameModelImporterUrl": "https://gamebanana.com/tools/games/19567?",
   "GameModelImporterName": "ZZZ-Impact-Model-Importer",
   "GameModelImporterShortName": "ZZZIMI",
-  "GameModelImporterExeName": [ "3DMigoto Loader.exe", "ZZZ3dmLoader.exe" ]
+  "GameModelImporterExeName": [ "3DMigoto Loader.exe", "ZZZ3dmLoader.exe", "d3dx.ini" ]
 }
