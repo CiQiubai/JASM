@@ -54,4 +54,9 @@ internal class JsonGame
     /// 游戏模型导入工具的可执行文件名列表。
     /// </summary>
     public string[] GameModelImporterExeName { get; set; } = [];
+
+    /// <summary>
+    /// 可选的自动探测配置；缺省时使用基于其它字段推导的默认值。
+    /// </summary>
+    public JsonGameDiscovery? GameDiscovery { get; set; }
 }

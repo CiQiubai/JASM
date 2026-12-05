@@ -8,5 +8,16 @@
   "GameModelImporterUrl": "https://github.com/SilentNightSound/GI-Model-Importer",
   "GameModelImporterName": "Genshin-Impact-Model-Importer",
   "GameModelImporterShortName": "GIMI",
-  "GameModelImporterExeName": ["3DMigoto Loader.exe", "d3dx.ini"]
+  "GameModelImporterExeName": ["3DMigoto Loader.exe", "d3dx.ini"],
+  "GameDiscovery": {
+    "ExecutableNames": ["GenshinImpact.exe"],
+    "InstallFolderNames": ["Genshin Impact", "Genshin Impact Game"],
+    "ImporterFolderNames": ["GIMI"],
+    "ModsFolderName": "Mods",
+    "ExecutableSearchDepth": 4,
+    "UninstallDisplayNamePatterns": ["Genshin Impact"],
+    "RegistryValues": [
+      { "Hive": "HKCU", "Key": "Software\\miHoYo\\Genshin Impact", "Value": "GamePath" }
+    ]
+  }
 }

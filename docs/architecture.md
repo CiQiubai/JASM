@@ -90,6 +90,8 @@
 | `GamesService` | `Contracts`、`Entities`、`Helpers` |
 | `Services` | `Contracts`、`Entities`、`GamesService`、`Helpers` |
 
+`Services/GameDiscovery`（游戏自动发现）属于 `Services` 层：它依赖 `GamesService` 的 `SupportedGames` / `GameInfo` 与 `Contracts.Services` 的 `IRegistryReader` / `IGameDiscoveryEnvironment`。因为 `GamesService` 不得反向依赖 `Services`，入口接口 `IGameDiscoveryService` 声明在 `GamesService` 命名空间，实现放在 `Services/GameDiscovery`（与 `ISkinManagerService` 等既有做法一致）。
+
 ### 1.3 WinUI 内部命名空间分层 `[目标]`
 
 ```
@@ -268,6 +270,7 @@ App(string[] args)
 | 本地化 | Singleton | `ReswStringLocalizerFactory`（同时以 `IStringLocalizerFactory` / `IResourceCatalog` 暴露）、`ILanguageLocalizer`（`Localizer`）、`UidLocalizer` | 154-159 |
 | 设置 | Singleton | `LocalSettingsServiceOptions`（实例）、`ILocalSettingsService`、`SelectedGameService`、`IThemeSelectorService` | 106, 113-114, 136 |
 | Core 服务 | Singleton | `IFileService`、`IGameService`、`ISkinManagerService`、`ModCrawlerService`、`ModSettingsService`、`ModPresetHandlerService`、`KeySwapService`、`ModPresetService`、`UserPreferencesService`、`ArchiveService`、`ModArchiveRepository`、`GameBananaCoreService`、`CommandService`、`CommandHandlerService` | 143-149, 161-167 |
+| 游戏自动发现 | Singleton | `IGameDiscoveryEnvironment`、`IRegistryReader`、`GameInstallationProbe`、`IGameInstallationSource`（`Registry` / `LauncherLibrary` / `KnownFolder` 三个实现）、`IGameDiscoveryService` | 174-181 |
 | HTTP | Singleton / Typed client | `HttpLoggerHandler`、`GameBananaService`、`IApiGameBananaClient` | 169-176 |
 | 其他业务 | Singleton | `ModRandomizationService`、`ImageHandlerService`、`CharacterSkinService`、`JsonExporterService` | 126, 135, 140, 286 |
 | 配置绑定 | Singleton（`IOptions<T>`） | `JasmHttpOptions` | 281-284 |
@@ -645,7 +648,48 @@ public SkinManagerService(IGameService gameService, ModCrawlerService modCrawler
 
 **为什么没有引入 `IModCacheInvalidator`**：`RefreshModsAsync()` 本身就是「无条件丢弃内存索引并从磁盘重建」，任何额外的 `InvalidateAll()` 都只是它的同义词。加一个只有 `InvalidateAll()` 的接口属于投机性抽象，与 Stage 3 删除 `LocalSettingsOptions` 的判据一致。
 
+## 7. 游戏自动发现（Game Discovery）
 
+首次启动页与设置页都能「自动检测」当前游戏的安装目录与 3Dmigoto 导入器目录。整条链路**只读**：不写注册表、不改 `game.json`、不自动保存设置，探测失败时手动选择路径的旧流程完全不变。
+
+### 7.1 数据流
+
+```
+GameInfo.GameDiscovery（来自 game.json）
+        │
+        ├─ ConfiguredPathInstallationSource  （已保存的导入器根，权重 1000）
+        ├─ RegistryInstallationSource        （卸载项 + 显式键值，权重 300）
+        ├─ LauncherLibraryInstallationSource （Steam 库 / Epic 清单，权重 250）
+        └─ KnownFolderInstallationSource     （常见目录 + XXMI Launcher，权重 100）
+                        │
+                        ▼
+        GameInstallationProbe：有界深度找 exe / 导入器根 / Mods
+                        ▼
+        GameDiscoveryService：校验 → 打分 → 去重 → 合并 → 单条 GameDiscoveryResult
+```
+
+打分 = 来源权重 + 命中导入器 50 + 命中 `Mods` 25 − 安装路径深度；同分时取路径更短者。单次探测上限 20 秒（`GameDiscoveryService.DiscoveryTimeout`），并在 `SemaphoreSlim(1,1)` 下串行执行，避免多个页面同时扫描磁盘。
+
+### 7.2 `game.json` 的 `GameDiscovery` 节点
+
+节点可选，缺省时 `GameDiscoveryOptions.Create` 用既有字段推导默认值（`GameProcessName` → 可执行文件名，`GameName` / `GameShortName` → 安装目录名与卸载项匹配片段，`GameModelImporter*` → 导入器目录与可执行文件名）。**新增游戏只需补数据，不需要改代码。**
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `ExecutableNames` | `string[]` | `["<GameProcessName>.exe"]` | 用于确认安装根目录 |
+| `InstallFolderNames` | `string[]` | `[GameName, GameShortName]` | 安装目录可能的文件夹名 |
+| `ImporterFolderNames` | `string[]` | `[GameModelImporterShortName, GameModelImporterName]` | 导入器目录可能的文件夹名（如 `GIMI`、`SRMI`） |
+| `ModsFolderName` | `string` | `Mods` | 导入器根下的模组目录名 |
+| `ExecutableSearchDepth` | `int` | `4` | 安装根下查找 exe 的最大深度，钳制在 1–12 |
+| `UninstallDisplayNamePatterns` | `string[]` | `[GameName, GameShortName]` | 注册表卸载项 `DisplayName` 的匹配片段（子串、忽略大小写） |
+| `RegistryValues` | `object[]` | 空 | 显式键值补充，元素为 `{ Hive: "HKCU"\|"HKLM", Key, Value }` |
+
+注意事项：
+
+- `Client-Win64-Shipping.exe` 这类通用 UE 可执行文件名必须配合 `InstallFolderNames` 使用，否则会误判其它 UE 游戏（`WuWa` 因此把 `ExecutableSearchDepth` 单独设为 6）。
+- 目录遍历跳过重解析点（联接点/符号链接），并受 `GameInstallationProbe.DefaultDirectoryBudget`（2000 个目录）限制，避免误指向磁盘根时长时间扫描。
+- 注册表读取封装在 `IRegistryReader` 后面，只吞掉 `SecurityException` / `UnauthorizedAccessException` 等可预期异常；`Microsoft.Win32.Registry` 随 `net11.0` 引用包提供，**没有**新增 NuGet 包。
+- 探测结果只填空字段；已有路径时先弹确认对话框，确认后才覆盖，且**不会**自动保存（仍需用户点「更新」）。
 
 ---
 

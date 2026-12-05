@@ -8,5 +8,13 @@
   "GameModelImporterUrl": "https://gamebanana.com/tools/17252",
   "GameModelImporterName": "Wuthering Waves Model Importer",
   "GameModelImporterShortName": "WWMI",
-  "GameModelImporterExeName": ["WWMI Loader.exe", "d3dx.ini"]
+  "GameModelImporterExeName": ["WWMI Loader.exe", "d3dx.ini"],
+  "GameDiscovery": {
+    "ExecutableNames": ["Client-Win64-Shipping.exe"],
+    "InstallFolderNames": ["Wuthering Waves"],
+    "ImporterFolderNames": ["WWMI"],
+    "ModsFolderName": "Mods",
+    "ExecutableSearchDepth": 6,
+    "UninstallDisplayNamePatterns": ["Wuthering Waves"]
+  }
 }

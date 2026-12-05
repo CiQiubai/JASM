@@ -1,7 +1,10 @@
 using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.GamesService.Interfaces;
 using JASM.ModManager.Core.Services;
 using JASM.ModManager.Core.Services.CommandService;
 using JASM.ModManager.Core.Services.GameBanana;
+using JASM.ModManager.Core.Services.GameDiscovery;
+using JASM.ModManager.Core.Services.GameDiscovery.Sources;
 using JASM.ModManager.Core.Services.ModPresetService;
 using Microsoft.Extensions.Logging;
 
@@ -35,5 +38,20 @@ public class CoreServicesConstructionTests
         Assert.NotNull(new UserPreferencesService(skinManagerService,
             loggerFactory.CreateLogger<UserPreferencesService>()));
         Assert.NotNull(new CommandService(loggerFactory.CreateLogger<CommandService>()));
+
+        var discoveryEnvironment = new FakeGameDiscoveryEnvironment();
+        var registryReader = new FakeRegistryReader();
+        var probe = new GameInstallationProbe(discoveryEnvironment);
+
+        IGameInstallationSource[] sources =
+        [
+            new ConfiguredPathInstallationSource(null),
+            new RegistryInstallationSource(registryReader),
+            new KnownFolderInstallationSource(discoveryEnvironment),
+            new LauncherLibraryInstallationSource(registryReader, discoveryEnvironment)
+        ];
+
+        Assert.NotNull(new GameDiscoveryService(gameService, sources, probe,
+            loggerFactory.CreateLogger<GameDiscoveryService>()));
     }
 }

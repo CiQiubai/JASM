@@ -8,5 +8,13 @@
   "GameModelImporterUrl": "https://gamebanana.com/tools/17467",
   "GameModelImporterName": "Zenless Zone Model Importer",
   "GameModelImporterShortName": "ZZMI",
-  "GameModelImporterExeName": [ "3DMigoto Loader.exe", "ZZZ3dmLoader.exe", "d3dx.ini" ]
+  "GameModelImporterExeName": [ "3DMigoto Loader.exe", "ZZZ3dmLoader.exe", "d3dx.ini" ],
+  "GameDiscovery": {
+    "ExecutableNames": [ "ZenlessZoneZero.exe" ],
+    "InstallFolderNames": [ "ZenlessZoneZero", "Zenless Zone Zero" ],
+    "ImporterFolderNames": [ "ZZMI" ],
+    "ModsFolderName": "Mods",
+    "ExecutableSearchDepth": 4,
+    "UninstallDisplayNamePatterns": [ "Zenless Zone Zero", "ZenlessZoneZero" ]
+  }
 }

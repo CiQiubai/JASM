@@ -114,4 +114,31 @@
   <data name="UpdateFolderPathS.Content" xml:space="preserve">
 	<value>更新</value>
   </data>
+  <data name="AutoDetectButton.Content" xml:space="preserve">
+	<value>自动检测</value>
+  </data>
+  <data name="AutoDetectFound.Content" xml:space="preserve">
+	<value>已找到游戏与模型导入器。导入器根目录：{0}</value>
+  </data>
+  <data name="AutoDetectImporterOnly.Content" xml:space="preserve">
+	<value>已找到模型导入器，但未找到游戏本体。导入器根目录：{0}</value>
+  </data>
+  <data name="AutoDetectGameOnly.Content" xml:space="preserve">
+	<value>已找到游戏安装位置，但未找到模型导入器，请手动选择导入器文件夹。</value>
+  </data>
+  <data name="AutoDetectNotFound.Content" xml:space="preserve">
+	<value>未检测到安装位置，请手动选择文件夹。</value>
+  </data>
+  <data name="AutoDetectFailed.Content" xml:space="preserve">
+	<value>自动检测失败，请手动选择文件夹。</value>
+  </data>
+  <data name="AutoDetectCancelled.Content" xml:space="preserve">
+	<value>已取消自动检测。</value>
+  </data>
+  <data name="AutoDetectOverwriteTitle.Content" xml:space="preserve">
+	<value>替换当前路径？</value>
+  </data>
+  <data name="AutoDetectOverwriteBody.Content" xml:space="preserve">
+	<value>自动检测到的位置与已填写的路径不同，是否替换？</value>
+  </data>
 </root>

@@ -49,6 +49,11 @@ public record GameInfo
         GameModelImporterName = jsonGame.GameModelImporterName ?? "";
         GameModelImporterShortName = jsonGame.GameModelImporterShortName ?? "";
         GameModelImporterExeNames = jsonGame.GameModelImporterExeName.ToList() ?? [];
+
+        var game = Enum.TryParse<SupportedGames>(GameShortName, out var parsed)
+            ? parsed
+            : default;
+        GameDiscovery = GameDiscoveryOptions.Create(game, jsonGame);
     }
 
     /// <summary>
@@ -95,4 +100,9 @@ public record GameInfo
     /// 游戏模型导入工具的可执行文件名列表。
     /// </summary>
     public IReadOnlyList<string> GameModelImporterExeNames { get; }
+
+    /// <summary>
+    /// 自动探测配置（已应用默认值）。
+    /// </summary>
+    public GameDiscoveryOptions GameDiscovery { get; }
 }

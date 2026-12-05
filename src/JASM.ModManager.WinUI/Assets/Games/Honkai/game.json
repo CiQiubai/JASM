@@ -8,5 +8,13 @@
   "GameModelImporterUrl": "https://github.com/SilentNightSound/SR-Model-Importer",
   "GameModelImporterName": "Star-Rail-Model-Importer",
   "GameModelImporterShortName": "SRMI",
-  "GameModelImporterExeName": [ "3DMigotoLoader.exe", "d3dx.ini" ]
+  "GameModelImporterExeName": [ "3DMigotoLoader.exe", "d3dx.ini" ],
+  "GameDiscovery": {
+    "ExecutableNames": [ "StarRail.exe" ],
+    "InstallFolderNames": [ "Star Rail", "Honkai Star Rail" ],
+    "ImporterFolderNames": [ "SRMI" ],
+    "ModsFolderName": "Mods",
+    "ExecutableSearchDepth": 4,
+    "UninstallDisplayNamePatterns": [ "Honkai: Star Rail", "Star Rail" ]
+  }
 }

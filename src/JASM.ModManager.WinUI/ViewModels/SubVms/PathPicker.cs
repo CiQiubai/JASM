@@ -89,13 +89,15 @@ public partial class PathPicker : ObservableRecipient, IPathValidatable
         if (pathToSett is not null)
             Path = pathToSett;
 
-        if (Path is null || string.IsNullOrWhiteSpace(pathToSett))
+        ValidationMessages.Clear();
+
+        // 空路径直接判为无效，避免未选择目录时"保存"按钮仍然可用
+        if (string.IsNullOrWhiteSpace(Path))
         {
-            ValidationMessages.Clear();
+            SetIsValid(false);
             return;
         }
 
-        ValidationMessages.Clear();
         foreach (var validator in _validators)
         {
             var result = validator.Validate(this);
@@ -115,10 +117,16 @@ public partial class PathPicker : ObservableRecipient, IPathValidatable
         }
 
         // 只有出现错误级别消息时路径才视为无效，警告/信息不影响有效性
-        var oldIsValid = IsValid;
-        IsValid = ValidationMessages.All(message => message.Severity != InfoBarSeverity.Error);
-        if (oldIsValid != IsValid)
-            RaiseIsValidChanged();
+        SetIsValid(ValidationMessages.All(message => message.Severity != InfoBarSeverity.Error));
+    }
+
+    private void SetIsValid(bool value)
+    {
+        if (IsValid == value)
+            return;
+
+        IsValid = value;
+        RaiseIsValidChanged();
     }
 
     /// <summary>

@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using JASM.ModManager.Core.Contracts.Services;
 using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.GamesService.Models;
 using JASM.ModManager.Core.Helpers;
 using JASM.ModManager.Core.Services;
 using JASM.ModManager.Core.Services.CommandService;
@@ -17,6 +18,8 @@ using JASM.ModManager.WinUI.Services.Notifications;
 using JASM.ModManager.WinUI.Validators.PreConfigured;
 using JASM.ModManager.WinUI.ViewModels.SubVms;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using System.Collections.ObjectModel;
 
 namespace JASM.ModManager.WinUI.ViewModels;
@@ -56,6 +59,9 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
     [Inject]
     public partial NotificationManager NotificationManager { get; }
 
+    [Inject]
+    public partial IGameDiscoveryService GameDiscoveryService { get; }
+
 
     /// <summary>
     /// 获取 GIMI 根目录选择器。
@@ -89,6 +95,24 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         GameShortName = SupportedGames.Genshin.ToString(),
         GameIconPath = null!
     };
+
+    /// <summary>
+    /// 获取或设置是否正在自动探测。
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsAutoDetecting { get; set; }
+
+    /// <summary>
+    /// 获取或设置自动探测的结果提示。
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAutoDetectStatus))]
+    public partial string? AutoDetectStatus { get; set; }
+
+    /// <summary>
+    /// 获取是否应显示自动探测结果提示。
+    /// </summary>
+    public bool ShowAutoDetectStatus => !string.IsNullOrWhiteSpace(AutoDetectStatus);
 
     /// <summary>
     /// 获取或设置当前游戏的模型导入器名称。
@@ -229,6 +253,127 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         => await PathToModsFolderPicker.BrowseFolderPathAsync(WindowManagerService.MainWindow);
 
     /// <summary>
+    /// 自动探测当前游戏的安装位置与模型导入器，并在用户确认后填入路径输入框。
+    /// </summary>
+    /// <param name="cancellationToken">取消标记；页面离开时取消。</param>
+    [RelayCommand]
+    private async Task AutoDetectAsync(CancellationToken cancellationToken)
+    {
+        if (IsAutoDetecting)
+            return;
+
+        IsAutoDetecting = true;
+        AutoDetectStatus = null;
+
+        try
+        {
+            var settings =
+                await LocalSettingsService.ReadOrCreateSettingAsync<ModManagerOptions>(ModManagerOptions.Section);
+
+            var result = await GameDiscoveryService.DiscoverGameAsync(SelectedGame.Value,
+                settings.GimiRootFolderPath, cancellationToken);
+
+            if (result is null)
+            {
+                AutoDetectStatus = Localizer.GetLocalizedStringOrDefault("/StartupPage/AutoDetectNotFound",
+                    "No installation was detected. Please select the folders manually.");
+                return;
+            }
+
+            var applied = await ApplyDiscoveryResultAsync(result);
+            AutoDetectStatus = BuildAutoDetectStatus(result, applied);
+        }
+        catch (OperationCanceledException)
+        {
+            // 页面离开导致的取消无需提示
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Auto detect failed for {Game}", SelectedGame.Value);
+            AutoDetectStatus = Localizer.GetLocalizedStringOrDefault("/StartupPage/AutoDetectFailed",
+                "Auto-detect failed. Please select the folders manually.");
+        }
+        finally
+        {
+            IsAutoDetecting = false;
+        }
+    }
+
+    private async Task<bool> ApplyDiscoveryResultAsync(GameDiscoveryResult result)
+    {
+        var hasExistingPath = PathToGIMIFolderPicker.PathHasValue || PathToModsFolderPicker.PathHasValue;
+
+        if (hasExistingPath && !await ConfirmAutoDetectOverwriteAsync())
+            return false;
+
+        var applied = false;
+
+        if (!string.IsNullOrWhiteSpace(result.ImporterRootPath))
+        {
+            PathToGIMIFolderPicker.Path = result.ImporterRootPath;
+            applied = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(result.ModsFolderPath))
+        {
+            PathToModsFolderPicker.Path = result.ModsFolderPath;
+            applied = true;
+        }
+
+        if (!applied)
+            return false;
+
+        // 直接赋值不会触发文本框事件，需要显式校验
+        PathToGIMIFolderPicker.Validate();
+        PathToModsFolderPicker.Validate();
+        SaveStartupSettingsCommand.NotifyCanExecuteChanged();
+
+        return true;
+    }
+
+    private async Task<bool> ConfirmAutoDetectOverwriteAsync()
+    {
+        var dialog = new ContentDialog
+        {
+            Title = Localizer.GetLocalizedStringOrDefault("/StartupPage/AutoDetectOverwriteTitle",
+                "Replace current paths?"),
+            Content = new TextBlock
+            {
+                Text = Localizer.GetLocalizedStringOrDefault("/StartupPage/AutoDetectOverwriteBody",
+                    "Auto-detect found a location that differs from the paths you already entered. Do you want to replace them?"),
+                TextWrapping = TextWrapping.WrapWholeWords
+            },
+            PrimaryButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Yes", "Yes"),
+            CloseButtonText = Localizer.GetLocalizedStringOrDefault("/Dialogs/Cancel", "Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+            Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style
+        };
+
+        return await WindowManagerService.ShowDialogAsync(dialog) == ContentDialogResult.Primary;
+    }
+
+    private string BuildAutoDetectStatus(GameDiscoveryResult result, bool applied)
+    {
+        if (!applied)
+            return Localizer.GetLocalizedStringOrDefault("/StartupPage/AutoDetectCancelled", "Auto-detect cancelled.");
+
+        if (result.HasImporter && result.IsGameInstalled)
+        {
+            return Localizer.GetFormattedStringOrDefault("/StartupPage/AutoDetectFound",
+                "Found game and model importer. Importer root: {0}", result.ImporterRootPath);
+        }
+
+        if (result.HasImporter)
+        {
+            return Localizer.GetFormattedStringOrDefault("/StartupPage/AutoDetectImporterOnly",
+                "Found the model importer but not the game itself. Importer root: {0}", result.ImporterRootPath);
+        }
+
+        return Localizer.GetLocalizedStringOrDefault("/StartupPage/AutoDetectGameOnly",
+            "Found the game installation but not the model importer. Please select the importer folder manually.");
+    }
+
+    /// <summary>
     /// 页面导航到此视图时加载已保存的设置与游戏列表。
     /// </summary>
     /// <param name="parameter">导航参数，此处未使用。</param>
@@ -247,6 +392,8 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
         SetPaths(settings);
         // 首次进入启动页时默认勾选重新整理模组
         ReorganizeModsOnStartup = true;
+
+        await AutoDetectIfPathsEmptyAsync();
     }
 
     /// <summary>
@@ -267,6 +414,17 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
 
         await SetGameInfo(game);
         SetPaths(settings);
+
+        // 切换游戏后旧路径通常已失效，两个输入框都为空时重新探测
+        await AutoDetectIfPathsEmptyAsync();
+    }
+
+    private async Task AutoDetectIfPathsEmptyAsync()
+    {
+        if (PathToGIMIFolderPicker.PathHasValue || PathToModsFolderPicker.PathHasValue)
+            return;
+
+        await AutoDetectCommand.ExecuteAsync(null);
     }
 
 
@@ -326,13 +484,18 @@ public partial class StartupViewModel : ObservableRecipient, INavigationAware
             PathToModsFolderPicker.Path = settings.ModsFolderPath;
         else
             PathToModsFolderPicker.Path = "";
+
+        // 直接赋值不会触发文本框事件，需要显式校验以同步"保存"按钮状态
+        PathToGIMIFolderPicker.Validate();
+        PathToModsFolderPicker.Validate();
     }
 
 
     /// <summary>
-    /// 页面离开时调用，此处无需清理资源。
+    /// 页面离开时调用，取消仍在进行的自动探测。
     /// </summary>
     public void OnNavigatedFrom()
     {
+        AutoDetectCommand.Cancel();
     }
 }

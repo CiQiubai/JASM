@@ -17,9 +17,10 @@ JASM 是一款用于多款二次元动作游戏的 mod（皮肤）管理器，�
 | 本地化 | 用 `Microsoft.Extensions.Localization` 取代 WinUI3Localizer，资源为 `Strings\<lang>\*.resw` 松散文件（`en-us`、`es-ar`、`ru-ru`、`zh-cn`） |
 | 依赖注入 | 移除静态服务定位器与静态 `App.MainWindow`，统一构造函数注入；窗口与线程切换分别走 `IWindowManagerService`、`IUiDispatcher` |
 | 分层 | 用 `R1`–`R7` 约束依赖方向，由 `JASM.Tests` 中的 NetArchTest 用例守护，详见 [docs/architecture.md](docs/architecture.md) |
-| 测试 | 从 VSTest 迁移到 **xunit.v3 + Microsoft.Testing.Platform**（当前 144 个用例） |
+| 测试 | 从 VSTest 迁移到 **xunit.v3 + Microsoft.Testing.Platform**（当前 222 个用例） |
 | 包管理 | 集中包管理（`Directory.Packages.props`）加传递固定版本，全解决方案每个包只解析出一个版本 |
 | 时间与可测性 | 统一注入 `TimeProvider`，业务代码不再直接调用 `DateTime.Now` / `Task.Delay` |
+| 游戏发现 | 首次启动与设置页可自动检测游戏安装位置与 3DMigoto 目录；探测线索来自 `game.json` 的可选 `GameDiscovery` 节点，新增游戏只需补数据 |
 | HTTP | 类型化客户端 + Polly 8 弹性管道（令牌桶限流 + 线性重试），可调项放在 `appsettings.json` 的 `Jasm:Http` 节 |
 | 打包 | 不再捆绑 7-Zip，解压走 SharpCompress；只有发布脚本需要本机安装 `7z` |
 | 文档 | 全解决方案中文 XML 注释，架构说明见 [docs/architecture.md](docs/architecture.md) |
@@ -28,6 +29,7 @@ JASM 是一款用于多款二次元动作游戏的 mod（皮肤）管理器，�
 
 - 深色主题的现代界面
 - 支持把文件直接拖入窗口
+- 自动检测已安装的游戏与 3DMigoto 目录（注册表卸载项、Steam / Epic 库、常见安装目录），首次启动与设置页都可一键填写路径
 - 自动把未分类的 mod 归入对应角色目录
 - 在角色之间移动 mod
 - 直接从应用启动 3DMigoto 启动器和/或游戏

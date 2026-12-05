@@ -114,4 +114,31 @@
   <data name="UpdateFolderPathS.Content" xml:space="preserve">
 	<value>Update</value>
   </data>
+  <data name="AutoDetectButton.Content" xml:space="preserve">
+	<value>Auto-detect</value>
+  </data>
+  <data name="AutoDetectFound.Content" xml:space="preserve">
+	<value>Found the game and its model importer. Importer root: {0}</value>
+  </data>
+  <data name="AutoDetectImporterOnly.Content" xml:space="preserve">
+	<value>Found the model importer but not the game itself. Importer root: {0}</value>
+  </data>
+  <data name="AutoDetectGameOnly.Content" xml:space="preserve">
+	<value>Found the game installation but not the model importer. Please select the importer folder manually.</value>
+  </data>
+  <data name="AutoDetectNotFound.Content" xml:space="preserve">
+	<value>No installation was detected. Please select the folders manually.</value>
+  </data>
+  <data name="AutoDetectFailed.Content" xml:space="preserve">
+	<value>Auto-detect failed. Please select the folders manually.</value>
+  </data>
+  <data name="AutoDetectCancelled.Content" xml:space="preserve">
+	<value>Auto-detect cancelled.</value>
+  </data>
+  <data name="AutoDetectOverwriteTitle.Content" xml:space="preserve">
+	<value>Replace current paths?</value>
+  </data>
+  <data name="AutoDetectOverwriteBody.Content" xml:space="preserve">
+	<value>Auto-detect found a location that differs from the paths you already entered. Do you want to replace them?</value>
+  </data>
 </root>

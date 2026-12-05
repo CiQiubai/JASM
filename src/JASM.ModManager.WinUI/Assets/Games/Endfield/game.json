@@ -8,5 +8,13 @@
   "GameModelImporterUrl": "https://github.com/SpectrumQT/EFMI-Package",
   "GameModelImporterName": "Endfield Model Importer",
   "GameModelImporterShortName": "EFMI",
-  "GameModelImporterExeName": [ "d3dx.ini" ]
+  "GameModelImporterExeName": [ "d3dx.ini" ],
+  "GameDiscovery": {
+    "ExecutableNames": [ "Endfield.exe" ],
+    "InstallFolderNames": [ "Endfield", "Arknights Endfield" ],
+    "ImporterFolderNames": [ "EFMI" ],
+    "ModsFolderName": "Mods",
+    "ExecutableSearchDepth": 4,
+    "UninstallDisplayNamePatterns": [ "Arknights: Endfield", "Endfield" ]
+  }
 }

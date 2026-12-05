@@ -120,6 +120,29 @@
                     ValidationErrorText="{x:Bind ViewModel.PathToModsFolderPicker.ValidationMessages, Mode=OneWay}"
                     l:Uids.Uid="/Settings/ModsFolderSelector" />
 
+                <StackPanel
+                    Margin="4,0,4,0"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        Command="{x:Bind ViewModel.AutoDetectCommand}"
+                        Content="Auto-detect" l:Uids.Uid="/StartupPage/AutoDetectButton" />
+                    <ProgressRing
+                        Width="20"
+                        Height="20"
+                        IsActive="{x:Bind ViewModel.IsAutoDetecting, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.IsAutoDetecting, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                </StackPanel>
+
+                <TextBlock
+                    Margin="4,6,4,0"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    IsTextSelectionEnabled="True"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.AutoDetectStatus, Mode=OneWay}"
+                    TextWrapping="WrapWholeWords"
+                    Visibility="{x:Bind ViewModel.ShowAutoDetectStatus, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+
                 <Grid Margin="{StaticResource SmallTopBottomMargin}" Visibility="Collapsed">
                     <TextBlock
                         Margin="0,8,0,0"

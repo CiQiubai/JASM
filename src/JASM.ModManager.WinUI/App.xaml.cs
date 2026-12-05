@@ -1,9 +1,12 @@
 ﻿using JASM.ModManager.Core.Contracts.Services;
 using JASM.ModManager.Core.GamesService;
+using JASM.ModManager.Core.GamesService.Interfaces;
 using JASM.ModManager.Core.Services;
 using JASM.ModManager.Core.Services.AppLifecycle;
 using JASM.ModManager.Core.Services.CommandService;
 using JASM.ModManager.Core.Services.GameBanana;
+using JASM.ModManager.Core.Services.GameDiscovery;
+using JASM.ModManager.Core.Services.GameDiscovery.Sources;
 using JASM.ModManager.Core.Services.Localization;
 using JASM.ModManager.Core.Services.ModPresetService;
 using JASM.ModManager.WinUI.Activation;
@@ -167,6 +170,15 @@ public partial class App : Application
         services.AddSingleton<ModSettingsService>();
         services.AddSingleton<ModPresetHandlerService>();
         services.AddSingleton<KeySwapService>();
+
+        // 游戏自动发现：环境/注册表抽象 + 探测来源 + 编排服务
+        services.AddSingleton<IGameDiscoveryEnvironment, WindowsGameDiscoveryEnvironment>();
+        services.AddSingleton<IRegistryReader, RegistryReader>();
+        services.AddSingleton<GameInstallationProbe>();
+        services.AddSingleton<IGameInstallationSource, RegistryInstallationSource>();
+        services.AddSingleton<IGameInstallationSource, LauncherLibraryInstallationSource>();
+        services.AddSingleton<IGameInstallationSource, KnownFolderInstallationSource>();
+        services.AddSingleton<IGameDiscoveryService, GameDiscoveryService>();
 
         // 基于 resw 的工厂让部署后的 Strings/<culture> 文件仍可编辑。
         // 它替换了 AddLocalization 默认注册的 ResourceManagerStringLocalizerFactory，

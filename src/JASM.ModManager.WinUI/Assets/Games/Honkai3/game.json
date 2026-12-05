@@ -8,5 +8,13 @@
   "GameModelImporterUrl": "https://github.com/leotorrez/HIMI-Package",
   "GameModelImporterName": "Honkai Impact Model Importer",
   "GameModelImporterShortName": "HIMI",
-  "GameModelImporterExeName": [ "d3dx.ini" ]
+  "GameModelImporterExeName": [ "d3dx.ini" ],
+  "GameDiscovery": {
+    "ExecutableNames": [ "BH3.exe" ],
+    "InstallFolderNames": [ "Honkai Impact 3rd", "Honkai Impact 3" ],
+    "ImporterFolderNames": [ "HIMI" ],
+    "ModsFolderName": "Mods",
+    "ExecutableSearchDepth": 4,
+    "UninstallDisplayNamePatterns": [ "Honkai Impact 3rd", "Honkai Impact 3" ]
+  }
 }
