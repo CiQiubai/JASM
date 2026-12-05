@@ -12,6 +12,10 @@ end_of_line = crlf
 insert_final_newline = false
 trim_trailing_whitespace = true
 max_line_length=160
+# max_line_length is the line-width convention for tooling only.
+# Visual Studio 2026+ otherwise draws an editor ruler at that column,
+# so suppress the guide explicitly (use `rulers = 80, 120` to show one).
+rulers = unset
 
 [*.{xaml,xamlx,xoml}]
 indent_style = space
