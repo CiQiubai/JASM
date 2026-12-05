@@ -27,6 +27,12 @@ public sealed class LauncherLibraryInstallationSource(
 
         foreach (var library in EnumerateSteamLibraries())
         {
+            foreach (var appId in options.SteamAppIds)
+            {
+                if (FindSteamInstallDirectory(library, appId) is { } installDirectory)
+                    Add(Path.Combine(library, "steamapps", "common", installDirectory));
+            }
+
             foreach (var name in options.InstallFolderNames)
                 Add(Path.Combine(library, "steamapps", "common", name));
         }
@@ -78,6 +84,23 @@ public sealed class LauncherLibraryInstallationSource(
                 if (path is not null)
                     yield return path;
             }
+        }
+    }
+
+    /// <summary>
+    /// 读取 <c>appmanifest_&lt;appId&gt;.acf</c> 的 <c>installdir</c>；缺失或不可读时返回 <c>null</c>。
+    /// </summary>
+    private static string? FindSteamInstallDirectory(string library, int appId)
+    {
+        var manifest = Path.Combine(library, "steamapps", $"appmanifest_{appId}.acf");
+
+        try
+        {
+            return File.Exists(manifest) ? SteamLibraryVdfParser.ParseInstallDirectory(File.ReadAllText(manifest)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

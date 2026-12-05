@@ -261,6 +261,7 @@ public class GameInstallationProbeTests : IDisposable
         "Mods",
         4,
         ["Genshin Impact"],
+        [],
         []);
 
     private static bool TryCreateJunction(string link, string target)

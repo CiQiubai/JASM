@@ -176,6 +176,7 @@ public partial class App : Application
         services.AddSingleton<IRegistryReader, RegistryReader>();
         services.AddSingleton<GameInstallationProbe>();
         services.AddSingleton<IGameInstallationSource, RegistryInstallationSource>();
+        services.AddSingleton<IGameInstallationSource, LauncherConfigInstallationSource>();
         services.AddSingleton<IGameInstallationSource, LauncherLibraryInstallationSource>();
         services.AddSingleton<IGameInstallationSource, KnownFolderInstallationSource>();
         services.AddSingleton<IGameDiscoveryService, GameDiscoveryService>();

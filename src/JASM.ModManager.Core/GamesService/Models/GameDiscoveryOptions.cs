@@ -15,7 +15,8 @@ public sealed record GameDiscoveryOptions(
     string ModsFolderName,
     int ExecutableSearchDepth,
     IReadOnlyList<string> UninstallDisplayNamePatterns,
-    IReadOnlyList<RegistryValueLookup> RegistryValues)
+    IReadOnlyList<RegistryValueLookup> RegistryValues,
+    IReadOnlyList<int> SteamAppIds)
 {
     /// <summary>可执行文件查找深度的默认值。</summary>
     public const int DefaultExecutableSearchDepth = 4;
@@ -49,7 +50,8 @@ public sealed record GameDiscoveryOptions(
                 : discovery!.ModsFolderName!.Trim(),
             Math.Clamp(discovery?.ExecutableSearchDepth ?? DefaultExecutableSearchDepth, 1, 12),
             Normalize(discovery?.UninstallDisplayNamePatterns, Compact(jsonGame.GameName, jsonGame.GameShortName)),
-            ParseRegistryValues(discovery?.RegistryValues));
+            ParseRegistryValues(discovery?.RegistryValues),
+            ParseSteamAppIds(discovery?.SteamAppIds));
     }
 
     // 显式配置优先；未配置或配置为空时回退到默认值。
@@ -87,6 +89,9 @@ public sealed record GameDiscoveryOptions(
 
         return result;
     }
+
+    private static IReadOnlyList<int> ParseSteamAppIds(int[]? appIds) =>
+        appIds is null ? [] : [.. appIds.Where(appId => appId > 0).Distinct()];
 
     private static bool TryParseRoot(string? hive, out RegistryRoot root)
     {

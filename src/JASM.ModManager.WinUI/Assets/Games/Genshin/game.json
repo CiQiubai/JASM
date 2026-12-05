@@ -10,8 +10,8 @@
   "GameModelImporterShortName": "GIMI",
   "GameModelImporterExeName": ["3DMigoto Loader.exe", "d3dx.ini"],
   "GameDiscovery": {
-    "ExecutableNames": ["GenshinImpact.exe"],
-    "InstallFolderNames": ["Genshin Impact", "Genshin Impact Game"],
+    "ExecutableNames": ["GenshinImpact.exe", "YuanShen.exe"],
+    "InstallFolderNames": ["Genshin Impact Game", "Genshin Impact"],
     "ImporterFolderNames": ["GIMI"],
     "ModsFolderName": "Mods",
     "ExecutableSearchDepth": 4,

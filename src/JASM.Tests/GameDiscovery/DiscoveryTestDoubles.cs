@@ -140,6 +140,8 @@ public sealed class FakeGameDiscoveryEnvironment : IGameDiscoveryEnvironment
 
     public string LocalAppDataDirectory { get; set; } = string.Empty;
 
+    public string RoamingAppDataDirectory { get; set; } = string.Empty;
+
     public string ProgramDataDirectory { get; set; } = string.Empty;
 }
 

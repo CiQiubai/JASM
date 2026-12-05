@@ -33,6 +33,42 @@ public class LauncherLibraryInstallationSourceTests : IDisposable
     }
 
     /// <summary>
+    /// 配置 Steam AppID 后应通过 <c>appmanifest_&lt;id&gt;.acf</c> 的 <c>installdir</c> 定位安装目录。
+    /// </summary>
+    [Fact]
+    public void GetCandidates_FindsSteamInstallByAppId()
+    {
+        var steamRoot = _temp.CreateDirectory("Steam");
+        var install = _temp.CreateDirectory("Steam", "steamapps", "common", "ZenlessZoneZero");
+
+        _temp.CreateFile(Path.Combine("Steam", "steamapps", "appmanifest_4162040.acf"), """
+                                                                                      "AppState"
+                                                                                      {
+                                                                                          "appid"      "4162040"
+                                                                                          "installdir" "ZenlessZoneZero"
+                                                                                      }
+                                                                                      """);
+
+        var candidates = CreateSource(steamRoot).GetCandidates(CreateOptions([4162040]));
+
+        Assert.Equal(install, Assert.Single(candidates).InstallRoot);
+    }
+
+    /// <summary>
+    /// 清单缺少 <c>installdir</c> 时不应退化成 <c>steamapps\common</c> 候选。
+    /// </summary>
+    [Fact]
+    public void GetCandidates_IgnoresAppIdWithoutInstallDirectory()
+    {
+        var steamRoot = _temp.CreateDirectory("Steam");
+        _temp.CreateDirectory("Steam", "steamapps", "common");
+        _temp.CreateFile(Path.Combine("Steam", "steamapps", "appmanifest_1.acf"),
+            "\"AppState\" { \"appid\" \"1\" }");
+
+        Assert.Empty(CreateSource(steamRoot).GetCandidates(CreateOptions([1])));
+    }
+
+    /// <summary>
     /// 未配置 Steam 且没有 Epic 清单时应返回空集合。
     /// </summary>
     [Fact]
@@ -138,7 +174,7 @@ public class LauncherLibraryInstallationSourceTests : IDisposable
                                                                                   }
                                                                                   """;
 
-    private static GameDiscoveryOptions CreateOptions() => new(
+    private static GameDiscoveryOptions CreateOptions(IReadOnlyList<int>? steamAppIds = null) => new(
         SupportedGames.Genshin,
         ["GenshinImpact.exe"],
         ["Genshin Impact"],
@@ -147,5 +183,6 @@ public class LauncherLibraryInstallationSourceTests : IDisposable
         "Mods",
         4,
         ["Genshin Impact"],
-        []);
+        [],
+        steamAppIds ?? []);
 }

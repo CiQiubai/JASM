@@ -73,6 +73,10 @@ public sealed class WindowsGameDiscoveryEnvironment : IGameDiscoveryEnvironment
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
     /// <inheritdoc />
+    public string RoamingAppDataDirectory =>
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+    /// <inheritdoc />
     public string ProgramDataDirectory =>
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
 

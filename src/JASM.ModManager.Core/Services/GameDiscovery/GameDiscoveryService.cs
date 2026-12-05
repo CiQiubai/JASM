@@ -228,6 +228,7 @@ public sealed class GameDiscoveryService : IGameDiscoveryService
     {
         GameDiscoverySource.ConfiguredPath => ConfiguredPathInstallationSource.Weight,
         GameDiscoverySource.Registry => RegistryInstallationSource.Weight,
+        GameDiscoverySource.LauncherConfig => LauncherConfigInstallationSource.Weight,
         GameDiscoverySource.LauncherLibrary => LauncherLibraryInstallationSource.Weight,
         _ => KnownFolderInstallationSource.Weight
     };

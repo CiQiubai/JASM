@@ -32,6 +32,11 @@ internal class JsonGameDiscovery
     public int? ExecutableSearchDepth { get; set; }
 
     /// <summary>
+    /// Steam AppID 列表，用于直接读取 <c>appmanifest_&lt;id&gt;.acf</c> 定位安装目录。
+    /// </summary>
+    public int[]? SteamAppIds { get; set; }
+
+    /// <summary>
     /// 注册表卸载项 <c>DisplayName</c> 的匹配片段列表。
     /// </summary>
     public string[]? UninstallDisplayNamePatterns { get; set; }

@@ -178,5 +178,6 @@ public class RegistryInstallationSourceTests
         "Mods",
         4,
         ["Genshin Impact"],
+        [],
         []);
 }

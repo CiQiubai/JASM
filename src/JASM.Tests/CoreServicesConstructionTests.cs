@@ -48,6 +48,7 @@ public class CoreServicesConstructionTests
             new ConfiguredPathInstallationSource(null),
             new RegistryInstallationSource(registryReader),
             new KnownFolderInstallationSource(discoveryEnvironment),
+            new LauncherConfigInstallationSource(discoveryEnvironment),
             new LauncherLibraryInstallationSource(registryReader, discoveryEnvironment)
         ];
 

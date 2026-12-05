@@ -64,6 +64,93 @@ public class SteamLibraryVdfParserTests
     {
         Assert.Empty(SteamLibraryVdfParser.ParseLibraryPaths(content));
     }
+
+    /// <summary>
+    /// 应从 <c>appmanifest</c> 中提取 <c>installdir</c>。
+    /// </summary>
+    [Fact]
+    public void ParseInstallDirectory_ExtractsFolderName()
+    {
+        const string content = """
+                               "AppState"
+                               {
+                                   "appid"      "4162040"
+                                   "installdir" "ZenlessZoneZero"
+                               }
+                               """;
+
+        Assert.Equal("ZenlessZoneZero", SteamLibraryVdfParser.ParseInstallDirectory(content));
+    }
+
+    /// <summary>
+    /// 缺失或空白的 <c>installdir</c> 返回 <c>null</c>。
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("\"AppState\" { \"appid\" \"1\" }")]
+    [InlineData("\"installdir\" \"\"")]
+    public void ParseInstallDirectory_ReturnsNull_ForInvalidInput(string? content)
+    {
+        Assert.Null(SteamLibraryVdfParser.ParseInstallDirectory(content));
+    }
+}
+
+/// <summary>
+/// 验证启动器安装信息文件解析：嵌套属性、属性名白名单与畸形输入。
+/// </summary>
+public class LauncherConfigParserTests
+{
+    /// <summary>
+    /// 应递归提取任意层级上的匹配属性。
+    /// </summary>
+    [Fact]
+    public void ExtractInstallPaths_ReadsNestedProperties()
+    {
+        const string content = """
+                               {
+                                 "game_info": { "installPath": "C:\\Games\\Genshin Impact Game" },
+                                 "persistentInstallPath": "D:\\Games\\Genshin Impact Game"
+                               }
+                               """;
+
+        var paths = LauncherConfigParser.ExtractInstallPaths(content,
+            ["installPath", "persistentInstallPath"]);
+
+        Assert.Equal<string>([@"C:\Games\Genshin Impact Game", @"D:\Games\Genshin Impact Game"], paths);
+    }
+
+    /// <summary>
+    /// 白名单之外的属性被忽略，重复路径（忽略大小写）只保留一次。
+    /// </summary>
+    [Fact]
+    public void ExtractInstallPaths_IgnoresOtherPropertiesAndDuplicates()
+    {
+        const string content = """
+                               {
+                                 "path": "D:\\Wuthering Waves",
+                                 "gamePath": "d:\\wuthering waves",
+                                 "other": "D:\\Nope"
+                               }
+                               """;
+
+        Assert.Equal<string>([@"D:\Wuthering Waves"],
+            LauncherConfigParser.ExtractInstallPaths(content, ["path", "gamePath"]));
+    }
+
+    /// <summary>
+    /// 畸形 JSON 或空内容返回空集合。
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("{ not json")]
+    [InlineData("[1, 2, 3]")]
+    [InlineData("\"just a string\"")]
+    public void ExtractInstallPaths_ReturnsEmpty_ForInvalidContent(string? content)
+    {
+        Assert.Empty(LauncherConfigParser.ExtractInstallPaths(content, ["installPath"]));
+    }
 }
 
 /// <summary>

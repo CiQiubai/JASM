@@ -11,10 +11,11 @@
   "GameModelImporterExeName": ["WWMI Loader.exe", "d3dx.ini"],
   "GameDiscovery": {
     "ExecutableNames": ["Client-Win64-Shipping.exe"],
-    "InstallFolderNames": ["Wuthering Waves"],
+    "InstallFolderNames": ["Wuthering Waves Game", "Wuthering Waves"],
     "ImporterFolderNames": ["WWMI"],
     "ModsFolderName": "Mods",
     "ExecutableSearchDepth": 6,
+    "SteamAppIds": [3513350],
     "UninstallDisplayNamePatterns": ["Wuthering Waves"]
   }
 }

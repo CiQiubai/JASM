@@ -116,5 +116,6 @@ public class KnownFolderInstallationSourceTests : IDisposable
         "Mods",
         4,
         ["Genshin Impact"],
+        [],
         []);
 }

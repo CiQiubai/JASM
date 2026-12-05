@@ -11,7 +11,7 @@
   "GameModelImporterExeName": [ "3DMigotoLoader.exe", "d3dx.ini" ],
   "GameDiscovery": {
     "ExecutableNames": [ "StarRail.exe" ],
-    "InstallFolderNames": [ "Star Rail", "Honkai Star Rail" ],
+    "InstallFolderNames": [ "Star Rail Games", "Star Rail", "Honkai Star Rail" ],
     "ImporterFolderNames": [ "SRMI" ],
     "ModsFolderName": "Mods",
     "ExecutableSearchDepth": 4,

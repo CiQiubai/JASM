@@ -21,6 +21,11 @@ public interface IGameDiscoveryEnvironment
     string LocalAppDataDirectory { get; }
 
     /// <summary>
+    /// 当前用户的漫游应用数据目录（<c>%APPDATA%</c>），HoYoPlay / Kuro 启动器在此保存安装信息。
+    /// </summary>
+    string RoamingAppDataDirectory { get; }
+
+    /// <summary>
     /// 所有用户共享的程序数据目录（<c>%ProgramData%</c>）。
     /// </summary>
     string ProgramDataDirectory { get; }

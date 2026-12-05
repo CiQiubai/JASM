@@ -11,10 +11,11 @@
   "GameModelImporterExeName": [ "3DMigoto Loader.exe", "ZZZ3dmLoader.exe", "d3dx.ini" ],
   "GameDiscovery": {
     "ExecutableNames": [ "ZenlessZoneZero.exe" ],
-    "InstallFolderNames": [ "ZenlessZoneZero", "Zenless Zone Zero" ],
+    "InstallFolderNames": [ "ZenlessZoneZero Game", "ZenlessZoneZero", "Zenless Zone Zero" ],
     "ImporterFolderNames": [ "ZZMI" ],
     "ModsFolderName": "Mods",
     "ExecutableSearchDepth": 4,
+    "SteamAppIds": [ 4162040 ],
     "UninstallDisplayNamePatterns": [ "Zenless Zone Zero", "ZenlessZoneZero" ]
   }
 }

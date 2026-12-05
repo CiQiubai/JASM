@@ -14,6 +14,9 @@ public enum GameDiscoverySource
     /// <summary>Steam / Epic 等启动器库。</summary>
     LauncherLibrary,
 
+    /// <summary>启动器保存的安装信息文件（HoYoPlay <c>gamedata.dat</c>、Kuro <c>kr_starter_game.json</c>）。</summary>
+    LauncherConfig,
+
     /// <summary>常见安装目录。</summary>
     KnownFolder
 }

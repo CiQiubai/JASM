@@ -68,6 +68,7 @@ public sealed class KnownFolderInstallationSource(IGameDiscoveryEnvironment envi
         {
             yield return directory;
             yield return Path.Combine(directory, "HoYoPlay", "games");
+            yield return Path.Combine(directory, "GRYPHLINK", "games");
         }
 
         foreach (var drive in environment.DriveRoots)
@@ -77,6 +78,10 @@ public sealed class KnownFolderInstallationSource(IGameDiscoveryEnvironment envi
             yield return Path.Combine(drive, "Program Files");
             yield return Path.Combine(drive, "Program Files (x86)");
             yield return Path.Combine(drive, "SteamLibrary", "steamapps", "common");
+            yield return Path.Combine(drive, "HoYoPlay", "games");
+            yield return Path.Combine(drive, "Program Files", "HoYoPlay", "games");
+            yield return Path.Combine(drive, "GRYPHLINK", "games");
+            yield return Path.Combine(drive, "Program Files", "GRYPHLINK", "games");
         }
 
         if (!string.IsNullOrWhiteSpace(environment.LocalAppDataDirectory))

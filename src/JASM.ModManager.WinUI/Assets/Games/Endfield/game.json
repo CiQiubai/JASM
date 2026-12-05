@@ -11,10 +11,18 @@
   "GameModelImporterExeName": [ "d3dx.ini" ],
   "GameDiscovery": {
     "ExecutableNames": [ "Endfield.exe" ],
-    "InstallFolderNames": [ "Endfield", "Arknights Endfield" ],
+    "InstallFolderNames": [ "EndField Game", "Endfield", "Arknights Endfield" ],
     "ImporterFolderNames": [ "EFMI" ],
     "ModsFolderName": "Mods",
     "ExecutableSearchDepth": 4,
-    "UninstallDisplayNamePatterns": [ "Arknights: Endfield", "Endfield" ]
+    "SteamAppIds": [ 4732690 ],
+    "UninstallDisplayNamePatterns": [ "Arknights: Endfield", "Endfield" ],
+    "RegistryValues": [
+      {
+        "Hive": "HKCU",
+        "Key": "Software\\GRYPHLINK\\Launcher\\94005b4608518100ed8df1d8107356a8",
+        "Value": "install_path"
+      }
+    ]
   }
 }

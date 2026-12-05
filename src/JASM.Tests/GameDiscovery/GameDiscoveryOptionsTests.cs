@@ -75,6 +75,26 @@ public class GameDiscoveryOptionsTests
         Assert.Equal(GameDiscoveryOptions.DefaultModsFolderName, options.ModsFolderName);
         Assert.Equal(GameDiscoveryOptions.DefaultExecutableSearchDepth, options.ExecutableSearchDepth);
         Assert.Empty(options.RegistryValues);
+        Assert.Empty(options.SteamAppIds);
+    }
+
+    /// <summary>
+    /// Steam AppID 只保留正数并去重。
+    /// </summary>
+    [Fact]
+    public void Create_ParsesSteamAppIds()
+    {
+        var jsonGame = new JsonGame
+        {
+            GameName = "Zenless Zone Zero",
+            GameShortName = nameof(SupportedGames.ZZZ),
+            GameProcessName = "ZenlessZoneZero",
+            GameDiscovery = new JsonGameDiscovery { SteamAppIds = [4162040, 0, -1, 4162040] }
+        };
+
+        var options = GameDiscoveryOptions.Create(SupportedGames.ZZZ, jsonGame);
+
+        Assert.Equal<int>([4162040], options.SteamAppIds);
     }
 
     /// <summary>
