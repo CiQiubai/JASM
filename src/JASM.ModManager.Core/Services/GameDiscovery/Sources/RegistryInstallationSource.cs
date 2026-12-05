@@ -15,7 +15,7 @@ public sealed class RegistryInstallationSource(IRegistryReader registryReader) :
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
     private const string UninstallKeyWow = @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
 
-    private static readonly (RegistryRoot Root, string KeyPath, RegistryViewKind View)[] UninstallLocations =
+    private static readonly (RegistryRoot Root, string KeyPath, RegistryViewKind View)[] _uninstallLocations =
     [
         (RegistryRoot.LocalMachine, UninstallKey, RegistryViewKind.Registry64),
         (RegistryRoot.LocalMachine, UninstallKeyWow, RegistryViewKind.Registry64),
@@ -34,7 +34,7 @@ public sealed class RegistryInstallationSource(IRegistryReader registryReader) :
         var candidates = new List<GameInstallationCandidate>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (root, keyPath, view) in UninstallLocations)
+        foreach (var (root, keyPath, view) in _uninstallLocations)
         {
             foreach (var subKeyName in registryReader.EnumerateSubKeyNames(root, keyPath, view))
             {

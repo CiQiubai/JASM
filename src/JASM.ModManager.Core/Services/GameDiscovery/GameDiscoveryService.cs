@@ -13,7 +13,7 @@ namespace JASM.ModManager.Core.Services.GameDiscovery;
 public sealed class GameDiscoveryService : IGameDiscoveryService
 {
     /// <summary>整体探测的超时时间。</summary>
-    public static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(20);
+    public static TimeSpan DiscoveryTimeout { get; } = TimeSpan.FromSeconds(20);
 
     private const int ImporterBonus = 50;
     private const int ModsBonus = 25;
