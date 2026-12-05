@@ -22,7 +22,7 @@ public static class Helpers
 
         while (true)
         {
-            if (currentDir.GetFiles(SolutionFile).Any())
+            if (currentDir.GetFiles(SolutionFile).Length != 0)
             {
                 devProjectFolder = currentDir;
                 break;

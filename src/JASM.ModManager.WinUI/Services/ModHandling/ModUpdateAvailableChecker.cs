@@ -249,7 +249,7 @@ public sealed class ModUpdateAvailableChecker
     /// <summary>对操作中的模组执行更新检查，并在结束时弹出通知。</summary>
     private async Task RunCheckerAsync(ModCheckOperation modCheckOperation, CancellationToken runningCancellationToken)
     {
-        if (!modCheckOperation.ModsToCheck.Any())
+        if (modCheckOperation.ModsToCheck.Count == 0)
         {
             // 定时检查时不提示“无模组可检查”，避免打扰用户
             if (!modCheckOperation.ModCheckRequest.ScheduledCheck)
@@ -589,7 +589,7 @@ public class ModCheckOperation
     /// <summary>设置待检查模组；重复设置或已完成时会抛出异常。</summary>
     public void SetModsToCheck(IEnumerable<CharacterSkinEntry> mods)
     {
-        if (_modsToCheck.Any() || RequestFinishedAt is not null)
+        if (_modsToCheck.Count != 0 || RequestFinishedAt is not null)
             throw new InvalidOperationException("Request is already finished");
         _modsToCheck = new List<CharacterSkinEntry>(mods);
     }

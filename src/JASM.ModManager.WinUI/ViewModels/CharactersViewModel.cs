@@ -248,7 +248,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
             .ToList();
 
 
-        if (!suitableItems.Any())
+        if (suitableItems.Count == 0)
         {
             SuggestionsBox.Add(NoCharacterFound);
             _filters.Remove(FilterType.Search);
@@ -337,7 +337,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
     private IEnumerable<CharacterGridItemModel> FilterCharacters(
         IReadOnlyList<CharacterGridItemModel> characters)
     {
-        if (!_filters.Any())
+        if (_filters.Count == 0)
         {
             foreach (var characterGridItemModel in characters)
             {
@@ -547,7 +547,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         {
             ShowOnlyCharactersWithMods = true;
             _filters[FilterType.HasMods] = new GridFilter(characterGridItem =>
-                SkinManagerService.GetCharacterModList(characterGridItem.Character).Mods.Any());
+                SkinManagerService.GetCharacterModList(characterGridItem.Character).Mods.Count != 0);
         }
 
         if (settings.ShowOnlyModsWithNotifications)
@@ -708,7 +708,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
                 notifications.AddRange(modNotification);
             }
 
-            if (!notifications.Any())
+            if (notifications.Count == 0)
             {
                 characterGridItemModel.Notification = false;
                 characterGridItemModel.NotificationType = AttentionType.None;
@@ -778,7 +778,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
         }
 
         _filters[FilterType.HasMods] = new GridFilter(characterGridItem =>
-            SkinManagerService.GetCharacterModList(characterGridItem.Character.InternalName).Mods.Any());
+            SkinManagerService.GetCharacterModList(characterGridItem.Character.InternalName).Mods.Count != 0);
 
         ShowOnlyCharactersWithMods = true;
 
@@ -1373,7 +1373,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
                         {
                             var validDates = x.Mods.Where(mod => mod.DateAdded != default).Select(mod => mod.DateAdded)
                                 .ToArray();
-                            if (validDates.Any())
+                            if (validDates.Length != 0)
                                 return validDates.Max();
                             else
                                 return DateTime.MinValue;
@@ -1382,7 +1382,7 @@ public partial class CharactersViewModel : ObservableRecipient, INavigationAware
                         {
                             var validDates = x.Mods.Where(mod => mod.DateAdded != default).Select(mod => mod.DateAdded)
                                 .ToArray();
-                            if (validDates.Any())
+                            if (validDates.Length != 0)
                                 return validDates.Min();
                             else
                                 return DateTime.MaxValue;

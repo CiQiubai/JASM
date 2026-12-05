@@ -324,7 +324,7 @@ public class ModNotificationManager(
             persistentNotifications.Remove(notifications);
         }
 
-        if (persistentNotifications.Any())
+        if (persistentNotifications.Count != 0)
             _logger.LogInformation("Removing {Count} mod notifications that are not in the mod manager anymore",
                 persistentNotifications.Count);
 

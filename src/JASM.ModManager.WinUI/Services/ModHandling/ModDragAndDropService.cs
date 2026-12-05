@@ -64,7 +64,7 @@ public class ModDragAndDropService
     public async Task<InstallMonitor?> AddStorageItemFoldersAsync(
         ICharacterModList modList, IReadOnlyList<IStorageItem>? storageItems)
     {
-        if (storageItems is null || !storageItems.Any())
+        if (storageItems is null || storageItems.Count == 0)
         {
             _logger.LogWarning("Drag and drop files called with null/0 storage items.");
             return null;

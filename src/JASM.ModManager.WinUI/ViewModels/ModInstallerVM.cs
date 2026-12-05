@@ -346,7 +346,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             // 在 Mod 目录中自动查找可用的预览图片
             var autoFoundImages = SkinModHelpers.DetectModPreviewImages(_modInstallation.ModFolder.FullName);
 
-            if (autoFoundImages.Any())
+            if (autoFoundImages.Length != 0)
                 dispatcherQueue.TryEnqueue(() =>
                 {
                     ModPreviewImagePath = autoFoundImages.First();
@@ -880,7 +880,7 @@ public partial class ModInstallerVM : ObservableRecipient, INavigationAware, IDi
             : "The following presets were not updated due to being read-only: " +
               string.Join(", ", readOnlyPresets.Select(p => p.Name));
 
-        TimeSpan? notificationDuration = readOnlyPresetsMessage.Any() ? null : TimeSpan.FromSeconds(6);
+        TimeSpan? notificationDuration = readOnlyPresetsMessage.Length != 0 ? null : TimeSpan.FromSeconds(6);
 
         var presetsUpdatedMessage = presetsUpdated.Count == 0
             ? ""

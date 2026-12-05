@@ -575,11 +575,11 @@ public partial class SettingsViewModel : ObservableRecipient, INavigationAware
                 "{0} new mod(s) found, {1} no longer present.",
                 result.ModsTracked.Count, result.ModsUntracked.Count);
 
-            if (result.ModsDuplicate.Any())
+            if (result.ModsDuplicate.Count != 0)
                 message += Localizer.GetFormattedStringOrDefault("/Dialogs/ModRefreshDuplicates",
                     "\n{0} duplicate folder(s) were renamed.", result.ModsDuplicate.Count);
 
-            if (result.Errors.Any())
+            if (result.Errors.Count != 0)
                 message += Localizer.GetFormattedStringOrDefault("/Dialogs/ModRefreshErrors",
                     "\n{0} folder(s) could not be read. See logs for details.", result.Errors.Count);
 

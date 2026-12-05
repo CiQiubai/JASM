@@ -65,7 +65,7 @@ public partial class SearchService<T> : ObservableObject
     /// <returns>匹配的条目集合；无匹配且设置了占位条目时，返回包含占位条目的集合。</returns>
     public ICollection<T> Search(string query)
     {
-        if (!_queryFuncs.Any())
+        if (_queryFuncs.Count == 0)
             throw new InvalidOperationException("No query functions were added.");
         ResetSuggestions();
 

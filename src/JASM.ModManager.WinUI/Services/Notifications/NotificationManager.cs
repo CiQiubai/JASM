@@ -119,7 +119,7 @@ public partial class NotificationManager : ObservableObject
             // 从队列中取出所有通知
             GetAndSortNotifications(notifications);
 
-            while (notifications.Any())
+            while (notifications.Count != 0)
             {
                 if (_showNowFlag)
                     break;

@@ -90,7 +90,7 @@ public class SkinModSettingsManager
             if (modSettings.ImagePath is null)
             {
                 var images = SkinModHelpers.DetectModPreviewImages(_skinMod.FullPath);
-                if (images.Any())
+                if (images.Length != 0)
                 {
                     modSettings.ImagePath = images.FirstOrDefault();
                     updateSettings = true;

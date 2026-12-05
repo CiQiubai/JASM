@@ -270,7 +270,7 @@ public partial class ModGridVM
             await LoadModsAsync().ConfigureAwait(false);
 
             // 检测到重复模组时，刷新过程会自动重命名，此处汇总并提示用户
-            if (refreshResult.ModsDuplicate.Any())
+            if (refreshResult.ModsDuplicate.Count != 0)
             {
                 var message = Localizer.GetFormattedStringOrDefault("/Notifications/DuplicateModsDetectedBody",
                     "Duplicate mods were detected in {0}'s mod folder.\n", _context.ModObjectDisplayName);
@@ -664,7 +664,7 @@ public partial class ModGridVM
     public void SelectionChanged_EventHandler(ICollection<ModRowVM> selectedMods, ICollection<ModRowVM> removedMods)
     {
         var anyChanges = false;
-        if (selectedMods.Any())
+        if (selectedMods.Count != 0)
         {
             foreach (var mod in selectedMods)
             {
@@ -676,7 +676,7 @@ public partial class ModGridVM
             }
         }
 
-        if (removedMods.Any())
+        if (removedMods.Count != 0)
         {
             foreach (var mod in removedMods)
             {

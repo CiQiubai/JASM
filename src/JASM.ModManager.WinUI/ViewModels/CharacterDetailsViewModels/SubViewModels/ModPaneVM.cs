@@ -524,7 +524,7 @@ public sealed partial class ModPaneVM
                     result = await ModSettingsService.SaveSettingsAsync(_loadedModId!.Value, updateRequest).ConfigureAwait(false);
                 }
 
-                if (!_loadedMod.Mod.Settings.HasMergedIni && !ModModel.KeySwaps.Any()
+                if (!_loadedMod.Mod.Settings.HasMergedIni && ModModel.KeySwaps.Count == 0
                     || _loadedMod.Mod.KeySwaps is null ||
                     !ModModel.IsKeySwapsChanged ||
                     existingModSettings.IgnoreMergedIni)
